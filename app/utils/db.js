@@ -1,0 +1,70 @@
+/**
+ * SQLite（plus.sqlite）封装 + 建表
+ * 仅 App 端可用（#ifdef APP-PLUS 场景）
+ */
+const DB_NAME = 'tillsense'
+
+export function openDB() {
+  return new Promise((resolve, reject) => {
+    plus.sqlite.openDatabase({
+      name: DB_NAME,
+      path: `_doc/${DB_NAME}.db`,
+      success: resolve,
+      fail: reject
+    })
+  })
+}
+
+/** 执行写语句（INSERT/UPDATE/DELETE/CREATE） */
+export function exec(sql) {
+  return new Promise((resolve, reject) => {
+    plus.sqlite.executeSql({ name: DB_NAME, sql, success: resolve, fail: reject })
+  })
+}
+
+/** 查询，返回行数组 */
+export function select(sql) {
+  return new Promise((resolve, reject) => {
+    plus.sqlite.selectSql({ name: DB_NAME, sql, success: resolve, fail: reject })
+  })
+}
+
+/** 字符串转义，拼 SQL 用（selectSql 不支持参数绑定） */
+export function esc(v) {
+  if (typeof v === 'string') return `'${v.replace(/'/g, "''")}'`
+  return v
+}
+
+/** 建表（幂等），启动时调用 */
+export async function initDB() {
+  await openDB()
+  await exec(`CREATE TABLE IF NOT EXISTS products (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    barcode TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    price REAL NOT NULL,
+    cost REAL DEFAULT 0,
+    stock INTEGER DEFAULT 0,
+    low_stock_threshold INTEGER DEFAULT 5,
+    is_active INTEGER DEFAULT 1,
+    created_at INTEGER,
+    updated_at INTEGER
+  )`)
+  await exec(`CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    total REAL NOT NULL,
+    cost_total REAL NOT NULL,
+    pay_type TEXT,
+    item_count INTEGER,
+    created_at INTEGER
+  )`)
+  await exec(`CREATE TABLE IF NOT EXISTS order_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    price REAL NOT NULL,
+    cost REAL NOT NULL,
+    qty INTEGER NOT NULL
+  )`)
+}

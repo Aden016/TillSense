@@ -1,0 +1,39 @@
+{
+  "pages": [
+    {
+      "path": "pages/cashier/cashier",
+      "style": { "navigationBarTitleText": "收银" }
+    },
+    {
+      "path": "pages/products/products",
+      "style": { "navigationBarTitleText": "商品管理" }
+    },
+    {
+      "path": "pages/stats/stats",
+      "style": { "navigationBarTitleText": "统计" }
+    },
+    {
+      "path": "pages/advice/advice",
+      "style": { "navigationBarTitleText": "提醒/建议" }
+    },
+    {
+      "path": "pages/products/edit",
+      "style": { "navigationBarTitleText": "编辑商品" }
+    }
+  ],
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#007aff",
+    "list": [
+      { "pagePath": "pages/cashier/cashier", "text": "收银" },
+      { "pagePath": "pages/products/products", "text": "商品" },
+      { "pagePath": "pages/stats/stats", "text": "统计" },
+      { "pagePath": "pages/advice/advice", "text": "建议" }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTitleText": "TillSense",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black"
+  }
+}
