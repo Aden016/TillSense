@@ -5,6 +5,19 @@
       <text class="masthead-sub">{{ today }}</text>
     </view>
 
+    <!-- 日目标进度条（功能 21）：设了目标才显示，长按改目标 -->
+    <view v-if="dailyTarget > 0 && progress" class="target-card" @longpress="editDailyTarget">
+      <view class="t-head">
+        <text class="t-label">今日目标 ¥{{ fmt(dailyTarget) }}</text>
+        <text class="t-state num" :class="{ ok: progress.reached }">
+          {{ progress.reached ? '已达成 ✓' : `¥${fmt(todaySales)} · ${progress.percent}%` }}
+        </text>
+      </view>
+      <view class="t-bar">
+        <view class="t-fill" :style="{ width: `${progress.percent}%` }"></view>
+      </view>
+    </view>
+
     <view class="scan-row">
       <button class="btn-ink scan-btn" @click="scan">扫 条 码</button>
       <button class="btn-bone manual-btn" @click="openInputCode">输 码</button>
@@ -185,6 +198,7 @@ import { findShortage, buildSettleSqls, lineCents } from '@/utils/checkout.js'
 import { roundOffToJiao, applyOrderDiscount } from '@/utils/discount.js'
 import { buildReceiptData } from '@/utils/receipt.js'
 import { buildOpLogSql } from '@/utils/oplog.js'
+import { dayProgress, rangeSince } from '@/utils/stats.js'
 
 const PAY_OPTIONS = [
   { key: 'cash', name: '现金' },
@@ -197,6 +211,8 @@ export default {
   data() {
     return {
       cart: [], quickProducts: [], settling: false, today: '',
+      // 日目标（功能 21）：settings 表 daily_target + 今日销售额
+      dailyTarget: 0, todaySales: 0,
       // 加购侧面板
       weighTarget: null, weighInput: '', weighReplace: false,
       showInputCode: false, inputCode: '',
@@ -212,6 +228,7 @@ export default {
     const d = new Date()
     this.today = `${d.getMonth() + 1}月${d.getDate()}日`
     this.loadQuick()
+    this.loadTarget()
   },
   computed: {
     subtotalCents() {
@@ -253,11 +270,56 @@ export default {
       if (!this.weighTarget) return 0
       const jin = Number(this.weighInput) || 0
       return fromCents(Math.round(toCents(this.weighTarget.price) * jin))
+    },
+    /** 日目标进度（未设目标时 null，进度条隐藏） */
+    progress() {
+      return dayProgress(this.todaySales, this.dailyTarget)
     }
   },
   methods: {
     fmt,
     fromCents,
+    /** 今日销售额 + 日目标（功能 21）。口径：status='ok' 订单合计（不含单商品退冲减，进度条够用） */
+    async loadTarget() {
+      try {
+        const since = rangeSince('今日')
+        const [rows, setting] = await Promise.all([
+          select(`SELECT IFNULL(SUM(total), 0) AS s FROM orders WHERE created_at >= ${since} AND status = 'ok'`),
+          select(`SELECT value FROM settings WHERE key = 'daily_target'`)
+        ])
+        this.todaySales = Number(rows[0] && rows[0].s) || 0
+        const t = Number(setting.length && setting[0].value)
+        this.dailyTarget = Number.isFinite(t) && t > 0 ? t : 0
+      } catch (e) {
+        console.error('加载日目标失败', e)
+      }
+    },
+    editDailyTarget() {
+      uni.showModal({
+        title: '每日营业额目标',
+        content: '收银页顶部显示进度，设为 0 隐藏',
+        editable: true,
+        placeholderText: String(this.dailyTarget || ''),
+        success: async r => {
+          if (!r.confirm) return
+          const v = Number(r.content)
+          if (!(v >= 0)) {
+            uni.showToast({ title: '请输入有效金额', icon: 'none' })
+            return
+          }
+          try {
+            await transaction([
+              `INSERT OR REPLACE INTO settings (key, value) VALUES ('daily_target', ${esc(String(v))})`
+            ])
+            this.dailyTarget = v
+            uni.showToast({ title: '已保存', icon: 'success' })
+          } catch (e) {
+            console.error('保存日目标失败', e)
+            uni.showToast({ title: '保存失败', icon: 'none' })
+          }
+        }
+      })
+    },
     lineTotal(item) {
       return fromCents(lineCents(item))
     },
@@ -409,6 +471,7 @@ export default {
         this.showSettle = false
         this.showSuccess = true
         this.cart = []
+        this.loadTarget()   // 刷新今日目标进度
       } catch (e) {
         console.error('结算失败', e)
         uni.showToast({ title: '结算失败', icon: 'none' })
@@ -524,6 +587,15 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* 日目标进度条（功能 21）：细条 + 骨色底，达成后文案标记 */
+.target-card { margin-top: 16rpx; }
+.t-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10rpx; }
+.t-label { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); }
+.t-state { font-size: 24rpx; font-weight: 600; color: rgba(45, 45, 45, 0.7); }
+.t-state.ok { color: $color-coal; }
+.t-bar { height: 12rpx; border-radius: 999rpx; background: $color-bone; overflow: hidden; }
+.t-fill { height: 100%; border-radius: 999rpx; background: $color-coal; transition: width 0.3s ease; }
+
 .scan-row { display: flex; gap: 20rpx; margin-top: 24rpx; }
 .scan-btn {
   flex: 2; height: 104rpx; line-height: 104rpx;

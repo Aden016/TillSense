@@ -145,3 +145,11 @@ export function breakEvenSales(fixedCost, sales, profit) {
   const margin = marginCents / salesCents
   return Math.round((fixedCost / margin) * 100) / 100
 }
+
+// —— 批次 C：日目标进度条（功能 21） ——
+/** 日目标进度：percent 封顶 100；target<=0（未设目标）返回 null */
+export function dayProgress(todaySales, target) {
+  if (!(target > 0)) return null
+  const percent = Math.min(100, Math.round((toCents(todaySales) / toCents(target)) * 100))
+  return { percent, reached: percent >= 100 }
+}

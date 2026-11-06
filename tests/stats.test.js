@@ -214,5 +214,18 @@ await run('breakEvenSales：结果分位整算', () => {
   assert.strictEqual(breakEvenSales(200, 1000, 33.4), 5988.02)
 })
 
+// —— 批次 C：日目标进度条（功能 21） ——
+import { dayProgress } from '../app/utils/stats.js'
+await run('dayProgress：进行中返回百分比', () => {
+  assert.deepStrictEqual(dayProgress(350, 500), { percent: 70, reached: false })
+})
+await run('dayProgress：达成封顶 100 并标记 reached', () => {
+  assert.deepStrictEqual(dayProgress(600, 500), { percent: 100, reached: true })
+})
+await run('dayProgress：未设目标（<=0）返回 null', () => {
+  assert.strictEqual(dayProgress(100, 0), null)
+  assert.strictEqual(dayProgress(100, -5), null)
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)
