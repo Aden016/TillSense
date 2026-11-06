@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { findShortage, buildSettleSqls } from '../app/utils/checkout.js'
+import { findShortage, buildSettleSqls, lineCents } from '../app/utils/checkout.js'
 
 let passed = 0, failed = 0
 async function run(name, fn) {
@@ -44,6 +44,45 @@ await run('buildSettleSqls：空购物车抛错', () => {
 await run('buildSettleSqls：单引号商品名转义为 SQL 双单引号', () => {
   const sqls = buildSettleSqls([{ id: 1, name: "O'Kola", price: 3.5, cost: 2, stock: 5, qty: 1 }], 'cash', 1)
   assert.match(sqls[1], /'O''Kola'/, "SQLite 用 '' 转义，非反斜杠")
+})
+
+// —— 批次 A：称重/改价快照/整单优惠 ——
+await run('findShortage：称重商品跳过库存校验', () => {
+  const s = findShortage([{ id: 9, name: '散糖', price: 13.6, stock: 0, qty: 1.5, unitType: 'weight' }])
+  assert.deepStrictEqual(s, [])
+})
+await run('lineCents：件数行与称重行分位整算', () => {
+  assert.strictEqual(lineCents({ price: 3.5, qty: 2 }), 700)
+  assert.strictEqual(lineCents({ price: 13.6, qty: 1.5, unitType: 'weight' }), 2040)
+})
+await run('buildSettleSqls：称重行金额/成本取整、qty 小数、不扣库存', () => {
+  const sqls = buildSettleSqls(
+    [{ id: 9, name: '散糖', price: 13.6, cost: 10, qty: 1.5, unitType: 'weight', priceOrig: 13.6 }],
+    'cash', 1700000000000
+  )
+  assert.strictEqual(sqls.length, 2, 'orders + order_items，无扣库存 UPDATE')
+  assert.match(sqls[0], /20\.40/, '13.6 元/斤 × 1.5 斤 = 20.40')
+  assert.match(sqls[0], /15\.00/, '成本 10 元/斤 × 1.5 = 15.00')
+  assert.match(sqls[0], /, 1\.5,/, 'item_count 允许小数斤数')
+  assert.match(sqls[1], /price_orig/)
+})
+await run('buildSettleSqls：discountCents 扣减 total 并写入 discount_total', () => {
+  const sqls = buildSettleSqls([{ ...cart[0] }], 'cash', 1700000000000, { discountCents: 30 })
+  assert.match(sqls[0], /6\.70/, '700 分 − 30 分 = 6.70')
+  assert.match(sqls[0], /0\.30/, 'discount_total = 0.30')
+})
+await run('buildSettleSqls：优惠后 ≤ 0 抛错', () => {
+  assert.throws(() => buildSettleSqls([{ ...cart[0] }], 'cash', 1, { discountCents: 700 }), /大于 0/)
+})
+await run('buildSettleSqls：priceOrig 快照写入 price_orig', () => {
+  const sqls = buildSettleSqls(
+    [{ ...cart[0], price: 3, priceOrig: 3.5 }], 'cash', 1700000000000
+  )
+  assert.match(sqls[1], /, 3, 2, 2, 3\.5\)/, 'price=3, cost=2, qty=2, price_orig=3.5')
+})
+
+await run('buildSettleSqls：discountCents 为负抛错', () => {
+  assert.throws(() => buildSettleSqls([{ ...cart[0] }], 'cash', 1, { discountCents: -10 }), /不能为负/)
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

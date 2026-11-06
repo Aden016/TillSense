@@ -12,18 +12,24 @@ async function run(name, fn) {
 const executed = []
 let failOn = null      // 脚本化失败：执行到该 SQL 时 reject（null 表示全部成功）
 let failError = null   // 注入的原始错误对象
+let pragmaCols = { products: [], orders: [], order_items: [] }  // PRAGMA 返回的列
 
 globalThis.plus = {
   sqlite: {
+    openDatabase({ success }) { success() },
     executeSql({ sql, success, fail }) {
       executed.push(sql)
       if (failOn && sql === failOn) fail(failError)
       else success()
+    },
+    selectSql({ sql, success }) {
+      const m = sql.match(/^PRAGMA table_info\((\w+)\)$/)
+      success(m ? (pragmaCols[m[1]] || []) : [])
     }
   }
 }
 
-const { transaction } = await import('../app/utils/db.js')
+const { transaction, ensureColumns } = await import('../app/utils/db.js')
 
 await run('transaction：全部成功则按序执行到 COMMIT', async () => {
   executed.length = 0
@@ -43,6 +49,117 @@ await run('transaction：中途失败回滚并抛原错误', async () => {
   assert.strictEqual(err, failError, '抛出的应是原始错误对象，而非 ROLLBACK 错误')
   assert.deepStrictEqual(executed, ['BEGIN', 'A', 'B', 'ROLLBACK'])
   assert.ok(!executed.includes('COMMIT'), '失败后不应 COMMIT')
+})
+
+// —— 批次 A：ensureColumns 老库无损迁移 ——
+await run('ensureColumns：全缺列时按序执行 10 条 ALTER', async () => {
+  executed.length = 0
+  pragmaCols = { products: [], orders: [], order_items: [] }   // purchases 未定义也按缺列补
+  await ensureColumns()
+  const alters = executed.filter(s => s.startsWith('ALTER TABLE'))
+  assert.strictEqual(alters.length, 10)
+  assert.ok(alters.some(s => s.includes("ADD COLUMN unit_type TEXT DEFAULT 'fixed'")))
+  assert.ok(alters.some(s => s.includes('ADD COLUMN is_quick')))
+  assert.ok(alters.some(s => s.includes('ADD COLUMN discount_total')))
+  assert.ok(alters.some(s => s.includes('ADD COLUMN price_orig')))
+  assert.ok(alters.some(s => s.includes("ADD COLUMN status TEXT DEFAULT 'ok'")))
+  assert.ok(alters.some(s => s.includes('ALTER TABLE purchases ADD COLUMN supplier TEXT')))
+  assert.ok(alters.some(s => s.includes('ALTER TABLE products ADD COLUMN supplier TEXT')))
+  assert.ok(alters.some(s => s.includes('ADD COLUMN category')))
+  assert.ok(alters.some(s => s.includes('ADD COLUMN shelf_no')))
+  assert.ok(alters.some(s => s.includes('ADD COLUMN expire_date')))
+})
+await run('ensureColumns：列已存在时不执行 ALTER（幂等）', async () => {
+  executed.length = 0
+  pragmaCols = {
+    products: [{ name: 'unit_type' }, { name: 'is_quick' }, { name: 'supplier' }, { name: 'category' }, { name: 'shelf_no' }, { name: 'expire_date' }],
+    orders: [{ name: 'discount_total' }, { name: 'status' }],
+    order_items: [{ name: 'price_orig' }],
+    purchases: [{ name: 'supplier' }]
+  }
+  await ensureColumns()
+  assert.strictEqual(executed.filter(s => s.startsWith('ALTER')).length, 0)
+})
+await run('ensureColumns：部分缺列只补缺的', async () => {
+  executed.length = 0
+  pragmaCols = { products: [{ name: 'unit_type' }], orders: [], order_items: [{ name: 'price_orig' }] }
+  await ensureColumns()
+  const alters = executed.filter(s => s.startsWith('ALTER'))
+  // products: is_quick + supplier + category + shelf_no + expire_date = 5；orders: 2；purchases(缺表): supplier = 1
+  assert.strictEqual(alters.length, 8)
+  assert.ok(alters.every(s =>
+    s.includes('is_quick') || s.includes('discount_total') || s.includes('status') || s.includes('supplier') ||
+    s.includes('category') || s.includes('shelf_no') || s.includes('expire_date')
+  ))
+})
+
+await run('ensureColumns：ALTER 报 duplicate column 视为成功', async () => {
+  executed.length = 0
+  pragmaCols = { products: [], orders: [], order_items: [] }
+  failOn = "ALTER TABLE products ADD COLUMN unit_type TEXT DEFAULT 'fixed'"
+  failError = new Error('duplicate column name: unit_type')
+  await ensureColumns()   // 不应 reject
+  failOn = null
+  failError = null
+  const alters = executed.filter(s => s.startsWith('ALTER TABLE'))
+  assert.strictEqual(alters.length, 10, '其余 9 条照常执行')
+})
+
+// —— 批次 B：orders.status 迁移 + 新表 ——
+await run('ensureColumns：orders 缺 status 列时补齐', async () => {
+  executed.length = 0
+  pragmaCols = {
+    products: [{ name: 'unit_type' }, { name: 'is_quick' }, { name: 'supplier' }, { name: 'category' }, { name: 'shelf_no' }, { name: 'expire_date' }],
+    orders: [{ name: 'discount_total' }],
+    order_items: [{ name: 'price_orig' }],
+    purchases: [{ name: 'supplier' }]
+  }
+  await ensureColumns()
+  const alters = executed.filter(s => s.startsWith('ALTER'))
+  assert.strictEqual(alters.length, 1)
+  assert.match(alters[0], /ALTER TABLE orders ADD COLUMN status TEXT DEFAULT 'ok'/)
+})
+await run('initDB：建 op_logs/purchases/refunds 三张新表', async () => {
+  executed.length = 0
+  const { initDB } = await import('../app/utils/db.js')
+  await initDB()
+  const tables = executed.filter(s => s.startsWith('CREATE TABLE IF NOT EXISTS')).join('\n')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS op_logs/, '含 op_logs')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS purchases/, '含 purchases')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS refunds/, '含 refunds')
+  assert.match(tables, /action TEXT NOT NULL/, 'op_logs.action 非空')
+  assert.match(tables, /cost REAL DEFAULT 0/, 'refunds.cost 默认 0（整单退无退款行，单商品退记成本冲毛利）')
+})
+
+// —— 批次 C：settings 键值配置表 ——
+await run('initDB：建 settings 键值表', async () => {
+  executed.length = 0
+  const { initDB } = await import('../app/utils/db.js')
+  await initDB()
+  const tables = executed.filter(s => s.startsWith('CREATE TABLE IF NOT EXISTS')).join('\n')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS settings/, '含 settings')
+  assert.match(tables, /key TEXT PRIMARY KEY/, 'key 为主键')
+})
+
+// —— 批次 D：赊账/预约表与商品扩展列 ——
+await run('initDB：建 credit_ledger/reservations 两张新表', async () => {
+  executed.length = 0
+  const { initDB } = await import('../app/utils/db.js')
+  await initDB()
+  const tables = executed.filter(s => s.startsWith('CREATE TABLE IF NOT EXISTS')).join('\n')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS credit_ledger/, '含 credit_ledger')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS reservations/, '含 reservations')
+  assert.match(tables, /status TEXT DEFAULT 'open'/, '两表均有 open 状态默认值')
+})
+await run('ensureColumns：products 缺 supplier/category/shelf_no/expire_date 时补齐', async () => {
+  executed.length = 0
+  pragmaCols = { products: [{ name: 'unit_type' }], orders: [{ name: 'discount_total' }, { name: 'status' }], order_items: [{ name: 'price_orig' }] }
+  await ensureColumns()
+  const alters = executed.filter(s => s.startsWith('ALTER')).join('\n')
+  assert.match(alters, /ALTER TABLE products ADD COLUMN supplier TEXT/)
+  assert.match(alters, /ALTER TABLE products ADD COLUMN category TEXT/)
+  assert.match(alters, /ALTER TABLE products ADD COLUMN shelf_no TEXT/)
+  assert.match(alters, /ALTER TABLE products ADD COLUMN expire_date TEXT/)
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

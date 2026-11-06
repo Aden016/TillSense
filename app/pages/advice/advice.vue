@@ -36,8 +36,9 @@
 
 <script>
 import { select, exec } from '@/utils/db.js'
-import { lowStockProducts, topSellers, slowMovers, rangeSince } from '@/utils/stats.js'
+import { lowStockProducts, topSellers, slowMovers, rangeSince, summarize, profitRanking, pickLossMakers, breakEvenSales } from '@/utils/stats.js'
 import { buildAdvice } from '@/utils/advice.js'
+import { shelfStatus } from '@/utils/shelflife.js'
 
 export default {
   data() {
@@ -55,12 +56,31 @@ export default {
         this.lowStock = lowStockProducts(products)
         const since = rangeSince('近7日')
         const items = await select(
-          `SELECT product_id, qty FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since})`
+          `SELECT product_id, qty FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since} AND status = 'ok')`
         )
+        // 批次 C（功能 22）：保本提醒 + 亏本畅销提醒
+        const [fixedRows, todayOrders, todayRefunds, detailItems] = await Promise.all([
+          select(`SELECT value FROM settings WHERE key = 'fixed_cost'`),
+          select(`SELECT total, cost_total, item_count FROM orders WHERE created_at >= ${rangeSince('今日')} AND status = 'ok'`),
+          select(`SELECT amount, cost FROM refunds WHERE created_at >= ${rangeSince('今日')}`),
+          select(`SELECT oi.product_id, oi.name, oi.price, oi.cost, oi.qty FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.created_at >= ${since} AND o.status = 'ok'`)
+        ])
+        const fc = Number(fixedRows.length && fixedRows[0].value)
+        const fixedCost = Number.isFinite(fc) && fc > 0 ? fc : 0
+        const todaySummary = summarize(todayOrders, todayRefunds)
+        const required = breakEvenSales(fixedCost, todaySummary.sales, todaySummary.profit)
         this.tips = buildAdvice({
           lowStock: this.lowStock,
           top: topSellers(items, 5),
-          slow: slowMovers(items, products)
+          slow: slowMovers(items, products),
+          breakEven: required != null ? { required, sales: todaySummary.sales } : null,
+          lossMakers: pickLossMakers(profitRanking(detailItems)),
+          // 临期/过期提醒（功能 13）：全量在售商品按到期日过滤
+          expiring: (() => {
+            const expired = products.filter(p => shelfStatus(p) === 'expired').length
+            const soon = products.filter(p => shelfStatus(p) === 'soon').length
+            return { expired, soon }
+          })()
         })
       } catch (e) {
         console.error('建议页加载失败', e)

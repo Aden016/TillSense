@@ -67,6 +67,95 @@ export async function initDB() {
     cost REAL NOT NULL,
     qty INTEGER NOT NULL
   )`)
+  // 批次 B：敏感操作日志（功能 25）
+  await exec(`CREATE TABLE IF NOT EXISTS op_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    action TEXT NOT NULL,
+    target TEXT,
+    detail TEXT,
+    created_at INTEGER
+  )`)
+  // 批次 B：采购入库（功能 11）
+  await exec(`CREATE TABLE IF NOT EXISTS purchases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    qty REAL NOT NULL,
+    cost REAL NOT NULL,
+    created_at INTEGER
+  )`)
+  // 批次 B：单商品退货（功能 7）。整单退/作废走 orders.status，不写本表
+  await exec(`CREATE TABLE IF NOT EXISTS refunds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL,
+    product_id INTEGER,
+    name TEXT NOT NULL,
+    qty REAL NOT NULL,
+    amount REAL NOT NULL,
+    cost REAL DEFAULT 0,
+    created_at INTEGER
+  )`)
+  // 批次 C：键值配置（daily_target 日目标 / fixed_cost 每日固定开支），value 为字符串化的数字
+  await exec(`CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT
+  )`)
+  // 批次 D：赊账本（功能 29）。一次结算一行，status: open|settled
+  await exec(`CREATE TABLE IF NOT EXISTS credit_ledger (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer TEXT NOT NULL,
+    amount REAL NOT NULL,
+    note TEXT,
+    order_id INTEGER,
+    status TEXT DEFAULT 'open',
+    created_at INTEGER,
+    settled_at INTEGER
+  )`)
+  // 批次 D：预约订货（功能 31）。status: open|done
+  await exec(`CREATE TABLE IF NOT EXISTS reservations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer TEXT,
+    phone TEXT,
+    product_name TEXT NOT NULL,
+    qty REAL DEFAULT 1,
+    note TEXT,
+    status TEXT DEFAULT 'open',
+    created_at INTEGER,
+    done_at INTEGER
+  )`)
+  await ensureColumns()
+}
+
+/**
+ * 老库无损升级：检查缺列并补齐（批次 A 新增字段），initDB 末尾调用
+ */
+const MIGRATIONS = [
+  { table: 'products', column: 'unit_type', ddl: "ALTER TABLE products ADD COLUMN unit_type TEXT DEFAULT 'fixed'" },
+  { table: 'products', column: 'is_quick', ddl: 'ALTER TABLE products ADD COLUMN is_quick INTEGER DEFAULT 0' },
+  { table: 'orders', column: 'discount_total', ddl: 'ALTER TABLE orders ADD COLUMN discount_total REAL DEFAULT 0' },
+  { table: 'order_items', column: 'price_orig', ddl: 'ALTER TABLE order_items ADD COLUMN price_orig REAL DEFAULT 0' },
+  // 批次 B：订单状态 ok|void（作废）|refunded（整单退），统计 SQL 过滤 status='ok'（功能 7）
+  { table: 'orders', column: 'status', ddl: "ALTER TABLE orders ADD COLUMN status TEXT DEFAULT 'ok'" },
+  // 批次 B/D：入库供应商（功能 30）
+  { table: 'purchases', column: 'supplier', ddl: 'ALTER TABLE purchases ADD COLUMN supplier TEXT' },
+  // 批次 D：分类货架/供应商/到期日（功能 16/30/13）
+  { table: 'products', column: 'supplier', ddl: 'ALTER TABLE products ADD COLUMN supplier TEXT' },
+  { table: 'products', column: 'category', ddl: 'ALTER TABLE products ADD COLUMN category TEXT' },
+  { table: 'products', column: 'shelf_no', ddl: 'ALTER TABLE products ADD COLUMN shelf_no TEXT' },
+  { table: 'products', column: 'expire_date', ddl: 'ALTER TABLE products ADD COLUMN expire_date TEXT' }
+]
+
+export async function ensureColumns() {
+  for (const m of MIGRATIONS) {
+    const cols = await select(`PRAGMA table_info(${m.table})`)
+    if (!cols.some(c => c.name === m.column)) {
+      try {
+        await exec(m.ddl)
+      } catch (e) {
+        // 并发/重入时另一路径已加列：列已存在即达成目标，其余错误照常抛出
+        if (!String(e && (e.message || e)).includes('duplicate column')) throw e
+      }
+    }
+  }
 }
 
 /**

@@ -27,19 +27,61 @@
         <text class="label">低库存阈值</text>
         <input v-model="form.low_stock_threshold" type="number" placeholder="默认 5" />
       </view>
+      <view class="field">
+        <text class="label">计价方式</text>
+        <view class="seg">
+          <view class="seg-item" :class="{ on: form.unit_type !== 'weight' }" @click="form.unit_type = 'fixed'">按件</view>
+          <view class="seg-item" :class="{ on: form.unit_type === 'weight' }" @click="form.unit_type = 'weight'">按斤</view>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">快捷键</text>
+        <switch :checked="form.is_quick == 1" style="transform: scale(0.8)" @change="onQuickChange" />
+      </view>
+      <view class="field">
+        <text class="label">供应商</text>
+        <input v-model="form.supplier" placeholder="选填（功能 30）" />
+      </view>
+      <view class="field">
+        <text class="label">分类</text>
+        <input v-model="form.category" placeholder="如：饮料 / 零食（功能 16）" />
+      </view>
+      <view class="field">
+        <text class="label">货架号</text>
+        <input v-model="form.shelf_no" placeholder="如：A2-3（功能 16）" />
+      </view>
+      <view class="field">
+        <text class="label">到期日期</text>
+        <picker mode="date" :value="form.expire_date || ''" @change="e => form.expire_date = e.detail.value">
+          <view class="picker-value num">{{ form.expire_date || '选填（食品类建议填写，功能 13）' }}</view>
+        </picker>
+        <text v-if="form.expire_date" class="clear-date" @click="form.expire_date = ''">清除</text>
+      </view>
       <button class="save-btn" @click="save">保 存</button>
       <button v-if="form.id" class="remove-btn" @click="remove">删除（停售）</button>
+
+      <!-- 最近进价（功能 14）：同商品不同批次进价，算毛利更准 -->
+      <view v-if="purchases.length" class="purchases">
+        <text class="pc-title">最近进价</text>
+        <view v-for="pu in purchases" :key="pu.id" class="pc-row">
+          <text class="pc-sub num">+{{ pu.qty }} @ ¥{{ fmt(pu.cost) }}</text>
+          <text v-if="pu.supplier" class="pc-sub">{{ pu.supplier }}</text>
+          <text class="pc-time">{{ fmtTime(pu.created_at) }}</text>
+        </view>
+      </view>
     </view>
   </view>
 </template>
 
 <script>
 import { select, exec, esc } from '@/utils/db.js'
+import { fmt } from '@/utils/money.js'
 
 export default {
   data() {
     return {
-      form: { id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '' }
+      form: { id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '', unit_type: 'fixed', is_quick: 0, supplier: '', category: '', shelf_no: '', expire_date: '' },
+      purchases: []
     }
   },
   onLoad(query) {
@@ -47,9 +89,25 @@ export default {
     if (query.id) this.loadById(Number(query.id))
   },
   methods: {
+    fmt,
+    fmtTime(ts) {
+      if (!ts) return ''
+      const d = new Date(ts)
+      const p = n => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+    },
     async loadById(id) {
       const rows = await select(`SELECT * FROM products WHERE id = ${id}`)
-      if (rows.length) this.form = { ...rows[0] }
+      if (rows.length) this.form = { unit_type: 'fixed', is_quick: 0, ...rows[0] }
+      try {
+        // 最近 5 次进货批次（功能 14）
+        this.purchases = await select(
+          `SELECT id, qty, cost, supplier, created_at FROM purchases
+           WHERE product_id = ${id} ORDER BY id DESC LIMIT 5`
+        )
+      } catch (e) {
+        console.error('加载进货记录失败', e)
+      }
     },
     async save() {
       const f = this.form
@@ -59,7 +117,7 @@ export default {
       }
       try {
         // 查重（排除自己）
-        const dup = await select(`SELECT id FROM products WHERE barcode = ${esc(f.barcode)} AND id != ${f.id ?? 0}`)
+        const dup = await select(`SELECT id FROM products WHERE barcode = ${esc(f.barcode)} AND id != ${f.id != null ? f.id : 0}`)
         if (dup.length) {
           uni.showToast({ title: '条码已存在', icon: 'none' })
           return
@@ -71,11 +129,16 @@ export default {
         if (f.id) {
           await exec(`UPDATE products SET barcode=${esc(f.barcode)}, name=${esc(f.name)},
             price=${Number(f.price)}, cost=${Number(f.cost) || 0}, stock=${Number(f.stock) || 0},
-            low_stock_threshold=${threshold}, updated_at=${now} WHERE id=${f.id}`)
+            low_stock_threshold=${threshold}, unit_type=${esc(f.unit_type || 'fixed')},
+            is_quick=${f.is_quick ? 1 : 0},
+            supplier=${esc(f.supplier || null)}, category=${esc(f.category || null)},
+            shelf_no=${esc(f.shelf_no || null)}, expire_date=${esc(f.expire_date || null)},
+            updated_at=${now} WHERE id=${f.id}`)
         } else {
-          await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, created_at, updated_at)
+          await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, is_quick, supplier, category, shelf_no, expire_date, created_at, updated_at)
             VALUES (${esc(f.barcode)}, ${esc(f.name)}, ${Number(f.price)}, ${Number(f.cost) || 0},
-            ${Number(f.stock) || 0}, ${threshold}, ${now}, ${now})`)
+            ${Number(f.stock) || 0}, ${threshold}, ${esc(f.unit_type || 'fixed')}, ${f.is_quick ? 1 : 0},
+            ${esc(f.supplier || null)}, ${esc(f.category || null)}, ${esc(f.shelf_no || null)}, ${esc(f.expire_date || null)}, ${now}, ${now})`)
         }
         uni.showToast({ title: '已保存', icon: 'success' })
         setTimeout(() => uni.navigateBack(), 600)
@@ -108,6 +171,9 @@ export default {
     stepStock(d) {
       const s = (Number(this.form.stock) || 0) + d
       this.form.stock = Math.max(0, s)
+    },
+    onQuickChange(e) {
+      this.form.is_quick = e.detail.value ? 1 : 0
     }
   }
 }
@@ -125,12 +191,29 @@ export default {
 .field:last-child { border-bottom: none; }
 .label { width: 180rpx; font-size: 28rpx; color: rgba(45, 45, 45, 0.55); }
 .field input { flex: 1; font-size: 30rpx; color: $color-ink; }
+.picker-value { flex: 1; font-size: 30rpx; color: $color-ink; }
+.clear-date { font-size: 24rpx; color: rgba(45, 45, 45, 0.45); }
+
+/* 最近进价（功能 14） */
+.purchases { margin-top: 28rpx; padding-top: 24rpx; border-top: $line; }
+.pc-title { display: block; font-size: 26rpx; font-weight: 600; color: rgba(45, 45, 45, 0.55); margin-bottom: 12rpx; }
+.pc-row { display: flex; align-items: center; gap: 16rpx; padding: 10rpx 0; }
+.pc-sub { font-size: 26rpx; color: rgba(45, 45, 45, 0.7); }
+.pc-row .pc-sub:first-child { min-width: 220rpx; }
+.pc-time { margin-left: auto; font-size: 22rpx; color: rgba(45, 45, 45, 0.4); }
 .step {
   width: 64rpx; height: 64rpx; line-height: 64rpx; text-align: center;
   background: $color-bone; border-radius: 8rpx; font-size: 32rpx; color: $color-ink;
   transition: transform 120ms ease;
 }
 .step:active { transform: scale(0.97); }
+.seg { display: flex; gap: 12rpx; }
+.seg-item {
+  padding: 12rpx 32rpx; border-radius: 999rpx; background: $color-bone;
+  font-size: 26rpx; color: rgba(45, 45, 45, 0.6); transition: transform 120ms ease;
+}
+.seg-item:active { transform: scale(0.97); }
+.seg-item.on { background: $color-coal; color: #fff; font-weight: 600; }
 .save-btn {
   margin-top: 40rpx; height: 92rpx; line-height: 92rpx;
   text-align: center; font-size: 32rpx; background-color: $color-coal; color: #fff;

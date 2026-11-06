@@ -19,6 +19,30 @@
     {
       "path": "pages/products/edit",
       "style": { "navigationBarTitleText": "编辑商品" }
+    },
+    {
+      "path": "pages/orders/orders",
+      "style": { "navigationBarTitleText": "订单记录" }
+    },
+    {
+      "path": "pages/data/data",
+      "style": { "navigationBarTitleText": "导入导出" }
+    },
+    {
+      "path": "pages/tools/simulator",
+      "style": { "navigationBarTitleText": "利润计算器" }
+    },
+    {
+      "path": "pages/ledger/ledger",
+      "style": { "navigationBarTitleText": "赊账本" }
+    },
+    {
+      "path": "pages/reservations/reservations",
+      "style": { "navigationBarTitleText": "预约订货" }
+    },
+    {
+      "path": "pages/suppliers/suppliers",
+      "style": { "navigationBarTitleText": "供应商" }
     }
   ],
   "tabBar": {
