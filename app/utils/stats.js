@@ -2,6 +2,7 @@
  * 统计与经营建议的纯函数模块
  * 只吃数组/对象，不依赖 uni API，可用 Node 直接跑断言测试
  */
+import { toCents, fromCents } from './money.js'
 
 /** 低库存商品：stock <= low_stock_threshold */
 export function lowStockProducts(products) {
@@ -19,14 +20,24 @@ export function topSellers(orderItems, n = 5) {
     .slice(0, n)
 }
 
-/** TODO: 滞销商品（近7日无销量/从未售出） */
-export function slowMovers(orderItems, products, sinceTs) {
-  // 按需实现，见设计文档 6.4
-  return []
+/** 滞销：窗口内（recentItems 已按时间过滤）无销量的在售商品 */
+export function slowMovers(recentItems, products) {
+  const soldIds = new Set(recentItems.map(it => it.product_id))
+  return products.filter(p => p.is_active === 1 && !soldIds.has(p.id))
 }
 
-/** TODO: 时间范围内的销售/毛利汇总 */
+/** 时间范围内订单汇总：分位整算避免浮点误差 */
 export function summarize(orders) {
-  // 按需实现：SUM(total)、SUM(total-cost_total)、订单数、件数
-  return { sales: 0, profit: 0, orderCount: 0, itemCount: 0 }
+  let totalCents = 0, costCents = 0, itemCount = 0
+  for (const o of orders) {
+    totalCents += toCents(o.total)
+    costCents += toCents(o.cost_total)
+    itemCount += o.item_count || 0
+  }
+  return {
+    sales: fromCents(totalCents),
+    profit: fromCents(totalCents - costCents),
+    orderCount: orders.length,
+    itemCount
+  }
 }

@@ -1,0 +1,59 @@
+import assert from 'node:assert'
+import { summarize, slowMovers, topSellers, lowStockProducts } from '../app/utils/stats.js'
+
+let passed = 0, failed = 0
+async function run(name, fn) {
+  try { await fn(); passed++; console.log(`  ok - ${name}`) }
+  catch (e) { failed++; console.error(`  FAIL - ${name}: ${e.message}`) }
+}
+
+// —— summarize ——
+await run('summarize：空订单全为 0', () => {
+  const s = summarize([])
+  assert.deepStrictEqual(s, { sales: 0, profit: 0, orderCount: 0, itemCount: 0 })
+})
+await run('summarize：销售额/毛利/件数/订单数正确，无浮点误差', () => {
+  const orders = [
+    { total: 10.1, cost_total: 6.05, item_count: 2 },
+    { total: 20.2, cost_total: 13.96, item_count: 3 }
+  ]
+  const s = summarize(orders)
+  assert.strictEqual(s.sales, 30.3)        // 10.1+20.2 浮点和应为 30.3（分位整算）
+  assert.strictEqual(s.profit, 10.29)      // (10.1-6.05)+(20.2-13.96)
+  assert.strictEqual(s.orderCount, 2)
+  assert.strictEqual(s.itemCount, 5)
+})
+
+// —— slowMovers ——
+const products = [
+  { id: 1, name: 'A', is_active: 1 },
+  { id: 2, name: 'B', is_active: 1 },
+  { id: 3, name: 'C', is_active: 1 },
+  { id: 4, name: 'D停售', is_active: 0 }
+]
+await run('slowMovers：窗口内无销量的在售商品', () => {
+  const recentItems = [{ product_id: 1, qty: 3 }]
+  const s = slowMovers(recentItems, products)
+  assert.deepStrictEqual(s.map(p => p.id), [2, 3])   // B、C 近期无销量；D 停售不列
+})
+await run('slowMovers：全部有销量则空', () => {
+  const recentItems = [{ product_id: 1, qty: 1 }, { product_id: 2, qty: 2 }, { product_id: 3, qty: 1 }]
+  assert.deepStrictEqual(slowMovers(recentItems, products), [])
+})
+
+// —— 回归：已有函数行为不变 ——
+await run('topSellers：按销量降序前2', () => {
+  const items = [{ product_id: 1, qty: 1 }, { product_id: 2, qty: 5 }, { product_id: 3, qty: 3 }]
+  assert.deepStrictEqual(topSellers(items, 2), [[2, 5], [3, 3]])
+})
+await run('lowStockProducts：stock<=阈值', () => {
+  const ps = [
+    { stock: 3, low_stock_threshold: 5, name: 'x' },
+    { stock: 6, low_stock_threshold: 5, name: 'y' },
+    { stock: 0, low_stock_threshold: undefined, name: 'z' }
+  ]
+  assert.deepStrictEqual(lowStockProducts(ps).map(p => p.name), ['x', 'z'])
+})
+
+console.log(`\n${passed} passed, ${failed} failed`)
+process.exit(failed ? 1 : 0)
