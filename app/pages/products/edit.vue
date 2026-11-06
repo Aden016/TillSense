@@ -19,7 +19,9 @@
       </view>
       <view class="field">
         <text class="label">库存</text>
+        <view class="step" @click="stepStock(-1)">−</view>
         <input v-model="form.stock" type="number" placeholder="0" />
+        <view class="step" @click="stepStock(1)">＋</view>
       </view>
       <view class="field">
         <text class="label">低库存阈值</text>
@@ -63,7 +65,9 @@ export default {
           return
         }
         const now = Date.now()
-        const threshold = Number(f.low_stock_threshold) || 5
+        // 阈值显式校验：仅接受非负整数，否则回退默认 5（避免 0 被 || 强转、负数放行）
+        const n = Number(f.low_stock_threshold)
+        const threshold = Number.isInteger(n) && n >= 0 ? n : 5
         if (f.id) {
           await exec(`UPDATE products SET barcode=${esc(f.barcode)}, name=${esc(f.name)},
             price=${Number(f.price)}, cost=${Number(f.cost) || 0}, stock=${Number(f.stock) || 0},
@@ -80,11 +84,30 @@ export default {
         uni.showToast({ title: '保存失败', icon: 'none' })
       }
     },
-    async remove() {
-      // 有销售记录的商品不做物理删除，仅停售（is_active=0）
-      await exec(`UPDATE products SET is_active = 0, updated_at = ${Date.now()} WHERE id = ${this.form.id}`)
-      uni.showToast({ title: '已停售', icon: 'success' })
-      setTimeout(() => uni.navigateBack(), 600)
+    remove() {
+      // 有销售记录的商品不做物理删除，仅停售（is_active=0）；先二次确认
+      uni.showModal({
+        title: '删除商品',
+        content: '将停止售卖该商品（保留历史销售记录），确认？',
+        success: res => {
+          if (!res.confirm) return
+          this.doRemove()
+        }
+      })
+    },
+    async doRemove() {
+      try {
+        await exec(`UPDATE products SET is_active = 0, updated_at = ${Date.now()} WHERE id = ${this.form.id}`)
+        uni.showToast({ title: '已停售', icon: 'success' })
+        setTimeout(() => uni.navigateBack(), 600)
+      } catch (e) {
+        console.error('删除失败', e)
+        uni.showToast({ title: '删除失败', icon: 'none' })
+      }
+    },
+    stepStock(d) {
+      const s = (Number(this.form.stock) || 0) + d
+      this.form.stock = Math.max(0, s)
     }
   }
 }
@@ -102,6 +125,12 @@ export default {
 .field:last-child { border-bottom: none; }
 .label { width: 180rpx; font-size: 28rpx; color: rgba(45, 45, 45, 0.55); }
 .field input { flex: 1; font-size: 30rpx; color: $color-ink; }
+.step {
+  width: 64rpx; height: 64rpx; line-height: 64rpx; text-align: center;
+  background: $color-bone; border-radius: 8rpx; font-size: 32rpx; color: $color-ink;
+  transition: transform 120ms ease;
+}
+.step:active { transform: scale(0.97); }
 .save-btn {
   margin-top: 40rpx; height: 92rpx; line-height: 92rpx;
   text-align: center; font-size: 32rpx; background-color: $color-coal; color: #fff;
