@@ -23,6 +23,10 @@
     {
       "path": "pages/orders/orders",
       "style": { "navigationBarTitleText": "订单记录" }
+    },
+    {
+      "path": "pages/data/data",
+      "style": { "navigationBarTitleText": "导入导出" }
     }
   ],
   "tabBar": {
