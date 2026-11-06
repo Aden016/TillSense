@@ -68,3 +68,17 @@ export async function initDB() {
     qty INTEGER NOT NULL
   )`)
 }
+
+/**
+ * 事务：逐条执行 sqls，任一失败整体回滚并抛错
+ */
+export async function transaction(sqls) {
+  await exec('BEGIN')
+  try {
+    for (const sql of sqls) await exec(sql)
+    await exec('COMMIT')
+  } catch (e) {
+    try { await exec('ROLLBACK') } catch (_) { /* 回滚失败仅记录 */ }
+    throw e
+  }
+}
