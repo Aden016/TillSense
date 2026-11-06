@@ -83,7 +83,14 @@ const MIGRATIONS = [
 export async function ensureColumns() {
   for (const m of MIGRATIONS) {
     const cols = await select(`PRAGMA table_info(${m.table})`)
-    if (!cols.some(c => c.name === m.column)) await exec(m.ddl)
+    if (!cols.some(c => c.name === m.column)) {
+      try {
+        await exec(m.ddl)
+      } catch (e) {
+        // 并发/重入时另一路径已加列：列已存在即达成目标，其余错误照常抛出
+        if (!String(e && (e.message || e)).includes('duplicate column')) throw e
+      }
+    }
   }
 }
 

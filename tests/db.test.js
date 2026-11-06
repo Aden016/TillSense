@@ -81,5 +81,17 @@ await run('ensureColumns：部分缺列只补缺的', async () => {
   assert.ok(alters.every(s => s.includes('is_quick') || s.includes('discount_total')))
 })
 
+await run('ensureColumns：ALTER 报 duplicate column 视为成功', async () => {
+  executed.length = 0
+  pragmaCols = { products: [], orders: [], order_items: [] }
+  failOn = "ALTER TABLE products ADD COLUMN unit_type TEXT DEFAULT 'fixed'"
+  failError = new Error('duplicate column name: unit_type')
+  await ensureColumns()   // 不应 reject
+  failOn = null
+  failError = null
+  const alters = executed.filter(s => s.startsWith('ALTER TABLE'))
+  assert.strictEqual(alters.length, 4, '其余 3 条照常执行')
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)
