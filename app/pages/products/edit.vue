@@ -70,7 +70,7 @@ export default {
       }
       try {
         // 查重（排除自己）
-        const dup = await select(`SELECT id FROM products WHERE barcode = ${esc(f.barcode)} AND id != ${f.id ?? 0}`)
+        const dup = await select(`SELECT id FROM products WHERE barcode = ${esc(f.barcode)} AND id != ${f.id != null ? f.id : 0}`)
         if (dup.length) {
           uni.showToast({ title: '条码已存在', icon: 'none' })
           return

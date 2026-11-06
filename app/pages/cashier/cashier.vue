@@ -229,7 +229,7 @@ export default {
         }).finalCents
         if (this.roundOffOn) final = roundOffToJiao(final)
         return final
-      } catch {
+      } catch (e) {
         return 0
       }
     },
@@ -359,8 +359,9 @@ export default {
       if (ids) {
         try {
           const fresh = await select(`SELECT id, stock FROM products WHERE id IN (${ids})`)
-          const stockOf = Object.fromEntries(fresh.map(r => [r.id, r.stock]))
-          this.cart.forEach(i => { if (i.unitType !== 'weight') i.stock = stockOf[i.id] ?? 0 })
+          const stockOf = {}
+          fresh.forEach(r => { stockOf[r.id] = r.stock })
+          this.cart.forEach(i => { if (i.unitType !== 'weight') i.stock = stockOf[i.id] !== undefined ? stockOf[i.id] : 0 })
         } catch (e) {
           console.error('重查库存失败', e)
           uni.showToast({ title: '库存查询失败', icon: 'none' })
@@ -403,7 +404,7 @@ export default {
         this.cart = []
       } catch (e) {
         console.error('结算失败', e)
-        uni.showToast({ title: '结算失败，已回滚', icon: 'none' })
+        uni.showToast({ title: '结算失败', icon: 'none' })
       } finally {
         this.settling = false
         uni.hideLoading()
@@ -428,47 +429,51 @@ export default {
       const rows = 3 + d.lines.length + (d.discount ? 1 : 0) + 4
       this.receiptH = rows * LH + 30
       this.$nextTick(() => {
-        const ctx = uni.createCanvasContext('receiptCanvas', this)
-        ctx.setFillStyle('#ffffff')
-        ctx.fillRect(0, 0, W, this.receiptH)
-        ctx.setFillStyle('#111111')
-        ctx.setFontSize(16)
-        ctx.setTextAlign('center')
-        ctx.fillText(d.title, W / 2, 30)
-        ctx.setFontSize(11)
-        ctx.setTextAlign('left')
-        ctx.fillText(d.orderNo, pad, 54)
-        ctx.fillText(d.time, pad, 54 + LH)
-        let y = 54 + LH * 2
-        ctx.fillText('------------------------------', pad, y)
-        y += LH
-        d.lines.forEach(l => {
-          ctx.fillText(`${l.name}${l.changed ? '（改价）' : ''} ${l.qty}`, pad, y)
-          ctx.setTextAlign('right')
-          ctx.fillText(l.amount, W - pad, y)
+        // App-plus webview 内 canvas 尺寸变更是异步的，$nextTick 不够，再延迟 200ms 确保换高生效
+        setTimeout(() => {
+          const ctx = uni.createCanvasContext('receiptCanvas', this)
+          ctx.setFillStyle('#ffffff')
+          ctx.fillRect(0, 0, W, this.receiptH)
+          ctx.setFillStyle('#111111')
+          ctx.setFontSize(16)
+          ctx.setTextAlign('center')
+          ctx.fillText(d.title, W / 2, 30)
+          ctx.setFontSize(11)
           ctx.setTextAlign('left')
+          ctx.fillText(d.orderNo, pad, 54)
+          ctx.fillText(d.time, pad, 54 + LH)
+          let y = 54 + LH * 2
+          ctx.fillText('------------------------------', pad, y)
           y += LH
-        })
-        if (d.discount) {
+          d.lines.forEach(l => {
+            const name = l.name.length > 10 ? l.name.slice(0, 10) + '…' : l.name
+            ctx.fillText(`${name}${l.changed ? '（改价）' : ''} ${l.qty}`, pad, y)
+            ctx.setTextAlign('right')
+            ctx.fillText(l.amount, W - pad, y)
+            ctx.setTextAlign('left')
+            y += LH
+          })
+          if (d.discount) {
+            ctx.setTextAlign('right')
+            ctx.fillText(d.discount, W - pad, y)
+            ctx.setTextAlign('left')
+            y += LH
+          }
+          ctx.fillText('------------------------------', pad, y)
+          y += LH
+          ctx.setFontSize(14)
+          ctx.fillText('合计', pad, y)
           ctx.setTextAlign('right')
-          ctx.fillText(d.discount, W - pad, y)
+          ctx.fillText(d.total, W - pad, y)
           ctx.setTextAlign('left')
+          ctx.setFontSize(11)
           y += LH
-        }
-        ctx.fillText('------------------------------', pad, y)
-        y += LH
-        ctx.setFontSize(14)
-        ctx.fillText('合计', pad, y)
-        ctx.setTextAlign('right')
-        ctx.fillText(d.total, W - pad, y)
-        ctx.setTextAlign('left')
-        ctx.setFontSize(11)
-        y += LH
-        ctx.fillText(`支付方式：${d.pay}`, pad, y)
-        y += LH
-        ctx.setTextAlign('center')
-        ctx.fillText('谢谢惠顾', W / 2, y + 6)
-        ctx.draw(false, () => done && done())
+          ctx.fillText(`支付方式：${d.pay}`, pad, y)
+          y += LH
+          ctx.setTextAlign('center')
+          ctx.fillText('谢谢惠顾', W / 2, y + 6)
+          ctx.draw(false, () => done && done())
+        }, 200)
       })
     },
     toReceiptImage(success) {
@@ -573,7 +578,8 @@ export default {
 }
 .sheet {
   background: #fff; border-radius: 32rpx 32rpx 0 0;
-  padding: 40rpx 40rpx calc(40rpx + env(safe-area-inset-bottom));
+  padding: 40rpx 40rpx 40rpx;
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
   display: flex; flex-direction: column;
 }
 .sheet-title { font-size: 34rpx; font-weight: 700; color: $color-ink; }

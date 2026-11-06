@@ -99,7 +99,9 @@ export default {
         if (seq !== this._loadSeq) return   // 已被更新的切换作废
         this.orders = orders
         this.items = items
-        this.productNames = Object.fromEntries(products.map(p => [p.id, p.name]))
+        const nameMap = {}
+        products.forEach(p => { nameMap[p.id] = p.name })
+        this.productNames = nameMap
         this.top = topSellers(items, 5)
         this.slow = slowMovers(items, products)
       } catch (e) {

@@ -6,7 +6,7 @@ import { toCents, fromCents } from './money.js'
 
 /** 低库存商品：stock <= low_stock_threshold */
 export function lowStockProducts(products) {
-  return products.filter(p => p.stock <= (p.low_stock_threshold ?? 5))
+  return products.filter(p => p.stock <= (p.low_stock_threshold != null ? p.low_stock_threshold : 5))
 }
 
 /** 畅销榜：按销量合计降序取前 n */

@@ -56,7 +56,7 @@ export function buildSettleSqls(cart, payType, now, { discountCents = 0 } = {}) 
      VALUES (${total}, ${costTotal}, ${esc(payType)}, ${itemCount}, ${discountTotal}, ${now})`
   ]
   for (const i of cart) {
-    const priceOrig = i.priceOrig ?? i.price
+    const priceOrig = i.priceOrig != null ? i.priceOrig : i.price
     sqls.push(
       `INSERT INTO order_items (order_id, product_id, name, price, cost, qty, price_orig)
        VALUES ((SELECT MAX(id) FROM orders), ${i.id}, ${esc(i.name)}, ${i.price}, ${i.cost}, ${i.qty}, ${priceOrig})`
