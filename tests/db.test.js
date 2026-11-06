@@ -120,5 +120,15 @@ await run('initDB：建 op_logs/purchases/refunds 三张新表', async () => {
   assert.match(tables, /cost REAL DEFAULT 0/, 'refunds.cost 默认 0（整单退无退款行，单商品退记成本冲毛利）')
 })
 
+// —— 批次 C：settings 键值配置表 ——
+await run('initDB：建 settings 键值表', async () => {
+  executed.length = 0
+  const { initDB } = await import('../app/utils/db.js')
+  await initDB()
+  const tables = executed.filter(s => s.startsWith('CREATE TABLE IF NOT EXISTS')).join('\n')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS settings/, '含 settings')
+  assert.match(tables, /key TEXT PRIMARY KEY/, 'key 为主键')
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

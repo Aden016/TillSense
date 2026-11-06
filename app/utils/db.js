@@ -94,6 +94,11 @@ export async function initDB() {
     cost REAL DEFAULT 0,
     created_at INTEGER
   )`)
+  // 批次 C：键值配置（daily_target 日目标 / fixed_cost 每日固定开支），value 为字符串化的数字
+  await exec(`CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT
+  )`)
   await ensureColumns()
 }
 
