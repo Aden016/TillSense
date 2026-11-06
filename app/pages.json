@@ -31,6 +31,10 @@
     {
       "path": "pages/tools/simulator",
       "style": { "navigationBarTitleText": "利润计算器" }
+    },
+    {
+      "path": "pages/ledger/ledger",
+      "style": { "navigationBarTitleText": "赊账本" }
     }
   ],
   "tabBar": {

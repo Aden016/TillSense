@@ -18,6 +18,12 @@
       </view>
     </view>
 
+    <!-- 工具入口（批次 D）：赊账本 / 预约订货 -->
+    <view class="tool-row">
+      <view class="tool-link" @click="uni.navigateTo({ url: '/pages/ledger/ledger' })">赊账本</view>
+      <view class="tool-link" @click="uni.navigateTo({ url: '/pages/reservations/reservations' })">预约订货</view>
+    </view>
+
     <view class="scan-row">
       <button class="btn-ink scan-btn" @click="scan">扫 条 码</button>
       <button class="btn-bone manual-btn" @click="openInputCode">输 码</button>
@@ -161,6 +167,13 @@
           <text v-if="cashShort" class="cash-warn num">实收不足，还差 ¥{{ fmt(changeOwe) }}</text>
           <text v-else-if="cashInput !== ''" class="cash-change num">找零 ¥{{ fmt(changeYuan) }}</text>
         </view>
+        <!-- 赊账（功能 29）：必填客户名，结算后记入赊账本 -->
+        <view v-if="payType === 'credit'" class="cash-area">
+          <view class="settle-row">
+            <text>客户名</text>
+            <input type="text" v-model="creditName" placeholder="谁欠的，必填" />
+          </view>
+        </view>
         <view class="ledger-line">
           <text>应付</text>
           <text class="payable num">¥{{ fmt(fromCents(payableCents)) }}</text>
@@ -198,6 +211,7 @@ import { findShortage, buildSettleSqls, lineCents } from '@/utils/checkout.js'
 import { roundOffToJiao, applyOrderDiscount } from '@/utils/discount.js'
 import { buildReceiptData } from '@/utils/receipt.js'
 import { buildOpLogSql } from '@/utils/oplog.js'
+import { buildCreditCreateSqls } from '@/utils/credit.js'
 import { dayProgress, rangeSince } from '@/utils/stats.js'
 
 const PAY_OPTIONS = [
@@ -211,6 +225,7 @@ export default {
   data() {
     return {
       cart: [], quickProducts: [], settling: false, today: '',
+      creditName: '',
       // 日目标（功能 21）：settings 表 daily_target + 今日销售额
       dailyTarget: 0, todaySales: 0,
       // 加购侧面板
@@ -451,6 +466,10 @@ export default {
         uni.showToast({ title: '实收金额不足', icon: 'none' })
         return
       }
+      if (this.payType === 'credit' && !this.creditName.trim()) {
+        uni.showToast({ title: '请填写赊账客户名', icon: 'none' })
+        return
+      }
       if (this.settling) return
       this.settling = true
       uni.showLoading({ title: '结算中', mask: true })
@@ -466,6 +485,15 @@ export default {
         }
         await transaction(sqls) // 失败整体回滚，购物车保留
         const rows = await select('SELECT * FROM orders ORDER BY id DESC LIMIT 1')
+        // 赊账记账（功能 29）：结算成功后单独事务，失败提示手工补记（订单已成立，不回滚）
+        if (this.payType === 'credit') {
+          try {
+            await transaction(buildCreditCreateSqls(this.creditName, rows[0].total, `订单#${rows[0].id}`, rows[0].id, now))
+          } catch (e2) {
+            console.error('赊账记账失败', e2)
+            uni.showToast({ title: '赊账记账失败，请到赊账本手工登记', icon: 'none' })
+          }
+        }
         this.lastReceipt = buildReceiptData(rows[0], snapshot)
         this.receiptTempPath = ''
         this.showSettle = false
@@ -488,6 +516,7 @@ export default {
       this.rateInput = '90'
       this.cutInput = ''
       this.cashInput = ''
+      this.creditName = ''
       this.payType = 'cash'
       this.roundOffOn = true
     },
@@ -595,6 +624,13 @@ export default {
 .t-state.ok { color: $color-coal; }
 .t-bar { height: 12rpx; border-radius: 999rpx; background: $color-bone; overflow: hidden; }
 .t-fill { height: 100%; border-radius: 999rpx; background: $color-coal; transition: width 0.3s ease; }
+
+/* 工具入口（批次 D） */
+.tool-row { display: flex; gap: 16rpx; margin-top: 16rpx; }
+.tool-link {
+  padding: 10rpx 24rpx; border-radius: 999rpx; background: $color-bone;
+  font-size: 24rpx; color: $color-coal; font-weight: 600;
+}
 
 .scan-row { display: flex; gap: 20rpx; margin-top: 24rpx; }
 .scan-btn {
