@@ -55,7 +55,7 @@ export default {
         this.lowStock = lowStockProducts(products)
         const since = rangeSince('近7日')
         const items = await select(
-          `SELECT product_id, qty FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since})`
+          `SELECT product_id, qty FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since} AND status = 'ok')`
         )
         this.tips = buildAdvice({
           lowStock: this.lowStock,

@@ -71,13 +71,13 @@ export default {
     return {
       range: '今日',
       tabs: ['今日', '近7日', '近30日'],
-      orders: [], items: [], top: [], slow: [], productNames: {},
+      orders: [], items: [], refunds: [], top: [], slow: [], productNames: {},
       today: ''
     }
   },
   computed: {
     summary() {
-      return summarize(this.orders)
+      return summarize(this.orders, this.refunds)
     }
   },
   watch: {
@@ -100,14 +100,17 @@ export default {
       const seq = (this._loadSeq = (this._loadSeq || 0) + 1)
       try {
         const since = rangeSince(this.range)
-        // 窗口内订单 + 明细
-        const orders = await select(`SELECT * FROM orders WHERE created_at >= ${since} ORDER BY id DESC`)
-        const items = await select(`SELECT * FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since})`)
+        // 窗口内订单 + 明细（批次 B：作废/整单退订单不计入统计）
+        const orders = await select(`SELECT * FROM orders WHERE created_at >= ${since} AND status = 'ok' ORDER BY id DESC`)
+        const items = await select(`SELECT * FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since} AND status = 'ok')`)
+        // 单商品退货冲减（refunds 表）
+        const refunds = await select(`SELECT amount, cost FROM refunds WHERE created_at >= ${since}`)
         // 明细行补 product_id→name 映射用全量商品
         const products = await select('SELECT id, name, is_active FROM products')
         if (seq !== this._loadSeq) return   // 已被更新的切换作废
         this.orders = orders
         this.items = items
+        this.refunds = refunds
         const nameMap = {}
         products.forEach(p => { nameMap[p.id] = p.name })
         this.productNames = nameMap
