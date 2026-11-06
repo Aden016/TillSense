@@ -108,6 +108,10 @@
           <text class="be-arrow">›</text>
         </view>
       </view>
+      <view class="card sim-entry" @click="goSimulator">
+        <text class="se-text">利润计算器 · 算毛利率和保本销量</text>
+        <text class="be-arrow">›</text>
+      </view>
     </view>
 
     <view class="section">
@@ -172,6 +176,9 @@ export default {
     },
     goOrders() {
       uni.navigateTo({ url: '/pages/orders/orders' })
+    },
+    goSimulator() {
+      uni.navigateTo({ url: '/pages/tools/simulator' })
     },
     editFixedCost() {
       uni.showModal({
@@ -291,4 +298,8 @@ export default {
 .be-ok { font-size: 26rpx; font-weight: 600; color: $color-coal; }
 .be-hint { font-size: 26rpx; color: rgba(45, 45, 45, 0.6); }
 .be-arrow { font-size: 36rpx; color: rgba(45, 45, 45, 0.35); }
+
+/* 利润计算器入口 */
+.sim-entry { display: flex; justify-content: space-between; align-items: center; }
+.se-text { font-size: 28rpx; font-weight: 600; color: $color-ink; }
 </style>

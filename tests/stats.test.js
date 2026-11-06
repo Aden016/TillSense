@@ -227,5 +227,27 @@ await run('dayProgress：未设目标（<=0）返回 null', () => {
   assert.strictEqual(dayProgress(100, -5), null)
 })
 
+// —— 批次 C：利润模拟器（功能 24） ——
+import { profitSim } from '../app/utils/stats.js'
+await run('profitSim：毛利率、每件毛利、保本销量', () => {
+  const r = profitSim(3, 2, 600)
+  assert.strictEqual(r.marginPerUnit, 1)
+  assert.strictEqual(r.margin, 0.3333)         // 1/3 保留 4 位
+  assert.strictEqual(r.breakEvenQty, 600)      // 600/1
+})
+await run('profitSim：保本销量向上取整', () => {
+  // 每件毛利 0.7，固定 100 → 142.857… → 143
+  assert.strictEqual(profitSim(3.5, 2.8, 100).breakEvenQty, 143)
+})
+await run('profitSim：售价 <= 进价抛错', () => {
+  assert.throws(() => profitSim(2, 2, 100), /售价须大于进价/)
+  assert.throws(() => profitSim(1, 2, 100), /售价须大于进价/)
+})
+await run('profitSim：非法输入抛错', () => {
+  assert.throws(() => profitSim(0, 0.5, 100), /售价/)
+  assert.throws(() => profitSim(3, -1, 100), /进价/)
+  assert.throws(() => profitSim(3, 2, -5), /固定开支/)
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

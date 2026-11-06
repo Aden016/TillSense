@@ -33,5 +33,34 @@ await run('三者齐全 → 三条建议', () => {
   assert.strictEqual(a.length, 3)
 })
 
+// —— 批次 C：建议规则扩充（功能 22） ——
+await run('保本未达成 → 距保本提醒', () => {
+  const a = buildAdvice({
+    lowStock: [], top: [], slow: [],
+    breakEven: { required: 800, sales: 350 }
+  })
+  assert.ok(a.some(s => s.includes('¥350') && s.includes('¥450') && s.includes('保本')))
+})
+await run('保本已达成 → 不产出该提醒（避免噪音）', () => {
+  const a = buildAdvice({
+    lowStock: [], top: [], slow: [],
+    breakEven: { required: 800, sales: 900 }
+  })
+  assert.ok(!a.some(s => s.includes('保本')))
+})
+await run('卖得多不赚钱 → 检查定价提醒（最多列 2 个商品）', () => {
+  const a = buildAdvice({
+    lowStock: [], top: [], slow: [],
+    lossMakers: [{ name: 'A' }, { name: 'B' }, { name: 'C' }]
+  })
+  const tip = a.find(s => s.includes('不赚钱'))
+  assert.ok(tip, '应包含亏本畅销提醒')
+  assert.ok(tip.includes('A') && tip.includes('B') && !tip.includes('C'), '最多列 2 个商品名')
+})
+await run('不传新字段行为不变（向后兼容）', () => {
+  const a = buildAdvice({ lowStock: [{ name: 'A' }], top: [], slow: [] })
+  assert.strictEqual(a.length, 1)
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

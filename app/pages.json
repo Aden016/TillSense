@@ -27,6 +27,10 @@
     {
       "path": "pages/data/data",
       "style": { "navigationBarTitleText": "导入导出" }
+    },
+    {
+      "path": "pages/tools/simulator",
+      "style": { "navigationBarTitleText": "利润计算器" }
     }
   ],
   "tabBar": {
