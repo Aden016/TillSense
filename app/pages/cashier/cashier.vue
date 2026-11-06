@@ -206,6 +206,7 @@ import { roundOffToJiao, applyOrderDiscount } from '@/utils/discount.js'
 import { buildReceiptData } from '@/utils/receipt.js'
 import { buildOpLogSql } from '@/utils/oplog.js'
 import { buildCreditCreateSqls } from '@/utils/credit.js'
+import { parseScaleCode } from '@/utils/scalecode.js'
 import { dayProgress, rangeSince } from '@/utils/stats.js'
 
 const PAY_OPTIONS = [
@@ -349,16 +350,46 @@ export default {
       })
     },
     async handleBarcode(barcode) {
+      const code = String(barcode || '').trim()
       try {
+        // 1. 固定商品码精确匹配（称重商品命中后弹底部重量面板）
         const rows = await select(
-          `SELECT * FROM products WHERE barcode = ${esc(barcode)} AND is_active = 1`
+          `SELECT * FROM products WHERE barcode = ${esc(code)} AND is_active = 1`
         )
-        if (rows.length) this.addProduct(rows[0])
-        else uni.navigateTo({ url: `/pages/products/edit?barcode=${encodeURIComponent(barcode)}` })
+        if (rows.length) {
+          this.addProduct(rows[0])
+          return
+        }
+        // 2. 称重条码解析（功能 8）：秤签内嵌克重，按 PLU 关联商品后直接带重量加购
+        if (await this.tryScaleCode(code)) return
+        // 3. 兜底：快速建档
+        uni.navigateTo({ url: `/pages/products/edit?barcode=${encodeURIComponent(code)}` })
       } catch (e) {
         console.error('查商品失败', e)
         uni.showToast({ title: '查询失败', icon: 'none' })
       }
+    },
+    /** 称重条码（功能 8）：解析出 PLU 候选逐个匹配，命中即带重量加购并提示；未命中返回 false 走建档 */
+    async tryScaleCode(code) {
+      const cands = parseScaleCode(code)
+      for (const c of cands) {
+        const rows = await select(
+          `SELECT * FROM products WHERE plu = ${esc(c.plu)} AND unit_type = 'weight' AND is_active = 1`
+        )
+        if (!rows.length) continue
+        const p = rows[0]
+        const item = this.cart.find(i => i.barcode === p.barcode)
+        if (item) item.qty = Math.round((item.qty + c.jin) * 100) / 100
+        else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, cost: p.cost, stock: p.stock, unitType: 'weight', priceOrig: p.price, qty: c.jin })
+        uni.showToast({ title: `${p.name} ${c.jin}斤 已加入`, icon: 'none' })
+        return true
+      }
+      if (cands.length) {
+        // 是秤码格式但没建档：提示去关联，不跳建档页（秤码是一次性打印码，不适合当商品条码存档）
+        uni.showToast({ title: '该秤码未关联商品，请在商品中填写秤码编码', icon: 'none', duration: 2500 })
+        return true
+      }
+      return false
     },
     openInputCode() {
       this.inputCode = ''

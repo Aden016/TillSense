@@ -52,12 +52,12 @@ await run('transaction：中途失败回滚并抛原错误', async () => {
 })
 
 // —— 批次 A：ensureColumns 老库无损迁移 ——
-await run('ensureColumns：全缺列时按序执行 10 条 ALTER', async () => {
+await run('ensureColumns：全缺列时按序执行 11 条 ALTER', async () => {
   executed.length = 0
   pragmaCols = { products: [], orders: [], order_items: [] }   // purchases 未定义也按缺列补
   await ensureColumns()
   const alters = executed.filter(s => s.startsWith('ALTER TABLE'))
-  assert.strictEqual(alters.length, 10)
+  assert.strictEqual(alters.length, 11)
   assert.ok(alters.some(s => s.includes("ADD COLUMN unit_type TEXT DEFAULT 'fixed'")))
   assert.ok(alters.some(s => s.includes('ADD COLUMN is_quick')))
   assert.ok(alters.some(s => s.includes('ADD COLUMN discount_total')))
@@ -68,11 +68,12 @@ await run('ensureColumns：全缺列时按序执行 10 条 ALTER', async () => {
   assert.ok(alters.some(s => s.includes('ADD COLUMN category')))
   assert.ok(alters.some(s => s.includes('ADD COLUMN shelf_no')))
   assert.ok(alters.some(s => s.includes('ADD COLUMN expire_date')))
+  assert.ok(alters.some(s => s.includes('ALTER TABLE products ADD COLUMN plu TEXT')), '功能 8：秤码编码列')
 })
 await run('ensureColumns：列已存在时不执行 ALTER（幂等）', async () => {
   executed.length = 0
   pragmaCols = {
-    products: [{ name: 'unit_type' }, { name: 'is_quick' }, { name: 'supplier' }, { name: 'category' }, { name: 'shelf_no' }, { name: 'expire_date' }],
+    products: [{ name: 'unit_type' }, { name: 'is_quick' }, { name: 'supplier' }, { name: 'category' }, { name: 'shelf_no' }, { name: 'expire_date' }, { name: 'plu' }],
     orders: [{ name: 'discount_total' }, { name: 'status' }],
     order_items: [{ name: 'price_orig' }],
     purchases: [{ name: 'supplier' }]
@@ -85,11 +86,11 @@ await run('ensureColumns：部分缺列只补缺的', async () => {
   pragmaCols = { products: [{ name: 'unit_type' }], orders: [], order_items: [{ name: 'price_orig' }] }
   await ensureColumns()
   const alters = executed.filter(s => s.startsWith('ALTER'))
-  // products: is_quick + supplier + category + shelf_no + expire_date = 5；orders: 2；purchases(缺表): supplier = 1
-  assert.strictEqual(alters.length, 8)
+  // products: is_quick + supplier + category + shelf_no + expire_date + plu = 6；orders: 2；purchases(缺表): supplier = 1
+  assert.strictEqual(alters.length, 9)
   assert.ok(alters.every(s =>
     s.includes('is_quick') || s.includes('discount_total') || s.includes('status') || s.includes('supplier') ||
-    s.includes('category') || s.includes('shelf_no') || s.includes('expire_date')
+    s.includes('category') || s.includes('shelf_no') || s.includes('expire_date') || s.includes('plu')
   ))
 })
 
@@ -102,14 +103,14 @@ await run('ensureColumns：ALTER 报 duplicate column 视为成功', async () =>
   failOn = null
   failError = null
   const alters = executed.filter(s => s.startsWith('ALTER TABLE'))
-  assert.strictEqual(alters.length, 10, '其余 9 条照常执行')
+  assert.strictEqual(alters.length, 11, '其余 10 条照常执行')
 })
 
 // —— 批次 B：orders.status 迁移 + 新表 ——
 await run('ensureColumns：orders 缺 status 列时补齐', async () => {
   executed.length = 0
   pragmaCols = {
-    products: [{ name: 'unit_type' }, { name: 'is_quick' }, { name: 'supplier' }, { name: 'category' }, { name: 'shelf_no' }, { name: 'expire_date' }],
+    products: [{ name: 'unit_type' }, { name: 'is_quick' }, { name: 'supplier' }, { name: 'category' }, { name: 'shelf_no' }, { name: 'expire_date' }, { name: 'plu' }],
     orders: [{ name: 'discount_total' }],
     order_items: [{ name: 'price_orig' }],
     purchases: [{ name: 'supplier' }]

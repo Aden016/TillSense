@@ -34,6 +34,11 @@
           <view class="seg-item" :class="{ on: form.unit_type === 'weight' }" @click="form.unit_type = 'weight'">按斤</view>
         </view>
       </view>
+      <!-- 秤码编码（功能 8）：按斤商品在电子秤里设置的 PLU，秤签条码扫入后按此自动带重量 -->
+      <view v-if="form.unit_type === 'weight'" class="field">
+        <text class="label">秤码编码</text>
+        <input v-model="form.plu" type="number" placeholder="电子秤里的商品编码（PLU），选填" />
+      </view>
       <view class="field">
         <text class="label">快捷键</text>
         <switch :checked="form.is_quick == 1" style="transform: scale(0.8)" @change="onQuickChange" />
@@ -80,7 +85,7 @@ import { fmt } from '@/utils/money.js'
 export default {
   data() {
     return {
-      form: { id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '', unit_type: 'fixed', is_quick: 0, supplier: '', category: '', shelf_no: '', expire_date: '' },
+      form: { id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '', unit_type: 'fixed', plu: '', is_quick: 0, supplier: '', category: '', shelf_no: '', expire_date: '' },
       purchases: []
     }
   },
@@ -126,18 +131,28 @@ export default {
         // 阈值显式校验：仅接受非负整数，否则回退默认 5（避免 0 被 || 强转、负数放行）
         const n = Number(f.low_stock_threshold)
         const threshold = Number.isInteger(n) && n >= 0 ? n : 5
+        // 秤码编码：去前导零由秤型决定，此处仅做去空格 + 唯一性校验（扫秤码按 PLU 关联，重复会加错商品）
+        const plu = String(f.plu || '').trim()
+        if (plu) {
+          const dupPlu = await select(`SELECT id, name FROM products WHERE plu = ${esc(plu)} AND is_active = 1 AND id != ${f.id != null ? f.id : 0}`)
+          if (dupPlu.length) {
+            uni.showToast({ title: `秤码编码已被「${dupPlu[0].name}」使用`, icon: 'none' })
+            return
+          }
+        }
         if (f.id) {
           await exec(`UPDATE products SET barcode=${esc(f.barcode)}, name=${esc(f.name)},
             price=${Number(f.price)}, cost=${Number(f.cost) || 0}, stock=${Number(f.stock) || 0},
             low_stock_threshold=${threshold}, unit_type=${esc(f.unit_type || 'fixed')},
+            plu=${esc(plu || null)},
             is_quick=${f.is_quick ? 1 : 0},
             supplier=${esc(f.supplier || null)}, category=${esc(f.category || null)},
             shelf_no=${esc(f.shelf_no || null)}, expire_date=${esc(f.expire_date || null)},
             updated_at=${now} WHERE id=${f.id}`)
         } else {
-          await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, is_quick, supplier, category, shelf_no, expire_date, created_at, updated_at)
+          await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, plu, is_quick, supplier, category, shelf_no, expire_date, created_at, updated_at)
             VALUES (${esc(f.barcode)}, ${esc(f.name)}, ${Number(f.price)}, ${Number(f.cost) || 0},
-            ${Number(f.stock) || 0}, ${threshold}, ${esc(f.unit_type || 'fixed')}, ${f.is_quick ? 1 : 0},
+            ${Number(f.stock) || 0}, ${threshold}, ${esc(f.unit_type || 'fixed')}, ${esc(plu || null)}, ${f.is_quick ? 1 : 0},
             ${esc(f.supplier || null)}, ${esc(f.category || null)}, ${esc(f.shelf_no || null)}, ${esc(f.expire_date || null)}, ${now}, ${now})`)
         }
         uni.showToast({ title: '已保存', icon: 'success' })

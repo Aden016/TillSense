@@ -141,7 +141,9 @@ const MIGRATIONS = [
   { table: 'products', column: 'supplier', ddl: 'ALTER TABLE products ADD COLUMN supplier TEXT' },
   { table: 'products', column: 'category', ddl: 'ALTER TABLE products ADD COLUMN category TEXT' },
   { table: 'products', column: 'shelf_no', ddl: 'ALTER TABLE products ADD COLUMN shelf_no TEXT' },
-  { table: 'products', column: 'expire_date', ddl: 'ALTER TABLE products ADD COLUMN expire_date TEXT' }
+  { table: 'products', column: 'expire_date', ddl: 'ALTER TABLE products ADD COLUMN expire_date TEXT' },
+  // 功能 8：称重条码解析——电子秤里设置的商品编码（PLU），秤码扫入后按此关联商品
+  { table: 'products', column: 'plu', ddl: 'ALTER TABLE products ADD COLUMN plu TEXT' }
 ]
 
 export async function ensureColumns() {
