@@ -38,6 +38,7 @@
 import { select, exec } from '@/utils/db.js'
 import { lowStockProducts, topSellers, slowMovers, rangeSince, summarize, profitRanking, pickLossMakers, breakEvenSales } from '@/utils/stats.js'
 import { buildAdvice } from '@/utils/advice.js'
+import { shelfStatus } from '@/utils/shelflife.js'
 
 export default {
   data() {
@@ -73,7 +74,13 @@ export default {
           top: topSellers(items, 5),
           slow: slowMovers(items, products),
           breakEven: required != null ? { required, sales: todaySummary.sales } : null,
-          lossMakers: pickLossMakers(profitRanking(detailItems))
+          lossMakers: pickLossMakers(profitRanking(detailItems)),
+          // 临期/过期提醒（功能 13）：全量在售商品按到期日过滤
+          expiring: (() => {
+            const expired = products.filter(p => shelfStatus(p) === 'expired').length
+            const soon = products.filter(p => shelfStatus(p) === 'soon').length
+            return { expired, soon }
+          })()
         })
       } catch (e) {
         console.error('建议页加载失败', e)

@@ -62,5 +62,19 @@ await run('不传新字段行为不变（向后兼容）', () => {
   assert.strictEqual(a.length, 1)
 })
 
+// —— 批次 D：临期提醒（功能 13） ——
+await run('有过期商品 → 立即处理提醒', () => {
+  const a = buildAdvice({ lowStock: [], top: [], slow: [], expiring: { expired: 2, soon: 0 } })
+  assert.ok(a.some(s => s.includes('已过期') && s.includes('2')))
+})
+await run('7 天内临期 → 临期提醒（过期与临期只出一条合并提醒）', () => {
+  const a = buildAdvice({ lowStock: [], top: [], slow: [], expiring: { expired: 0, soon: 3 } })
+  assert.ok(a.some(s => s.includes('临期') && s.includes('3')))
+})
+await run('无临期不出提醒', () => {
+  const a = buildAdvice({ lowStock: [], top: [], slow: [], expiring: { expired: 0, soon: 0 } })
+  assert.ok(!a.some(s => s.includes('临期') || s.includes('过期')))
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)
