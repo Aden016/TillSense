@@ -59,17 +59,29 @@
       </view>
       <button class="save-btn" @click="save">保 存</button>
       <button v-if="form.id" class="remove-btn" @click="remove">删除（停售）</button>
+
+      <!-- 最近进价（功能 14）：同商品不同批次进价，算毛利更准 -->
+      <view v-if="purchases.length" class="purchases">
+        <text class="pc-title">最近进价</text>
+        <view v-for="pu in purchases" :key="pu.id" class="pc-row">
+          <text class="pc-sub num">+{{ pu.qty }} @ ¥{{ fmt(pu.cost) }}</text>
+          <text v-if="pu.supplier" class="pc-sub">{{ pu.supplier }}</text>
+          <text class="pc-time">{{ fmtTime(pu.created_at) }}</text>
+        </view>
+      </view>
     </view>
   </view>
 </template>
 
 <script>
 import { select, exec, esc } from '@/utils/db.js'
+import { fmt } from '@/utils/money.js'
 
 export default {
   data() {
     return {
-      form: { id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '', unit_type: 'fixed', is_quick: 0, supplier: '', category: '', shelf_no: '', expire_date: '' }
+      form: { id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '', unit_type: 'fixed', is_quick: 0, supplier: '', category: '', shelf_no: '', expire_date: '' },
+      purchases: []
     }
   },
   onLoad(query) {
@@ -77,9 +89,25 @@ export default {
     if (query.id) this.loadById(Number(query.id))
   },
   methods: {
+    fmt,
+    fmtTime(ts) {
+      if (!ts) return ''
+      const d = new Date(ts)
+      const p = n => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+    },
     async loadById(id) {
       const rows = await select(`SELECT * FROM products WHERE id = ${id}`)
       if (rows.length) this.form = { unit_type: 'fixed', is_quick: 0, ...rows[0] }
+      try {
+        // 最近 5 次进货批次（功能 14）
+        this.purchases = await select(
+          `SELECT id, qty, cost, supplier, created_at FROM purchases
+           WHERE product_id = ${id} ORDER BY id DESC LIMIT 5`
+        )
+      } catch (e) {
+        console.error('加载进货记录失败', e)
+      }
     },
     async save() {
       const f = this.form
@@ -165,6 +193,14 @@ export default {
 .field input { flex: 1; font-size: 30rpx; color: $color-ink; }
 .picker-value { flex: 1; font-size: 30rpx; color: $color-ink; }
 .clear-date { font-size: 24rpx; color: rgba(45, 45, 45, 0.45); }
+
+/* 最近进价（功能 14） */
+.purchases { margin-top: 28rpx; padding-top: 24rpx; border-top: $line; }
+.pc-title { display: block; font-size: 26rpx; font-weight: 600; color: rgba(45, 45, 45, 0.55); margin-bottom: 12rpx; }
+.pc-row { display: flex; align-items: center; gap: 16rpx; padding: 10rpx 0; }
+.pc-sub { font-size: 26rpx; color: rgba(45, 45, 45, 0.7); }
+.pc-row .pc-sub:first-child { min-width: 220rpx; }
+.pc-time { margin-left: auto; font-size: 22rpx; color: rgba(45, 45, 45, 0.4); }
 .step {
   width: 64rpx; height: 64rpx; line-height: 64rpx; text-align: center;
   background: $color-bone; border-radius: 8rpx; font-size: 32rpx; color: $color-ink;
