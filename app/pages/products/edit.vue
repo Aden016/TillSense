@@ -25,8 +25,8 @@
         <text class="label">低库存阈值</text>
         <input v-model="form.low_stock_threshold" type="number" placeholder="默认 5" />
       </view>
-      <button type="primary" @click="save">保存</button>
-      <button v-if="form.id" type="warn" @click="remove">删除（停售）</button>
+      <button class="save-btn" @click="save">保 存</button>
+      <button v-if="form.id" class="remove-btn" @click="remove">删除（停售）</button>
     </view>
   </view>
 </template>
@@ -90,8 +90,28 @@ export default {
 }
 </script>
 
-<style scoped>
-.form { background: #fff; border-radius: 12rpx; padding: 24rpx; display: flex; flex-direction: column; gap: 24rpx; }
-.field { display: flex; align-items: center; gap: 20rpx; }
-.label { width: 160rpx; font-size: 28rpx; color: #333; }
+<style lang="scss" scoped>
+.form {
+  background: #fff; border-radius: $radius; box-shadow: $shadow;
+  padding: 8rpx 24rpx; display: flex; flex-direction: column;
+}
+.field {
+  display: flex; align-items: center; gap: 20rpx;
+  padding: 26rpx 0; border-bottom: $line;
+}
+.field:last-child { border-bottom: none; }
+.label { width: 180rpx; font-size: 28rpx; color: rgba(45, 45, 45, 0.55); }
+.field input { flex: 1; font-size: 30rpx; color: $color-ink; }
+.save-btn {
+  margin-top: 40rpx; height: 92rpx; line-height: 92rpx;
+  text-align: center; font-size: 32rpx; background-color: $color-coal; color: #fff;
+  border-radius: 24rpx; font-weight: 600;
+}
+.save-btn::after { border: none; }
+.remove-btn {
+  margin-top: 20rpx; height: 84rpx; line-height: 84rpx; text-align: center;
+  background: transparent; color: rgba(45, 45, 45, 0.5);
+  border: $line; border-radius: 24rpx; font-size: 28rpx;
+}
+.remove-btn::after { border: none; }
 </style>
