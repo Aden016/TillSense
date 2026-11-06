@@ -130,5 +130,26 @@ await run('initDB：建 settings 键值表', async () => {
   assert.match(tables, /key TEXT PRIMARY KEY/, 'key 为主键')
 })
 
+// —— 批次 D：赊账/预约表与商品扩展列 ——
+await run('initDB：建 credit_ledger/reservations 两张新表', async () => {
+  executed.length = 0
+  const { initDB } = await import('../app/utils/db.js')
+  await initDB()
+  const tables = executed.filter(s => s.startsWith('CREATE TABLE IF NOT EXISTS')).join('\n')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS credit_ledger/, '含 credit_ledger')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS reservations/, '含 reservations')
+  assert.match(tables, /status TEXT DEFAULT 'open'/, '两表均有 open 状态默认值')
+})
+await run('ensureColumns：products 缺 supplier/category/shelf_no/expire_date 时补齐', async () => {
+  executed.length = 0
+  pragmaCols = { products: [{ name: 'unit_type' }], orders: [{ name: 'discount_total' }, { name: 'status' }], order_items: [{ name: 'price_orig' }] }
+  await ensureColumns()
+  const alters = executed.filter(s => s.startsWith('ALTER')).join('\n')
+  assert.match(alters, /ALTER TABLE products ADD COLUMN supplier TEXT/)
+  assert.match(alters, /ALTER TABLE products ADD COLUMN category TEXT/)
+  assert.match(alters, /ALTER TABLE products ADD COLUMN shelf_no TEXT/)
+  assert.match(alters, /ALTER TABLE products ADD COLUMN expire_date TEXT/)
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

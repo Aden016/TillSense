@@ -99,6 +99,29 @@ export async function initDB() {
     key TEXT PRIMARY KEY,
     value TEXT
   )`)
+  // 批次 D：赊账本（功能 29）。一次结算一行，status: open|settled
+  await exec(`CREATE TABLE IF NOT EXISTS credit_ledger (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer TEXT NOT NULL,
+    amount REAL NOT NULL,
+    note TEXT,
+    order_id INTEGER,
+    status TEXT DEFAULT 'open',
+    created_at INTEGER,
+    settled_at INTEGER
+  )`)
+  // 批次 D：预约订货（功能 31）。status: open|done
+  await exec(`CREATE TABLE IF NOT EXISTS reservations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer TEXT,
+    phone TEXT,
+    product_name TEXT NOT NULL,
+    qty REAL DEFAULT 1,
+    note TEXT,
+    status TEXT DEFAULT 'open',
+    created_at INTEGER,
+    done_at INTEGER
+  )`)
   await ensureColumns()
 }
 
@@ -111,7 +134,14 @@ const MIGRATIONS = [
   { table: 'orders', column: 'discount_total', ddl: 'ALTER TABLE orders ADD COLUMN discount_total REAL DEFAULT 0' },
   { table: 'order_items', column: 'price_orig', ddl: 'ALTER TABLE order_items ADD COLUMN price_orig REAL DEFAULT 0' },
   // 批次 B：订单状态 ok|void（作废）|refunded（整单退），统计 SQL 过滤 status='ok'（功能 7）
-  { table: 'orders', column: 'status', ddl: "ALTER TABLE orders ADD COLUMN status TEXT DEFAULT 'ok'" }
+  { table: 'orders', column: 'status', ddl: "ALTER TABLE orders ADD COLUMN status TEXT DEFAULT 'ok'" },
+  // 批次 B/D：入库供应商（功能 30）
+  { table: 'purchases', column: 'supplier', ddl: 'ALTER TABLE purchases ADD COLUMN supplier TEXT' },
+  // 批次 D：分类货架/供应商/到期日（功能 16/30/13）
+  { table: 'products', column: 'supplier', ddl: 'ALTER TABLE products ADD COLUMN supplier TEXT' },
+  { table: 'products', column: 'category', ddl: 'ALTER TABLE products ADD COLUMN category TEXT' },
+  { table: 'products', column: 'shelf_no', ddl: 'ALTER TABLE products ADD COLUMN shelf_no TEXT' },
+  { table: 'products', column: 'expire_date', ddl: 'ALTER TABLE products ADD COLUMN expire_date TEXT' }
 ]
 
 export async function ensureColumns() {
