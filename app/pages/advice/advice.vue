@@ -67,18 +67,27 @@ export default {
       }
     },
     async restock(p) {
-      const n = Number(this.restockQty[p.id]) || 0
+      // 防连点：进行中直接忽略后续点击
+      if (this._restocking) return
+      // 取整：Math.floor 防止 1.5 件库存；非有限数（NaN/Infinity）归 0
+      const raw = Number(this.restockQty[p.id])
+      const n = Number.isFinite(raw) ? Math.floor(raw) : 0
       if (n <= 0) {
         uni.showToast({ title: '请输入补货数量', icon: 'none' })
         return
       }
+      this._restocking = true
       try {
         await exec(`UPDATE products SET stock = stock + ${n}, updated_at = ${Date.now()} WHERE id = ${p.id}`)
         uni.showToast({ title: `已补货 ${n} 件`, icon: 'success' })
+        // 成功后清零该商品输入框
+        this.restockQty = { ...this.restockQty, [p.id]: '' }
         this.load()
       } catch (e) {
         console.error('补货失败', e)
         uni.showToast({ title: '补货失败', icon: 'none' })
+      } finally {
+        this._restocking = false
       }
     }
   }
