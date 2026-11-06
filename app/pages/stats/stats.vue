@@ -37,6 +37,26 @@
         <text class="m-label">销售件数</text>
         <text class="m-sub num">{{ summary.itemCount }}</text>
       </view>
+      <view class="card metric">
+        <text class="m-label">客单价</text>
+        <text class="m-sub num">¥{{ fmt(ticket.avgPrice) }}</text>
+      </view>
+      <view class="card metric">
+        <text class="m-label">连带率（件/单）</text>
+        <text class="m-sub num">{{ ticket.itemsPerOrder }}</text>
+      </view>
+    </view>
+
+    <!-- 支付方式汇总（窗口内有订单才显示） -->
+    <view v-if="payRows.length" class="section">
+      <text class="sec-title">支付方式</text>
+      <view class="card list-card">
+        <view v-for="p in payRows" :key="p.payType" class="pay-row">
+          <text class="pay-name">{{ payLabel(p.payType) }}</text>
+          <text class="pay-sub num">{{ p.count }} 单</text>
+          <text class="pay-total num">¥{{ fmt(p.total) }}</text>
+        </view>
+      </view>
     </view>
 
     <view class="section">
@@ -63,14 +83,16 @@
 
 <script>
 import { select } from '@/utils/db.js'
-import { summarize, topSellers, slowMovers, rangeSince } from '@/utils/stats.js'
+import { summarize, topSellers, slowMovers, rangeSince, avgTicket, payBreakdown } from '@/utils/stats.js'
 import { fmt } from '@/utils/money.js'
+
+const PAY_LABELS = { cash: '现金', wechat: '微信', alipay: '支付宝', credit: '赊账' }
 
 export default {
   data() {
     return {
       range: '今日',
-      tabs: ['今日', '近7日', '近30日'],
+      tabs: ['今日', '本周', '本月', '近7日', '近30日'],
       orders: [], items: [], refunds: [], top: [], slow: [], productNames: {},
       today: ''
     }
@@ -78,6 +100,12 @@ export default {
   computed: {
     summary() {
       return summarize(this.orders, this.refunds)
+    },
+    ticket() {
+      return avgTicket(this.orders)
+    },
+    payRows() {
+      return payBreakdown(this.orders)
     }
   },
   watch: {
@@ -90,6 +118,9 @@ export default {
   },
   methods: {
     fmt,
+    payLabel(t) {
+      return PAY_LABELS[t] || t || '现金'
+    },
     goOrders() {
       uni.navigateTo({ url: '/pages/orders/orders' })
     },
@@ -166,4 +197,11 @@ export default {
 .rank-qty { color: rgba(45, 45, 45, 0.6); }
 .slow { display: block; padding: 24rpx 0; font-size: 28rpx; color: rgba(45, 45, 45, 0.7); }
 .slow + .slow { border-top: 1rpx solid rgba(45, 45, 45, 0.08); }
+
+/* 支付方式汇总行 */
+.pay-row { display: flex; align-items: center; gap: 20rpx; padding: 24rpx 0; font-size: 28rpx; }
+.pay-row + .pay-row { border-top: 1rpx solid rgba(45, 45, 45, 0.08); }
+.pay-name { flex: 1; color: $color-ink; }
+.pay-sub { color: rgba(45, 45, 45, 0.5); font-size: 24rpx; }
+.pay-total { font-weight: 600; color: $color-coal; }
 </style>
