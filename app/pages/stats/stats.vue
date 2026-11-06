@@ -21,7 +21,7 @@
       </view>
       <view class="card metric">
         <text class="m-label">毛利</text>
-        <text class="m-num num">¥{{ fmt(summary.profit) }}</text>
+        <text class="m-num num" :class="{ neg: summary.profit < 0 }">¥{{ fmt(summary.profit) }}</text>
       </view>
       <view class="card metric">
         <text class="m-label">订单数</text>
@@ -57,11 +57,8 @@
 
 <script>
 import { select } from '@/utils/db.js'
-import { summarize, topSellers, slowMovers } from '@/utils/stats.js'
+import { summarize, topSellers, slowMovers, rangeSince } from '@/utils/stats.js'
 import { fmt } from '@/utils/money.js'
-
-const DAY = 24 * 60 * 60 * 1000
-const RANGES = { '今日': 1, '近7日': 7, '近30日': 30 }
 
 export default {
   data() {
@@ -80,11 +77,9 @@ export default {
   watch: {
     range() { this.load() }
   },
-  onLoad() {
+  onShow() {
     const d = new Date()
     this.today = `${d.getMonth() + 1}月${d.getDate()}日`
-  },
-  onShow() {
     this.load()
   },
   methods: {
@@ -92,20 +87,21 @@ export default {
     nameOf(id) {
       return this.productNames[id] || `#${id}`
     },
-    sinceTs() {
-      return Date.now() - RANGES[this.range] * DAY
-    },
     async load() {
+      const seq = (this._loadSeq = (this._loadSeq || 0) + 1)
       try {
-        const since = this.sinceTs()
+        const since = rangeSince(this.range)
         // 窗口内订单 + 明细
-        this.orders = await select(`SELECT * FROM orders WHERE created_at >= ${since} ORDER BY id DESC`)
-        this.items = await select(`SELECT * FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since})`)
+        const orders = await select(`SELECT * FROM orders WHERE created_at >= ${since} ORDER BY id DESC`)
+        const items = await select(`SELECT * FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since})`)
         // 明细行补 product_id→name 映射用全量商品
         const products = await select('SELECT id, name, is_active FROM products')
+        if (seq !== this._loadSeq) return   // 已被更新的切换作废
+        this.orders = orders
+        this.items = items
         this.productNames = Object.fromEntries(products.map(p => [p.id, p.name]))
-        this.top = topSellers(this.items, 5)
-        this.slow = slowMovers(this.items, products)
+        this.top = topSellers(items, 5)
+        this.slow = slowMovers(items, products)
       } catch (e) {
         console.error('统计加载失败', e)
       }
@@ -136,6 +132,7 @@ export default {
 .metric { flex: 1 1 calc(50% - 20rpx); box-sizing: border-box; }
 .m-label { display: block; font-size: 26rpx; color: rgba(45, 45, 45, 0.55); }
 .m-num { display: block; margin-top: 12rpx; font-size: 40rpx; font-weight: 700; color: $color-coal; }
+.m-num.neg { text-decoration: underline; } /* 负毛利强调（spec 4.0）：加粗已有，叠加下划线，不引入红色 */
 .m-sub { display: block; margin-top: 12rpx; font-size: 36rpx; font-weight: 600; color: $color-ink; }
 
 .section { margin-top: 40rpx; }

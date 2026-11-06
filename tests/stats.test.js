@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { summarize, slowMovers, topSellers, lowStockProducts } from '../app/utils/stats.js'
+import { summarize, slowMovers, topSellers, lowStockProducts, rangeSince } from '../app/utils/stats.js'
 
 let passed = 0, failed = 0
 async function run(name, fn) {
@@ -60,6 +60,21 @@ await run('lowStockProducts：stock<=阈值', () => {
     { stock: 0, low_stock_threshold: undefined, name: 'z' }
   ]
   assert.deepStrictEqual(lowStockProducts(ps).map(p => p.name), ['x', 'z'])
+})
+
+// —— rangeSince ——
+await run('rangeSince：今日窗口起点=当日00:00', () => {
+  const night = new Date(2026, 10, 6, 22, 30, 0).getTime()   // 本地 2026-11-06 22:30
+  const start = new Date(2026, 10, 6, 0, 0, 0).getTime()
+  assert.strictEqual(rangeSince('今日', night), start)
+})
+await run('rangeSince：近7日起点=6天前00:00（含今天共7个自然日）', () => {
+  const day = new Date(2026, 10, 6, 15, 0, 0).getTime()
+  const expect = new Date(2026, 9, 31, 0, 0, 0).getTime()    // 2026-11-06 减 6 天 = 2026-10-31（含今天共 7 个自然日）
+  assert.strictEqual(rangeSince('近7日', day), expect)
+})
+await run('rangeSince：未知范围抛错', () => {
+  assert.throws(() => rangeSince('今年', Date.now()), /未知时间范围/)
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

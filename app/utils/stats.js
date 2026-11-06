@@ -41,3 +41,16 @@ export function summarize(orders) {
     itemCount
   }
 }
+
+const DAY = 24 * 60 * 60 * 1000
+const RANGES = { '今日': 1, '近7日': 7, '近30日': 30 }
+
+/** 时间窗口起点（本地时区自然日 00:00 的毫秒时间戳）：今日=当日 00:00；近N日=含今天共 N 个自然日 */
+export function rangeSince(range, now = Date.now()) {
+  const d = new Date(now)
+  d.setHours(0, 0, 0, 0)
+  const days = RANGES[range]
+  if (!days) throw new Error(`未知时间范围: ${range}`)
+  if (days === 1) return d.getTime()
+  return d.getTime() - (days - 1) * DAY
+}
