@@ -299,7 +299,7 @@ export function summarize(orders) {
 - [ ] **Step 4: 跑测试确认通过**
 
 Run: `node tests/stats.test.js`
-Expected: `7 passed, 0 failed`，exit code 0。
+Expected: `8 passed, 0 failed`，exit code 0。
 
 - [ ] **Step 5: 提交**
 

@@ -23,6 +23,10 @@ await run('summarize：销售额/毛利/件数/订单数正确，无浮点误差
   assert.strictEqual(s.orderCount, 2)
   assert.strictEqual(s.itemCount, 5)
 })
+await run('summarize：负毛利分位整算正确', () => {
+  const s = summarize([{ total: 5, cost_total: 8, item_count: 1 }])
+  assert.strictEqual(s.profit, -3)
+})
 
 // —— slowMovers ——
 const products = [
@@ -39,6 +43,9 @@ await run('slowMovers：窗口内无销量的在售商品', () => {
 await run('slowMovers：全部有销量则空', () => {
   const recentItems = [{ product_id: 1, qty: 1 }, { product_id: 2, qty: 2 }, { product_id: 3, qty: 1 }]
   assert.deepStrictEqual(slowMovers(recentItems, products), [])
+})
+await run('slowMovers：空窗口则全部在售商品均滞销', () => {
+  assert.deepStrictEqual(slowMovers([], products).map(p => p.id), [1, 2, 3])
 })
 
 // —— 回归：已有函数行为不变 ——
