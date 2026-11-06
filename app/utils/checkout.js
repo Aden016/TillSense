@@ -9,7 +9,7 @@ export function findShortage(cart) {
   return cart.filter(i => i.qty > i.stock)
 }
 
-/** SQL 字符串转义（与 db.js esc 一致） */
+/** SQL 字符串转义。契约：必须与 db.js 的 esc 保持一致，修改任一处须同步另一处 */
 function esc(v) {
   if (typeof v === 'string') return `'${v.replace(/'/g, "''")}'`
   return v
@@ -17,10 +17,11 @@ function esc(v) {
 
 /**
  * 生成结算 SQL 序列（调用方包进 transaction()）：
- * orders 1 条 → order_items n 条（快照）→ 扣库存 n 条
+ * orders 1 条 + 每商品（order_items 1 条快照 → 扣库存 1 条）交替
  * order_id 用 (SELECT MAX(id) FROM orders)：单设备单事务内安全
  */
 export function buildSettleSqls(cart, payType, now) {
+  if (!cart.length) throw new Error('购物车为空，拒绝生成结算 SQL')
   const totalCents = cart.reduce((s, i) => s + toCents(i.price) * i.qty, 0)
   const costCents = cart.reduce((s, i) => s + toCents(i.cost) * i.qty, 0)
   const itemCount = cart.reduce((s, i) => s + i.qty, 0)

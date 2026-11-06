@@ -27,7 +27,7 @@ await run('buildSettleSqls：生成订单/明细/扣库存 SQL，金额快照正
   assert.match(sqls[0], /INSERT INTO orders [\s\S]*7\.00/, 'total = 3.5*2 分位整算 = 7.00（SQL 为多行模板，[\s\S] 允许跨行匹配）')
   assert.match(sqls[0], /4\.00/, 'cost_total = 2*2')
   assert.match(sqls[0], /'cash'/)
-  assert.match(sqls[0], /2/, 'item_count = 2')
+  assert.match(sqls[0], /, 2,/, 'item_count = 2')
   assert.match(sqls[1], /order_items/, '明细含名称/价格/成本快照')
   assert.match(sqls[1], /可乐/)
   assert.match(sqls[1], /SELECT MAX\(id\) FROM orders/, 'order_id 取事务内刚插入的订单')
@@ -37,6 +37,13 @@ await run('buildSettleSqls：生成订单/明细/扣库存 SQL，金额快照正
 await run('buildSettleSqls：多商品一条订单+多条明细', () => {
   const sqls = buildSettleSqls([{ ...cart[0] }, { ...cart[1], qty: 1, stock: 5 }], 'qrcode', 1700000000000)
   assert.strictEqual(sqls.length, 5)   // 1 orders + 2 order_items + 2 扣库存（每商品一条 UPDATE，事务内原子）
+})
+await run('buildSettleSqls：空购物车抛错', () => {
+  assert.throws(() => buildSettleSqls([], 'cash', 1), /购物车为空/)
+})
+await run('buildSettleSqls：单引号商品名转义为 SQL 双单引号', () => {
+  const sqls = buildSettleSqls([{ id: 1, name: "O'Kola", price: 3.5, cost: 2, stock: 5, qty: 1 }], 'cash', 1)
+  assert.match(sqls[1], /'O''Kola'/, "SQLite 用 '' 转义，非反斜杠")
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)
