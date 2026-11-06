@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 在现有最简框架上完成收银全链路（结算事务/统计/建议）并按 paper&ink 纸墨视觉规范重做全部 UI。
+**Goal:** 在现有最简框架上完成收银全链路（结算事务/统计/建议）并按简约视觉规范（clean minimal）重做全部 UI。
 
 **Architecture:** uni-app（Vue 3）单项目仅面向 Android App 端；`plus.sqlite` 三表（products/orders/order_items）；统计与建议逻辑全部抽成纯函数模块（Node 可测），页面只做查询+渲染；结算走显式 BEGIN/COMMIT 事务封装。
 
@@ -16,13 +16,13 @@
 
 ```
 app/
-├── App.vue                      # 改：纸底色、噪点纸纹背景
-├── pages.json                   # 攱：tabBar/导航栏配色改纸墨风
-├── uni.scss                     # 改：设计令牌（4 色 + 数字衬线字体栈）
+├── App.vue                      # 改：浅底色、简约全局样式
+├── pages.json                   # 改：tabBar/导航栏配色改简约浅色
+├── uni.scss                     # 改：设计令牌（4 色 + 圆角/分隔线/投影）
 ├── pages/
-│   ├── cashier/cashier.vue      # 重写：墨块扫码按钮 + 账本合计线 + 结算弹层
-│   ├── products/products.vue    # 重写：刊头式列表
-│   ├── products/edit.vue        # 重写：bone 表单块
+│   ├── cashier/cashier.vue      # 重写：简约 UI + 结算弹层
+│   ├── products/products.vue    # 重写：简约列表
+│   ├── products/edit.vue        # 重写：白色卡片表单
 │   ├── stats/stats.vue          # 实现聚合 + 重写 UI
 │   └── advice/advice.vue        # 实现建议文案 + 重写 UI
 ├── utils/
@@ -42,7 +42,7 @@ docs/offline-packaging.md        # 新建：离线打包指南 + 真机验收清
 
 ---
 
-### Task 1: 视觉令牌与全局样式（paper&ink 基础）
+### Task 1: 视觉令牌与全局样式（简约风基础）
 
 **Files:**
 - Modify: `app/uni.scss`（整文件替换）
@@ -54,17 +54,18 @@ docs/offline-packaging.md        # 新建：离线打包指南 + 真机验收清
 `app/uni.scss` 整文件替换为：
 
 ```scss
-/* TillSense 设计令牌 —— paper & ink 纸墨账本风（见 spec 4.0） */
-$color-paper: #F5F3EE;             // 纸：页面底色
-$color-bone:  #E8E4DD;             // 骨：卡片/表单块/分隔
-$color-ink:   #2D2D2D;             // 墨：正文、描边
-$color-coal:  #0D0D0D;             // 煤：主行动按钮、强调金额
+/* TillSense 设计令牌 —— 简约风（见 spec 4.0） */
+$color-paper: #F5F3EE;             // 底色：页面背景
+$color-bone:  #E8E4DD;             // 浅块：次级按钮/输入框底
+$color-ink:   #2D2D2D;             // 主文字
+$color-coal:  #0D0D0D;             // 主按钮底、强调金额
 
-$font-num: Georgia, 'Songti SC', 'SimSun', serif;   // 金额/数字：衬线账本体
-$line: 1rpx solid rgba(45, 45, 45, 0.35);           // 极细分隔线
+$radius: 16rpx;                    // 统一圆角
+$line: 1rpx solid rgba(45, 45, 45, 0.08);      // 极淡分隔线
+$shadow: 0 2rpx 12rpx rgba(13, 13, 13, 0.05);  // 卡片轻投影
 ```
 
-- [ ] **Step 2: 全局背景与纸纹**
+- [ ] **Step 2: 全局样式**
 
 `app/App.vue` 整文件替换为：
 
@@ -90,61 +91,56 @@ export default {
 page {
   background-color: $color-paper;
   color: $color-ink;
-}
-/* 纸纹：极淡斜纹，铺在页面底 */
-.paper-texture {
-  background-image: repeating-linear-gradient(
-    45deg,
-    rgba(45, 45, 45, 0.02) 0,
-    rgba(45, 45, 45, 0.02) 1rpx,
-    transparent 1rpx,
-    transparent 8rpx
-  );
+  font-family: -apple-system, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 .page {
   padding: 32rpx;
   min-height: 100vh;
   box-sizing: border-box;
 }
-/* 报纸刊头：标题 + 副题 */
-.masthead { padding-bottom: 24rpx; border-bottom: 2rpx solid $color-coal; margin-bottom: 8rpx; }
-.masthead-title { font-size: 44rpx; font-weight: 700; letter-spacing: 4rpx; color: $color-coal; }
-.masthead-sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); margin-top: 8rpx; }
-/* 账本数字 */
-.num { font-family: $font-num; font-variant-numeric: tabular-nums; }
-/* 列表行：1px 细线代替卡片阴影 */
+/* 页头：大标题 + 灰色小副题，无装饰 */
+.masthead { padding: 16rpx 0 8rpx; }
+.masthead-title { font-size: 44rpx; font-weight: 700; color: $color-ink; }
+.masthead-sub { display: block; font-size: 24rpx; color: rgba(45, 45, 45, 0.45); margin-top: 8rpx; }
+/* 数字：等宽数字对齐 */
+.num { font-variant-numeric: tabular-nums; }
+/* 简约卡片：白底 + 圆角 + 轻投影 */
+.card {
+  background: #fff; border-radius: $radius; box-shadow: $shadow;
+  padding: 24rpx; margin-top: 20rpx;
+}
 .row-line { border-bottom: $line; }
-/* 列表入场动画（staggered fade-up，配合 style 内 animation-delay） */
+/* 列表入场动画（staggered，配合 animation-delay） */
 .fade-up { animation: fadeUp 0.24s ease-out both; }
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(12rpx); }
   to { opacity: 1; transform: translateY(0); }
 }
-/* 墨块主按钮：coal 反白，无圆角滥用 */
+/* 主按钮：深色圆角块 */
 .btn-ink {
-  background-color: $color-coal; color: $color-paper;
-  border-radius: 4rpx; font-weight: 600; letter-spacing: 2rpx;
+  background-color: $color-coal; color: #fff;
+  border-radius: $radius; font-weight: 600;
 }
 .btn-ink::after { border: none; }
-/* 次级按钮：bone 底 + ink 描边 */
+/* 次级按钮：浅块 */
 .btn-bone {
   background-color: $color-bone; color: $color-ink;
-  border-radius: 4rpx; border: $line;
+  border-radius: $radius;
 }
 .btn-bone::after { border: none; }
-.empty { color: rgba(45, 45, 45, 0.45); text-align: center; padding: 80rpx 0; font-size: 26rpx; }
+.empty { color: rgba(45, 45, 45, 0.4); text-align: center; padding: 80rpx 0; font-size: 26rpx; }
 </style>
 ```
 
-- [ ] **Step 3: 导航与 tabBar 改纸墨风**
+- [ ] **Step 3: 导航与 tabBar 配色**
 
 `app/pages.json` 中 `tabBar` 与 `globalStyle` 替换为：
 
 ```json
   "tabBar": {
-    "color": "#2D2D2D",
+    "color": "#999999",
     "selectedColor": "#0D0D0D",
-    "backgroundColor": "#F5F3EE",
+    "backgroundColor": "#FFFFFF",
     "borderStyle": "black",
     "list": [
       { "pagePath": "pages/cashier/cashier", "text": "收银" },
@@ -155,7 +151,7 @@ page {
   },
   "globalStyle": {
     "navigationBarTitleText": "TillSense",
-    "navigationBarBackgroundColor": "#F5F3EE",
+    "navigationBarBackgroundColor": "#FFFFFF",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#F5F3EE"
   }
@@ -165,7 +161,7 @@ page {
 
 ```bash
 git add app/uni.scss app/App.vue app/pages.json
-git commit -m "feat(ui): paper&ink 设计令牌与全局样式基础"
+git commit -m "feat(ui): 简约风设计令牌与全局样式基础"
 ```
 
 ---
@@ -566,7 +562,7 @@ git commit -m "feat(advice): 经营建议文案纯函数 buildAdvice（TDD）"
 
 ---
 
-### Task 6: 收银页重写（paper&ink + 结算接入）
+### Task 6: 收银页重写（简约 UI + 结算接入）
 
 **Files:**
 - Modify: `app/pages/cashier/cashier.vue`（整文件替换）
@@ -577,7 +573,7 @@ git commit -m "feat(advice): 经营建议文案纯函数 buildAdvice（TDD）"
 
 ```vue
 <template>
-  <view class="page paper-texture">
+  <view class="page">
     <view class="masthead">
       <text class="masthead-title">收 银</text>
       <text class="masthead-sub">{{ today }}</text>
@@ -587,24 +583,25 @@ git commit -m "feat(advice): 经营建议文案纯函数 buildAdvice（TDD）"
 
     <view v-if="!cart.length" class="empty">扫条码加入商品</view>
 
-    <view
-      v-for="(item, idx) in cart" :key="item.barcode"
-      class="cart-row fade-up" :class="{ over: item.qty > item.stock }"
-      :style="{ animationDelay: `${idx * 30}ms` }"
-    >
-      <view class="info">
-        <text class="name">{{ item.name }}</text>
-        <text class="sub num">¥{{ fmt(item.price) }} × {{ item.qty }} = ¥{{ fmt(lineTotal(item)) }}</text>
-        <text v-if="item.qty > item.stock" class="warn">库存仅 {{ item.stock }}</text>
-      </view>
-      <view class="ops">
-        <view class="op btn-bone" @click="changeQty(item, -1)">−</view>
-        <view class="op btn-bone" @click="changeQty(item, 1)">＋</view>
-        <view class="op del" @click="removeItem(item)">删</view>
+    <view v-if="cart.length" class="cart-list">
+      <view
+        v-for="(item, idx) in cart" :key="item.barcode"
+        class="cart-row fade-up" :class="{ over: item.qty > item.stock }"
+        :style="{ animationDelay: `${idx * 30}ms` }"
+      >
+        <view class="info">
+          <text class="name">{{ item.name }}</text>
+          <text class="sub num">¥{{ fmt(item.price) }} × {{ item.qty }} = ¥{{ fmt(lineTotal(item)) }}</text>
+          <text v-if="item.qty > item.stock" class="warn">库存仅 {{ item.stock }}</text>
+        </view>
+        <view class="ops">
+          <view class="op btn-bone" @click="changeQty(item, -1)">−</view>
+          <view class="op btn-bone" @click="changeQty(item, 1)">＋</view>
+          <view class="op del" @click="removeItem(item)">删</view>
+        </view>
       </view>
     </view>
 
-    <!-- 账本合计线：上下双细线夹数字 -->
     <view class="ledger">
       <text class="ledger-label">合计</text>
       <text class="ledger-num num">¥{{ fmt(totalYuan) }}</text>
@@ -713,34 +710,39 @@ export default {
 
 <style lang="scss" scoped>
 .scan-btn {
-  width: 100%; height: 108rpx; line-height: 108rpx;
-  font-size: 34rpx; margin-top: 24rpx;
+  width: 100%; height: 104rpx; line-height: 104rpx;
+  font-size: 32rpx; margin-top: 24rpx; border-radius: 24rpx;
+}
+.cart-list {
+  background: #fff; border-radius: $radius; box-shadow: $shadow;
+  padding: 8rpx 24rpx; margin-top: 24rpx;
 }
 .cart-row {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 24rpx 4rpx; border-bottom: 1rpx solid rgba(45, 45, 45, 0.35);
+  padding: 24rpx 0; border-bottom: $line;
 }
-.cart-row.over .name { text-decoration: underline; text-decoration-color: $color-ink; text-underline-offset: 6rpx; }
+.cart-row:last-child { border-bottom: none; }
+.cart-row.over .name { text-decoration: underline; text-underline-offset: 6rpx; }
 .info { display: flex; flex-direction: column; gap: 8rpx; }
 .name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
-.sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.6); }
+.sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); }
 .warn { font-size: 24rpx; color: $color-ink; text-decoration: underline; }
 .ops { display: flex; gap: 12rpx; }
 .op {
-  width: 64rpx; height: 64rpx; line-height: 62rpx; text-align: center;
-  font-size: 32rpx; border-radius: 4rpx;
+  width: 64rpx; height: 64rpx; line-height: 64rpx; text-align: center;
+  font-size: 32rpx; border-radius: $radius;
 }
-.op.del { background: transparent; border: 1rpx solid rgba(45, 45, 45, 0.35); color: rgba(45, 45, 45, 0.6); }
-/* 账本合计线 */
+.op.del { background: transparent; border: $line; color: rgba(45, 45, 45, 0.5); }
+/* 合计条：白色卡片 */
 .ledger {
-  margin-top: 32rpx; padding: 20rpx 4rpx;
-  border-top: 2rpx solid $color-coal; border-bottom: 2rpx solid $color-coal;
-  display: flex; justify-content: space-between; align-items: baseline;
+  margin-top: 24rpx; background: #fff; border-radius: $radius; box-shadow: $shadow;
+  padding: 28rpx 24rpx;
+  display: flex; justify-content: space-between; align-items: center;
 }
-.ledger-label { font-size: 28rpx; letter-spacing: 8rpx; color: $color-ink; }
-.ledger-num { font-size: 56rpx; font-weight: 700; color: $color-coal; }
-.footer-btns { display: flex; gap: 20rpx; margin-top: 28rpx; }
-.clear { flex: 1; height: 92rpx; line-height: 88rpx; text-align: center; font-size: 30rpx; }
+.ledger-label { font-size: 28rpx; color: rgba(45, 45, 45, 0.55); }
+.ledger-num { font-size: 48rpx; font-weight: 700; color: $color-coal; }
+.footer-btns { display: flex; gap: 20rpx; margin-top: 24rpx; }
+.clear { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
 .settle { flex: 2; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 32rpx; }
 </style>
 ```
@@ -749,7 +751,7 @@ export default {
 
 ```bash
 git add app/pages/cashier/cashier.vue
-git commit -m "feat(cashier): 收银页 paper&ink 重写 + 结算事务接入"
+git commit -m "feat(cashier): 收银页简约风重写 + 结算事务接入"
 ```
 
 ---
@@ -764,7 +766,7 @@ git commit -m "feat(cashier): 收银页 paper&ink 重写 + 结算事务接入"
 
 ```vue
 <template>
-  <view class="page paper-texture">
+  <view class="page">
     <view class="masthead">
       <text class="masthead-title">商 品</text>
       <text class="masthead-sub">共 {{ products.length }} 件在售</text>
@@ -772,21 +774,21 @@ git commit -m "feat(cashier): 收银页 paper&ink 重写 + 结算事务接入"
 
     <input class="search" v-model="keyword" placeholder="搜索名称" placeholder-class="ph" />
 
-    <view class="btn-ink add" @click="addNew">＋ 新建商品</view>
+    <view class="card add" @click="addNew">＋ 新建商品</view>
 
     <view v-if="!filtered.length" class="empty">还没有商品，点上面按钮或直接扫码建档</view>
 
     <view
       v-for="(p, idx) in filtered" :key="p.id"
-      class="p-row fade-up row-line" :style="{ animationDelay: `${idx * 30}ms` }"
+      class="card p-card fade-up" :style="{ animationDelay: `${idx * 30}ms` }"
       @click="edit(p)"
     >
-      <view class="info">
+      <view class="p-head">
         <text class="name">{{ p.name }}</text>
-        <text class="sub num">{{ p.barcode }}</text>
-      </view>
-      <view class="info right">
         <text class="price num">¥{{ fmt(p.price) }}</text>
+      </view>
+      <view class="p-foot">
+        <text class="sub num">{{ p.barcode }}</text>
         <text class="sub num" :class="{ low: p.stock <= p.low_stock_threshold }">库存 {{ p.stock }}</text>
       </view>
     </view>
@@ -832,49 +834,54 @@ export default {
 
 <style lang="scss" scoped>
 .search {
-  background: $color-bone; border-radius: 4rpx; height: 76rpx;
-  padding: 0 24rpx; font-size: 28rpx; color: $color-ink;
+  background: #fff; border-radius: $radius; box-shadow: $shadow;
+  height: 80rpx; padding: 0 24rpx; font-size: 28rpx; color: $color-ink; margin-top: 20rpx;
 }
-.ph { color: rgba(45, 45, 45, 0.4); }
+.ph { color: rgba(45, 45, 45, 0.35); }
 .add {
-  margin-top: 20rpx; height: 88rpx; line-height: 88rpx;
-  text-align: center; font-size: 30rpx;
+  text-align: center; height: 88rpx; line-height: 88rpx;
+  font-size: 30rpx; font-weight: 600; color: $color-coal;
 }
-.p-row {
-  display: flex; justify-content: space-between; padding: 24rpx 4rpx;
-}
-.info { display: flex; flex-direction: column; gap: 8rpx; }
-.right { align-items: flex-end; }
+.p-card { padding: 24rpx; }
+.p-head { display: flex; justify-content: space-between; align-items: baseline; }
 .name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
-.sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.6); }
-.sub.low { color: $color-coal; text-decoration: underline; text-underline-offset: 6rpx; }
-.price { font-size: 30rpx; font-weight: 600; color: $color-coal; }
+.price { font-size: 32rpx; font-weight: 700; color: $color-coal; }
+.p-foot {
+  display: flex; justify-content: space-between; margin-top: 16rpx;
+  padding-top: 16rpx; border-top: $line;
+}
+.sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); }
+.sub.low { color: $color-coal; font-weight: 600; }
 </style>
 ```
 
-- [ ] **Step 2: edit.vue 样式改纸墨风（script 逻辑不动）**
+- [ ] **Step 2: edit.vue 样式改卡片式表单（script 逻辑不动）**
 
 `app/pages/products/edit.vue` 的 `<style>` 块整体替换为：
 
 ```scss
 <style lang="scss" scoped>
-.form { display: flex; flex-direction: column; gap: 8rpx; }
+.form {
+  background: #fff; border-radius: $radius; box-shadow: $shadow;
+  padding: 8rpx 24rpx; display: flex; flex-direction: column;
+}
 .field {
   display: flex; align-items: center; gap: 20rpx;
-  padding: 24rpx 4rpx; border-bottom: 1rpx solid rgba(45, 45, 45, 0.35);
+  padding: 26rpx 0; border-bottom: $line;
 }
-.label { width: 180rpx; font-size: 28rpx; color: rgba(45, 45, 45, 0.65); }
+.field:last-child { border-bottom: none; }
+.label { width: 180rpx; font-size: 28rpx; color: rgba(45, 45, 45, 0.55); }
 .field input { flex: 1; font-size: 30rpx; color: $color-ink; }
 .save-btn {
   margin-top: 40rpx; height: 92rpx; line-height: 92rpx;
-  text-align: center; font-size: 32rpx; background-color: $color-coal; color: $color-paper;
-  border-radius: 4rpx; font-weight: 600; letter-spacing: 2rpx;
+  text-align: center; font-size: 32rpx; background-color: $color-coal; color: #fff;
+  border-radius: 24rpx; font-weight: 600;
 }
 .save-btn::after { border: none; }
 .remove-btn {
-  margin-top: 20rpx; height: 80rpx; line-height: 76rpx; text-align: center;
-  background: transparent; color: rgba(45, 45, 45, 0.6);
-  border: 1rpx solid rgba(45, 45, 45, 0.35); border-radius: 4rpx; font-size: 28rpx;
+  margin-top: 20rpx; height: 84rpx; line-height: 84rpx; text-align: center;
+  background: transparent; color: rgba(45, 45, 45, 0.5);
+  border: $line; border-radius: 24rpx; font-size: 28rpx;
 }
 .remove-btn::after { border: none; }
 </style>
@@ -891,7 +898,7 @@ export default {
 
 ```bash
 git add app/pages/products/products.vue app/pages/products/edit.vue
-git commit -m "feat(products): 商品列表/编辑页 paper&ink 重写"
+git commit -m "feat(products): 商品列表/编辑页简约风重写"
 ```
 
 ---
@@ -905,7 +912,7 @@ git commit -m "feat(products): 商品列表/编辑页 paper&ink 重写"
 
 ```vue
 <template>
-  <view class="page paper-texture">
+  <view class="page">
     <view class="masthead">
       <text class="masthead-title">统 计</text>
       <text class="masthead-sub">{{ range }} · 数据截至 {{ today }}</text>
@@ -919,40 +926,43 @@ git commit -m "feat(products): 商品列表/编辑页 paper&ink 重写"
       >{{ t }}</text>
     </view>
 
-    <view class="summary">
-      <view class="sum-row row-line">
-        <text class="sum-label">销售额</text>
-        <text class="sum-num num">¥{{ fmt(summary.sales) }}</text>
+    <!-- 指标卡片网格：2 列 -->
+    <view class="metric-grid">
+      <view class="card metric">
+        <text class="m-label">销售额</text>
+        <text class="m-num num">¥{{ fmt(summary.sales) }}</text>
       </view>
-      <view class="sum-row row-line">
-        <text class="sum-label">毛利</text>
-        <text class="sum-num num">¥{{ fmt(summary.profit) }}</text>
+      <view class="card metric">
+        <text class="m-label">毛利</text>
+        <text class="m-num num">¥{{ fmt(summary.profit) }}</text>
       </view>
-      <view class="sum-half">
-        <view class="sum-cell">
-          <text class="sum-label">订单数</text>
-          <text class="cell-num num">{{ summary.orderCount }}</text>
-        </view>
-        <view class="sum-cell">
-          <text class="sum-label">销售件数</text>
-          <text class="cell-num num">{{ summary.itemCount }}</text>
-        </view>
+      <view class="card metric">
+        <text class="m-label">订单数</text>
+        <text class="m-sub num">{{ summary.orderCount }}</text>
+      </view>
+      <view class="card metric">
+        <text class="m-label">销售件数</text>
+        <text class="m-sub num">{{ summary.itemCount }}</text>
       </view>
     </view>
 
     <view class="section">
       <text class="sec-title">畅销榜 TOP5</text>
-      <view v-for="(t, i) in top" :key="t[0]" class="rank row-line fade-up" :style="{ animationDelay: `${i * 30}ms` }">
-        <text class="rank-no num">{{ i + 1 }}</text>
-        <text class="rank-name">{{ nameOf(t[0]) }}</text>
-        <text class="rank-qty num">{{ t[1] }} 件</text>
+      <view v-if="top.length" class="card list-card">
+        <view v-for="(t, i) in top" :key="t[0]" class="rank fade-up" :style="{ animationDelay: `${i * 30}ms` }">
+          <text class="rank-no num">{{ i + 1 }}</text>
+          <text class="rank-name">{{ nameOf(t[0]) }}</text>
+          <text class="rank-qty num">{{ t[1] }} 件</text>
+        </view>
       </view>
       <text v-if="!top.length" class="empty">暂无销售数据</text>
     </view>
 
     <view class="section">
       <text class="sec-title">滞销参考（{{ range }}无销量）</text>
-      <text v-for="p in slow" :key="p.id" class="slow row-line">{{ p.name }}</text>
+      <view v-if="slow.length" class="card list-card">
+        <text v-for="p in slow" :key="p.id" class="slow">{{ p.name }}</text>
+      </view>
       <text v-if="!slow.length" class="empty">全部商品近期都有销量</text>
     </view>
   </view>
@@ -1018,35 +1028,41 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* 时间范围切换：白卡胶囊按钮组（按压反馈见 spec 4.0 触控规则） */
 .tabs {
-  display: flex; gap: 0; margin-top: 16rpx;
-  border: $line; border-radius: 4rpx; overflow: hidden;
+  display: flex; gap: 16rpx; margin-top: 24rpx;
 }
 .tab {
-  flex: 1; text-align: center; padding: 18rpx 0; font-size: 28rpx;
-  color: rgba(45, 45, 45, 0.6); border-right: $line;
-}
-.tab:last-child { border-right: none; }
-.tab.active { background: $color-coal; color: $color-paper; font-weight: 600; }
+  padding: 16rpx 32rpx; border-radius: 999rpx;
+  background: #FFFFFF; box-shadow: $shadow;
+  font-size: 28rpx; color: rgba(45, 45, 45, 0.6);
+  transition: transform 120ms ease;
 
-.summary { margin-top: 32rpx; }
-.sum-row {
-  display: flex; justify-content: space-between; align-items: baseline;
-  padding: 20rpx 4rpx;
+  &:active { transform: scale(0.97); }
 }
-.sum-label { font-size: 28rpx; color: rgba(45, 45, 45, 0.65); letter-spacing: 4rpx; }
-.sum-num { font-size: 48rpx; font-weight: 700; color: $color-coal; }
-.sum-half { display: flex; margin-top: 8rpx; }
-.sum-cell { flex: 1; display: flex; flex-direction: column; gap: 8rpx; padding: 16rpx 4rpx; }
-.cell-num { font-size: 36rpx; font-weight: 600; color: $color-ink; }
+.tab.active { background: $color-coal; color: #FFFFFF; font-weight: 600; }
+
+/* 指标卡网格：2 列独立小卡 */
+.metric-grid {
+  display: flex; flex-wrap: wrap; gap: 20rpx; margin-top: 32rpx;
+}
+.metric { flex: 1 1 calc(50% - 20rpx); box-sizing: border-box; }
+.m-label { display: block; font-size: 26rpx; color: rgba(45, 45, 45, 0.55); }
+.m-num { display: block; margin-top: 12rpx; font-size: 40rpx; font-weight: 700; color: $color-coal; }
+.m-sub { display: block; margin-top: 12rpx; font-size: 36rpx; font-weight: 600; color: $color-ink; }
 
 .section { margin-top: 40rpx; }
-.sec-title { font-size: 28rpx; font-weight: 700; letter-spacing: 4rpx; color: $color-ink; }
-.rank { display: flex; align-items: center; gap: 20rpx; padding: 20rpx 4rpx; }
-.rank-no { width: 48rpx; font-size: 30rpx; font-weight: 700; color: $color-coal; }
-.rank-name { flex: 1; font-size: 28rpx; color: $color-ink; }
-.rank-qty { font-size: 28rpx; color: rgba(45, 45, 45, 0.7); }
-.slow { display: block; padding: 16rpx 4rpx; font-size: 28rpx; color: rgba(45, 45, 45, 0.7); }
+.sec-title { display: block; margin-bottom: 16rpx; font-size: 28rpx; font-weight: 600; color: $color-ink; }
+
+/* 榜单卡：卡内行间用极淡分隔线 */
+.list-card { padding: 8rpx 24rpx; }
+.rank { display: flex; align-items: center; gap: 20rpx; padding: 24rpx 0; font-size: 28rpx; }
+.rank + .rank { border-top: 1rpx solid rgba(45, 45, 45, 0.08); }
+.rank-no { width: 48rpx; font-weight: 700; color: $color-coal; }
+.rank-name { flex: 1; color: $color-ink; }
+.rank-qty { color: rgba(45, 45, 45, 0.6); }
+.slow { display: block; padding: 24rpx 0; font-size: 28rpx; color: rgba(45, 45, 45, 0.7); }
+.slow + .slow { border-top: 1rpx solid rgba(45, 45, 45, 0.08); }
 </style>
 ```
 
@@ -1056,7 +1072,7 @@ export default {
 
 ```bash
 git add app/pages/stats/stats.vue
-git commit -m "feat(stats): 统计页聚合实现 + paper&ink UI"
+git commit -m "feat(stats): 统计页聚合实现 + 简约 UI"
 ```
 
 ---
@@ -1070,18 +1086,19 @@ git commit -m "feat(stats): 统计页聚合实现 + paper&ink UI"
 
 ```vue
 <template>
-  <view class="page paper-texture">
+  <view class="page">
     <view class="masthead">
-      <text class="masthead-title">建 议</text>
+      <text class="masthead-title">经营建议</text>
       <text class="masthead-sub">{{ today }}</text>
     </view>
 
     <view class="section">
-      <text class="sec-title">低库存清单</text>
-      <view v-for="(p, i) in lowStock" :key="p.id" class="row fade-up" :style="{ animationDelay: `${i * 30}ms` }">
+      <text class="sec-title">低库存补货</text>
+      <!-- 每条低库存商品一张独立补货卡（核心范式：卡片式） -->
+      <view v-for="(p, i) in lowStock" :key="p.id" class="card restock-card fade-up" :style="{ animationDelay: `${i * 30}ms` }">
         <view class="info">
           <text class="name">{{ p.name }}</text>
-          <text class="sub num">库存 {{ p.stock }} · 阈值 {{ p.low_stock_threshold }}</text>
+          <text class="sub num warn">库存 {{ p.stock }} · 阈值 {{ p.low_stock_threshold }}</text>
         </view>
         <view class="restock">
           <input class="qty num" type="number" v-model="restockQty[p.id]" placeholder="0" placeholder-class="ph" />
@@ -1093,9 +1110,11 @@ git commit -m "feat(stats): 统计页聚合实现 + paper&ink UI"
 
     <view class="section">
       <text class="sec-title">经营建议</text>
-      <view v-for="(t, i) in tips" :key="t" class="tip fade-up" :style="{ animationDelay: `${i * 30}ms` }">
-        <text class="tip-dot">·</text>
-        <text class="tip-text">{{ t }}</text>
+      <view v-if="tips.length" class="card tip-card">
+        <view v-for="(t, i) in tips" :key="t" class="tip fade-up" :style="{ animationDelay: `${i * 30}ms` }">
+          <text class="tip-dot">·</text>
+          <text class="tip-text">{{ t }}</text>
+        </view>
       </view>
       <text v-if="!tips.length" class="empty">一切正常，暂无建议</text>
     </view>
@@ -1159,24 +1178,29 @@ export default {
 
 <style lang="scss" scoped>
 .section { margin-top: 40rpx; }
-.sec-title { font-size: 28rpx; font-weight: 700; letter-spacing: 4rpx; color: $color-ink; }
-.row {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 24rpx 4rpx; border-bottom: 1rpx solid rgba(45, 45, 45, 0.35);
-}
+.sec-title { display: block; margin-bottom: 16rpx; font-size: 28rpx; font-weight: 600; color: $color-ink; }
+
+/* 补货卡：左信息右操作，垂直居中 */
+.restock-card { display: flex; justify-content: space-between; align-items: center; }
 .info { display: flex; flex-direction: column; gap: 8rpx; }
 .name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
 .sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.6); }
+/* 低库存警示：加粗 + 下划线强调，不引入红色（spec 4.0 配色规则） */
+.warn { font-weight: 600; text-decoration: underline; color: $color-ink; }
 .restock { display: flex; align-items: center; gap: 16rpx; }
 .qty {
-  width: 120rpx; height: 64rpx; background: $color-bone; border-radius: 4rpx;
+  width: 120rpx; height: 64rpx; background: $color-bone; border-radius: 8rpx;
   text-align: center; font-size: 28rpx; color: $color-ink;
 }
 .ph { color: rgba(45, 45, 45, 0.4); }
 .go { width: 120rpx; height: 64rpx; line-height: 64rpx; text-align: center; font-size: 26rpx; }
-.tip { display: flex; gap: 16rpx; padding: 20rpx 4rpx; align-items: baseline; }
+
+/* 建议卡：卡内条目用极淡分隔线 */
+.tip-card { padding: 8rpx 24rpx; }
+.tip { display: flex; gap: 16rpx; padding: 24rpx 0; align-items: baseline; font-size: 28rpx; }
+.tip + .tip { border-top: 1rpx solid rgba(45, 45, 45, 0.08); }
 .tip-dot { color: $color-coal; font-weight: 700; }
-.tip-text { font-size: 28rpx; color: $color-ink; line-height: 1.6; }
+.tip-text { color: $color-ink; line-height: 1.6; }
 </style>
 ```
 
@@ -1184,7 +1208,7 @@ export default {
 
 ```bash
 git add app/pages/advice/advice.vue
-git commit -m "feat(advice): 建议页补货/文案实现 + paper&ink UI"
+git commit -m "feat(advice): 建议页补货/文案实现 + 简约 UI"
 ```
 
 ---
@@ -1247,4 +1271,4 @@ git commit -m "docs: 离线打包指南与真机验收清单"
 
 - **Spec 覆盖**：spec 4.0（Task 1）✓ 4.1（Task 6）✓ 4.2（Task 7）✓ 4.3（Task 8）✓ 4.4（Task 9）✓ 6.1/6.2（Task 3/4/6）✓ 6.3（Task 8 summarize 快照口径）✓ 6.4（Task 5/8/9）✓ 7 金额分位整算（money.js 已有 + 各 Task 引用）✓ 8 错误处理（各页面 catch + 事务回滚）✓ 9 离线打包（Task 10）✓ 10 测试（Task 2/3/5 + Task 10）✓
 - **占位符扫描**：无 TBD/TODO。
-- **类型一致性**：`buildSettleSqls(cart, payType, now)`、`transaction(sqls)`、`slowMovers(recentItems, products)`、`summarize(orders)`、`buildAdvice({lowStock, top, slow})` 各处调用签名一致；`$color-*`/`$line`/`$font-num` 令牌在 Task 1 定义、后续 Task 引用一致。
+- **类型一致性**：`buildSettleSqls(cart, payType, now)`、`transaction(sqls)`、`slowMovers(recentItems, products)`、`summarize(orders)`、`buildAdvice({lowStock, top, slow})` 各处调用签名一致；`$color-*`/`$radius`/`$line`/`$shadow` 令牌与 `.num`/`.card`/`.fade-up`/`.btn-ink`/`.btn-bone` 全局类在 Task 1 定义、后续 Task 引用一致；UI 全部按卡片式简约规范（spec 4.0）实现。
