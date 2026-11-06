@@ -41,15 +41,15 @@
 </template>
 
 <script>
-import { select, transaction } from '@/utils/db.js'
+import { select, esc, transaction } from '@/utils/db.js'
 import { fmt, toCents, fromCents } from '@/utils/money.js'
 import { findShortage, buildSettleSqls } from '@/utils/checkout.js'
 
 export default {
   data() {
-    return { cart: [], today: '' }
+    return { cart: [], settling: false, today: '' }
   },
-  onLoad() {
+  onShow() {
     const d = new Date()
     this.today = `${d.getMonth() + 1}月${d.getDate()}日`
   },
@@ -72,7 +72,7 @@ export default {
     async handleBarcode(barcode) {
       try {
         const rows = await select(
-          `SELECT * FROM products WHERE barcode = ${this.esc(barcode)} AND is_active = 1`
+          `SELECT * FROM products WHERE barcode = ${esc(barcode)} AND is_active = 1`
         )
         if (rows.length) {
           const p = rows[0]
@@ -87,10 +87,6 @@ export default {
         uni.showToast({ title: '查询失败', icon: 'none' })
       }
     },
-    esc(v) {
-      if (typeof v === 'string') return `'${v.replace(/'/g, "''")}'`
-      return v
-    },
     changeQty(item, d) {
       item.qty += d
       if (item.qty <= 0) this.removeItem(item)
@@ -101,9 +97,20 @@ export default {
     clearCart() {
       this.cart = []
     },
-    settle() {
+    async settle() {
       if (!this.cart.length) return
-      // 库存二次校验（spec 6.2 第 1 步）
+      // 结算时刻重查实时库存，刷新扫码时的快照（spec 6.2 第 1 步闭环）
+      const ids = this.cart.map(i => i.id).join(',')
+      try {
+        const fresh = await select(`SELECT id, stock FROM products WHERE id IN (${ids})`)
+        const stockOf = Object.fromEntries(fresh.map(r => [r.id, r.stock]))
+        this.cart.forEach(i => { i.stock = stockOf[i.id] ?? 0 })
+      } catch (e) {
+        console.error('重查库存失败', e)
+        uni.showToast({ title: '库存查询失败', icon: 'none' })
+        return
+      }
+      // 库存二次校验（spec 6.2 第 1 步）——此时用的是实时值
       const shortage = findShortage(this.cart)
       if (shortage.length) {
         uni.showModal({
@@ -120,14 +127,20 @@ export default {
       })
     },
     async doSettle(payType) {
-      const sqls = buildSettleSqls(this.cart, payType, Date.now())
+      if (this.settling) return
+      this.settling = true
+      uni.showLoading({ title: '结算中', mask: true })
       try {
+        const sqls = buildSettleSqls(this.cart, payType, Date.now())
         await transaction(sqls) // 失败整体回滚，购物车保留
         this.cart = []
         uni.showToast({ title: '已结算', icon: 'success' })
       } catch (e) {
         console.error('结算失败', e)
         uni.showToast({ title: '结算失败，已回滚', icon: 'none' })
+      } finally {
+        this.settling = false
+        uni.hideLoading()
       }
     }
   }
@@ -170,4 +183,6 @@ export default {
 .footer-btns { display: flex; gap: 20rpx; margin-top: 24rpx; }
 .clear { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
 .settle { flex: 2; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 32rpx; }
+.op, .clear, .settle { transition: transform 120ms ease; }
+.op:active, .clear:active, .settle:active { transform: scale(0.97); }
 </style>
