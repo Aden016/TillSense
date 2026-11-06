@@ -27,6 +27,17 @@
         <text class="label">低库存阈值</text>
         <input v-model="form.low_stock_threshold" type="number" placeholder="默认 5" />
       </view>
+      <view class="field">
+        <text class="label">计价方式</text>
+        <view class="seg">
+          <view class="seg-item" :class="{ on: form.unit_type !== 'weight' }" @click="form.unit_type = 'fixed'">按件</view>
+          <view class="seg-item" :class="{ on: form.unit_type === 'weight' }" @click="form.unit_type = 'weight'">按斤</view>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">快捷键</text>
+        <switch :checked="form.is_quick == 1" style="transform: scale(0.8)" @change="onQuickChange" />
+      </view>
       <button class="save-btn" @click="save">保 存</button>
       <button v-if="form.id" class="remove-btn" @click="remove">删除（停售）</button>
     </view>
@@ -39,7 +50,7 @@ import { select, exec, esc } from '@/utils/db.js'
 export default {
   data() {
     return {
-      form: { id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '' }
+      form: { id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '', unit_type: 'fixed', is_quick: 0 }
     }
   },
   onLoad(query) {
@@ -49,7 +60,7 @@ export default {
   methods: {
     async loadById(id) {
       const rows = await select(`SELECT * FROM products WHERE id = ${id}`)
-      if (rows.length) this.form = { ...rows[0] }
+      if (rows.length) this.form = { unit_type: 'fixed', is_quick: 0, ...rows[0] }
     },
     async save() {
       const f = this.form
@@ -71,11 +82,12 @@ export default {
         if (f.id) {
           await exec(`UPDATE products SET barcode=${esc(f.barcode)}, name=${esc(f.name)},
             price=${Number(f.price)}, cost=${Number(f.cost) || 0}, stock=${Number(f.stock) || 0},
-            low_stock_threshold=${threshold}, updated_at=${now} WHERE id=${f.id}`)
+            low_stock_threshold=${threshold}, unit_type=${esc(f.unit_type || 'fixed')},
+            is_quick=${f.is_quick ? 1 : 0}, updated_at=${now} WHERE id=${f.id}`)
         } else {
-          await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, created_at, updated_at)
+          await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, is_quick, created_at, updated_at)
             VALUES (${esc(f.barcode)}, ${esc(f.name)}, ${Number(f.price)}, ${Number(f.cost) || 0},
-            ${Number(f.stock) || 0}, ${threshold}, ${now}, ${now})`)
+            ${Number(f.stock) || 0}, ${threshold}, ${esc(f.unit_type || 'fixed')}, ${f.is_quick ? 1 : 0}, ${now}, ${now})`)
         }
         uni.showToast({ title: '已保存', icon: 'success' })
         setTimeout(() => uni.navigateBack(), 600)
@@ -108,6 +120,9 @@ export default {
     stepStock(d) {
       const s = (Number(this.form.stock) || 0) + d
       this.form.stock = Math.max(0, s)
+    },
+    onQuickChange(e) {
+      this.form.is_quick = e.detail.value ? 1 : 0
     }
   }
 }
@@ -131,6 +146,13 @@ export default {
   transition: transform 120ms ease;
 }
 .step:active { transform: scale(0.97); }
+.seg { display: flex; gap: 12rpx; }
+.seg-item {
+  padding: 12rpx 32rpx; border-radius: 999rpx; background: $color-bone;
+  font-size: 26rpx; color: rgba(45, 45, 45, 0.6); transition: transform 120ms ease;
+}
+.seg-item:active { transform: scale(0.97); }
+.seg-item.on { background: $color-coal; color: #fff; font-weight: 600; }
 .save-btn {
   margin-top: 40rpx; height: 92rpx; line-height: 92rpx;
   text-align: center; font-size: 32rpx; background-color: $color-coal; color: #fff;
