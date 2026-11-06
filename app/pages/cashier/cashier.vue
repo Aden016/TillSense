@@ -184,6 +184,7 @@ import { fmt, toCents, fromCents } from '@/utils/money.js'
 import { findShortage, buildSettleSqls, lineCents } from '@/utils/checkout.js'
 import { roundOffToJiao, applyOrderDiscount } from '@/utils/discount.js'
 import { buildReceiptData } from '@/utils/receipt.js'
+import { buildOpLogSql } from '@/utils/oplog.js'
 
 const PAY_OPTIONS = [
   { key: 'cash', name: '现金' },
@@ -395,6 +396,12 @@ export default {
         const now = Date.now()
         const snapshot = this.cart.map(i => ({ ...i }))
         const sqls = buildSettleSqls(this.cart, this.payType, now, { discountCents: this.discountCents })
+        // 改价行留痕（功能 25，功能 4 尾巴）：price 与 priceOrig 不一致即视为本单改价
+        for (const i of snapshot) {
+          if (i.price !== i.priceOrig) {
+            sqls.push(buildOpLogSql('改价', i.name, `¥${i.priceOrig} → ¥${i.price}`, now))
+          }
+        }
         await transaction(sqls) // 失败整体回滚，购物车保留
         const rows = await select('SELECT * FROM orders ORDER BY id DESC LIMIT 1')
         this.lastReceipt = buildReceiptData(rows[0], snapshot)
