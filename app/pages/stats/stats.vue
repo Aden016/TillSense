@@ -5,12 +5,6 @@
       <text class="masthead-sub">{{ range }} · 数据截至 {{ today }}</text>
     </view>
 
-    <!-- 订单记录入口（批次 B：退货/作废） -->
-    <view class="card orders-entry" @click="goOrders">
-      <text class="oe-text">订单记录 · 退货 / 作废</text>
-      <text class="oe-arrow">›</text>
-    </view>
-
     <view class="tabs">
       <text
         v-for="t in tabs" :key="t"
@@ -108,10 +102,6 @@
           <text class="be-arrow">›</text>
         </view>
       </view>
-      <view class="card sim-entry" @click="goSimulator">
-        <text class="se-text">利润计算器 · 算毛利率和保本销量</text>
-        <text class="be-arrow">›</text>
-      </view>
     </view>
 
     <view class="section">
@@ -173,12 +163,6 @@ export default {
     fmt,
     payLabel(t) {
       return PAY_LABELS[t] || t || '现金'
-    },
-    goOrders() {
-      uni.navigateTo({ url: '/pages/orders/orders' })
-    },
-    goSimulator() {
-      uni.navigateTo({ url: '/pages/tools/simulator' })
     },
     editFixedCost() {
       uni.showModal({
@@ -242,11 +226,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-/* 订单记录入口卡 */
-.orders-entry { display: flex; justify-content: space-between; align-items: center; }
-.oe-text { font-size: 28rpx; font-weight: 600; color: $color-ink; }
-.oe-arrow { font-size: 36rpx; color: rgba(45, 45, 45, 0.35); }
-
 /* 时间范围切换：白卡胶囊按钮组（按压反馈见 spec 4.0 触控规则） */
 .tabs {
   display: flex; gap: 16rpx; margin-top: 24rpx;
@@ -298,8 +277,4 @@ export default {
 .be-ok { font-size: 26rpx; font-weight: 600; color: $color-coal; }
 .be-hint { font-size: 26rpx; color: rgba(45, 45, 45, 0.6); }
 .be-arrow { font-size: 36rpx; color: rgba(45, 45, 45, 0.35); }
-
-/* 利润计算器入口 */
-.sim-entry { display: flex; justify-content: space-between; align-items: center; }
-.se-text { font-size: 28rpx; font-weight: 600; color: $color-ink; }
 </style>

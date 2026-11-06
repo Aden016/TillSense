@@ -18,12 +18,6 @@
       </view>
     </view>
 
-    <!-- 工具入口（批次 D）：赊账本 / 预约订货 -->
-    <view class="tool-row">
-      <view class="tool-link" @click="uni.navigateTo({ url: '/pages/ledger/ledger' })">赊账本</view>
-      <view class="tool-link" @click="uni.navigateTo({ url: '/pages/reservations/reservations' })">预约订货</view>
-    </view>
-
     <view class="scan-row">
       <button class="btn-ink scan-btn" @click="scan">扫 条 码</button>
       <button class="btn-bone manual-btn" @click="openInputCode">输 码</button>
@@ -624,13 +618,6 @@ export default {
 .t-state.ok { color: $color-coal; }
 .t-bar { height: 12rpx; border-radius: 999rpx; background: $color-bone; overflow: hidden; }
 .t-fill { height: 100%; border-radius: 999rpx; background: $color-coal; transition: width 0.3s ease; }
-
-/* 工具入口（批次 D） */
-.tool-row { display: flex; gap: 16rpx; margin-top: 16rpx; }
-.tool-link {
-  padding: 10rpx 24rpx; border-radius: 999rpx; background: $color-bone;
-  font-size: 24rpx; color: $color-coal; font-weight: 600;
-}
 
 .scan-row { display: flex; gap: 20rpx; margin-top: 24rpx; }
 .scan-btn {

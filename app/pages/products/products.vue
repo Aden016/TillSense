@@ -9,16 +9,6 @@
 
     <view class="card add" @click="addNew">＋ 新建商品</view>
 
-    <view class="card data-entry" @click="goData">
-      <text class="de-text">导入导出 · CSV 批量建档 / 盘点</text>
-      <text class="de-arrow">›</text>
-    </view>
-
-    <view class="card data-entry" @click="goSuppliers">
-      <text class="de-text">供应商 · 进货记录汇总</text>
-      <text class="de-arrow">›</text>
-    </view>
-
     <view v-if="!filtered.length" class="empty">{{ keyword ? '没有匹配的商品' : '还没有商品，点上面按钮或直接扫码建档' }}</view>
 
     <!-- 分类分组（功能 16）：无分类商品归「未分类」，未启用分类时保持平铺 -->
@@ -120,12 +110,6 @@ export default {
     addNew() {
       uni.navigateTo({ url: '/pages/products/edit' })
     },
-    goData() {
-      uni.navigateTo({ url: '/pages/data/data' })
-    },
-    goSuppliers() {
-      uni.navigateTo({ url: '/pages/suppliers/suppliers' })
-    },
     edit(p) {
       uni.navigateTo({ url: `/pages/products/edit?id=${p.id}` })
     },
@@ -171,9 +155,6 @@ export default {
   text-align: center; height: 88rpx; line-height: 88rpx;
   font-size: 30rpx; font-weight: 600; color: $color-coal;
 }
-.data-entry { display: flex; justify-content: space-between; align-items: center; }
-.de-text { font-size: 28rpx; font-weight: 600; color: $color-ink; }
-.de-arrow { font-size: 36rpx; color: rgba(45, 45, 45, 0.35); }
 .p-card { padding: 24rpx; }
 .p-head { display: flex; justify-content: space-between; align-items: baseline; }
 

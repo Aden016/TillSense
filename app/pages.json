@@ -1,4 +1,10 @@
 {
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^uni-(.*)": "@dcloudio/uni-ui/lib/uni-$1/uni-$1.vue"
+    }
+  },
   "pages": [
     {
       "path": "pages/cashier/cashier",
@@ -43,6 +49,10 @@
     {
       "path": "pages/suppliers/suppliers",
       "style": { "navigationBarTitleText": "供应商" }
+    },
+    {
+      "path": "pages/more/more",
+      "style": { "navigationBarTitleText": "功能中心" }
     }
   ],
   "tabBar": {
@@ -54,6 +64,7 @@
       { "pagePath": "pages/cashier/cashier", "text": "收银" },
       { "pagePath": "pages/products/products", "text": "商品" },
       { "pagePath": "pages/stats/stats", "text": "统计" },
+      { "pagePath": "pages/more/more", "text": "功能" },
       { "pagePath": "pages/advice/advice", "text": "建议" }
     ]
   },
