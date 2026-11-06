@@ -49,12 +49,52 @@ export function summarize(orders, refunds = []) {
 const DAY = 24 * 60 * 60 * 1000
 const RANGES = { '今日': 1, '近7日': 7, '近30日': 30 }
 
-/** 时间窗口起点（本地时区自然日 00:00 的毫秒时间戳）：今日=当日 00:00；近N日=含今天共 N 个自然日 */
+/** 时间窗口起点（本地时区自然日 00:00 的毫秒时间戳）：今日=当日 00:00；近N日=含今天共 N 个自然日；
+ *  本周=周一 00:00（周日回退到上周一）；本月=1 号 00:00（功能 17 周结/月结） */
 export function rangeSince(range, now = Date.now()) {
   const d = new Date(now)
   d.setHours(0, 0, 0, 0)
+  if (range === '本周') {
+    // getDay() 0=周日；换算为周一=0 … 周日=6，回退相应天数
+    const back = (d.getDay() + 6) % 7
+    return d.getTime() - back * DAY
+  }
+  if (range === '本月') {
+    return new Date(d.getFullYear(), d.getMonth(), 1).getTime()
+  }
   const days = RANGES[range]
   if (!days) throw new Error(`未知时间范围: ${range}`)
   if (days === 1) return d.getTime()
   return d.getTime() - (days - 1) * DAY
+}
+
+// —— 批次 C：客单价/连带率（功能 23）。orders 须为已过滤 status='ok' 的行 ——
+/** 客单价 = 销售额/订单数（分位整算）；连带率 = 销售件数/订单数 */
+export function avgTicket(orders) {
+  if (!orders.length) return { avgPrice: 0, itemsPerOrder: 0 }
+  let totalCents = 0, items = 0
+  for (const o of orders) {
+    totalCents += toCents(o.total)
+    items += o.item_count || 0
+  }
+  const avgCents = Math.round(totalCents / orders.length)
+  return {
+    avgPrice: fromCents(avgCents),
+    itemsPerOrder: Math.round((items / orders.length) * 10) / 10
+  }
+}
+
+/** 支付方式汇总：[{ payType, count, total }]，按 total 降序 */
+export function payBreakdown(orders) {
+  const map = new Map()
+  for (const o of orders) {
+    const k = o.pay_type || 'cash'
+    const cur = map.get(k) || { payType: k, count: 0, cents: 0 }
+    cur.count++
+    cur.cents += toCents(o.total)
+    map.set(k, cur)
+  }
+  return [...map.values()]
+    .map(r => ({ payType: r.payType, count: r.count, total: fromCents(r.cents) }))
+    .sort((a, b) => b.total - a.total)
 }

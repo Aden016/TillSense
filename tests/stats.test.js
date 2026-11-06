@@ -99,5 +99,66 @@ await run('summarize：无 refunds 参数行为不变（向后兼容）', () => 
   assert.deepStrictEqual(s, { sales: 10, profit: 4, orderCount: 1, itemCount: 1 })
 })
 
+// —— 批次 C：周结/月结窗口（功能 17） ——
+await run('rangeSince：本周起点=周一00:00', () => {
+  const fri = new Date(2026, 10, 6, 15, 0, 0).getTime()      // 2026-11-06 周五
+  const expect = new Date(2026, 10, 2, 0, 0, 0).getTime()    // 本周一 2026-11-02
+  assert.strictEqual(rangeSince('本周', fri), expect)
+})
+await run('rangeSince：周一时本周起点=当天00:00（不回退到上周）', () => {
+  const mon = new Date(2026, 10, 2, 9, 0, 0).getTime()
+  const expect = new Date(2026, 10, 2, 0, 0, 0).getTime()
+  assert.strictEqual(rangeSince('本周', mon), expect)
+})
+await run('rangeSince：周日回退到上周一', () => {
+  const sun = new Date(2026, 10, 8, 12, 0, 0).getTime()      // 2026-11-08 周日
+  const expect = new Date(2026, 10, 2, 0, 0, 0).getTime()
+  assert.strictEqual(rangeSince('本周', sun), expect)
+})
+await run('rangeSince：本月起点=1号00:00', () => {
+  const day = new Date(2026, 10, 6, 15, 0, 0).getTime()
+  const expect = new Date(2026, 10, 1, 0, 0, 0).getTime()
+  assert.strictEqual(rangeSince('本月', day), expect)
+})
+
+// —— 批次 C：客单价/连带率（功能 23） ——
+import { avgTicket, payBreakdown } from '../app/utils/stats.js'
+await run('avgTicket：客单价分位整算、连带率保留小数', () => {
+  const t = avgTicket([
+    { total: 30, item_count: 4 },
+    { total: 10, item_count: 2 }
+  ])
+  // 销售额 40 / 2 单 = 20 元；件数 6 / 2 = 3
+  assert.strictEqual(t.avgPrice, 20)
+  assert.strictEqual(t.itemsPerOrder, 3)
+})
+await run('avgTicket：除不尽分位整算', () => {
+  const t = avgTicket([{ total: 10, item_count: 1 }, { total: 5, item_count: 1 }, { total: 5, item_count: 1 }])
+  // 20/3 = 6.666… → 6.67
+  assert.strictEqual(t.avgPrice, 6.67)
+  assert.strictEqual(t.itemsPerOrder, 1)
+})
+await run('avgTicket：空数组返回 0', () => {
+  assert.deepStrictEqual(avgTicket([]), { avgPrice: 0, itemsPerOrder: 0 })
+})
+
+// —— 批次 C：支付方式汇总（功能 17） ——
+await run('payBreakdown：按 pay_type 聚合金额与笔数，按金额降序', () => {
+  const rows = payBreakdown([
+    { pay_type: 'cash', total: 10 },
+    { pay_type: 'wechat', total: 30 },
+    { pay_type: 'cash', total: 5.5 },
+    { pay_type: 'alipay', total: 8 }
+  ])
+  assert.deepStrictEqual(rows, [
+    { payType: 'wechat', count: 1, total: 30 },
+    { payType: 'cash', count: 2, total: 15.5 },
+    { payType: 'alipay', count: 1, total: 8 }
+  ])
+})
+await run('payBreakdown：空数组返回空', () => {
+  assert.deepStrictEqual(payBreakdown([]), [])
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)
