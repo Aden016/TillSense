@@ -71,6 +71,7 @@ export async function initDB() {
 
 /**
  * 事务：逐条执行 sqls，任一失败整体回滚并抛错
+ * 调用方须保证不在其他事务内嵌套调用
  */
 export async function transaction(sqls) {
   await exec('BEGIN')
@@ -78,7 +79,8 @@ export async function transaction(sqls) {
     for (const sql of sqls) await exec(sql)
     await exec('COMMIT')
   } catch (e) {
-    try { await exec('ROLLBACK') } catch (_) { /* 回滚失败仅记录 */ }
+    try { await exec('ROLLBACK') }
+    catch (re) { console.error('[TillSense] ROLLBACK 失败', re, '（原错误：', e, '）') }
     throw e
   }
 }
