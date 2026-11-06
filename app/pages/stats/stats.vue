@@ -15,29 +15,10 @@
 
     <!-- 指标卡片网格：2 列 -->
     <view class="metric-grid">
-      <view class="card metric">
-        <text class="m-label">销售额</text>
-        <text class="m-num num">¥{{ fmt(summary.sales) }}</text>
-      </view>
-      <view class="card metric">
-        <text class="m-label">毛利</text>
-        <text class="m-num num" :class="{ neg: summary.profit < 0 }">¥{{ fmt(summary.profit) }}</text>
-      </view>
-      <view class="card metric">
-        <text class="m-label">订单数</text>
-        <text class="m-sub num">{{ summary.orderCount }}</text>
-      </view>
-      <view class="card metric">
-        <text class="m-label">销售件数</text>
-        <text class="m-sub num">{{ summary.itemCount }}</text>
-      </view>
-      <view class="card metric">
-        <text class="m-label">客单价</text>
-        <text class="m-sub num">¥{{ fmt(ticket.avgPrice) }}</text>
-      </view>
-      <view class="card metric">
-        <text class="m-label">连带率（件/单）</text>
-        <text class="m-sub num">{{ ticket.itemsPerOrder }}</text>
+      <view v-for="(m, i) in metricCards" :key="m.label" class="card metric fade-up" :style="{ animationDelay: `${i * 30}ms` }">
+        <text class="m-label">{{ m.label }}</text>
+        <text class="m-num num" v-if="m.kind === 'money'" :class="{ neg: m.neg }">¥{{ fmt(m.value) }}</text>
+        <text class="m-sub num" v-else>{{ m.prefix || '' }}{{ m.value }}{{ m.suffix || '' }}</text>
       </view>
     </view>
 
@@ -134,6 +115,18 @@ export default {
   computed: {
     summary() {
       return summarize(this.orders, this.refunds)
+    },
+    /** 指标卡数据驱动化：统一入场动画与结构 */
+    metricCards() {
+      const s = this.summary
+      return [
+        { label: '销售额', kind: 'money', value: s.sales },
+        { label: '毛利', kind: 'money', value: s.profit, neg: s.profit < 0 },
+        { label: '订单数', value: s.orderCount },
+        { label: '销售件数', value: s.itemCount },
+        { label: '客单价', kind: 'money', value: this.ticket.avgPrice },
+        { label: '连带率（件/单）', value: this.ticket.itemsPerOrder }
+      ]
     },
     ticket() {
       return avgTicket(this.orders)
@@ -234,7 +227,7 @@ export default {
   padding: 16rpx 32rpx; border-radius: 999rpx;
   background: #FFFFFF; box-shadow: $shadow;
   font-size: 28rpx; color: rgba(45, 45, 45, 0.6);
-  transition: transform 120ms ease;
+  transition: transform 120ms $ease-standard, background-color 200ms ease;
 
   &:active { transform: scale(0.97); }
 }

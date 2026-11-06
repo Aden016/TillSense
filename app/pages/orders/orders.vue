@@ -11,7 +11,7 @@
       v-for="(o, idx) in orders" :key="o.id"
       class="card o-card fade-up" :style="{ animationDelay: `${idx * 20}ms` }"
     >
-      <view class="o-head" @click="toggle(o)">
+      <view class="o-head" hover-class="row-hover" :hover-stay-time="80" @click="toggle(o)">
         <view class="o-left">
           <text class="o-no num">订单 #{{ o.id }}</text>
           <text class="o-time">{{ fmtTime(o.created_at) }} · {{ payLabel(o.pay_type) }} · {{ o.line_count }} 种</text>
@@ -223,34 +223,23 @@ export default {
 .i-refund {
   padding: 6rpx 20rpx; border-radius: 999rpx;
   background: $color-bone; font-size: 24rpx; color: $color-coal; font-weight: 600;
+  transition: transform 120ms $ease-standard, background-color 120ms ease;
 }
+.i-refund:active { transform: scale(0.94); background: $press-bg; }
 
 .o-actions { display: flex; gap: 20rpx; margin-top: 20rpx; }
 .act-btn {
   flex: 1; height: 76rpx; line-height: 76rpx; text-align: center;
   background: $color-bone; border-radius: $radius;
   font-size: 28rpx; font-weight: 600; color: $color-coal;
+  transition: transform 120ms $ease-standard, background-color 120ms ease;
 }
+.act-btn:active { transform: scale(0.97); background: $press-bg; }
 
-/* 底部半屏面板（与 cashier 同款） */
-.mask {
-  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(13, 13, 13, 0.45); z-index: 100;
-  display: flex; flex-direction: column; justify-content: flex-end;
-}
-.sheet {
-  background: #fff; border-radius: 32rpx 32rpx 0 0;
-  padding: 40rpx;
-  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
-  display: flex; flex-direction: column;
-}
-.sheet-title { font-size: 34rpx; font-weight: 700; color: $color-ink; }
-.sheet-sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); margin-top: 12rpx; }
+/* 底部半屏面板：遮罩/面板骨架样式已收敛到 App.vue 全局，此处仅保留页面特有 */
 .sheet-input {
   margin-top: 24rpx; height: 96rpx; background: $color-bone; border-radius: $radius;
   padding: 0 24rpx; font-size: 40rpx; color: $color-ink; text-align: center;
 }
 .sheet-amount { font-size: 40rpx; font-weight: 700; color: $color-coal; text-align: center; margin-top: 20rpx; }
-.sheet-btns { display: flex; gap: 20rpx; margin-top: 32rpx; }
-.sheet-btns .btn-ink, .sheet-btns .btn-bone { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
 </style>

@@ -6,7 +6,7 @@
     </view>
 
     <view v-if="rows.length" class="card list-card">
-      <view v-for="(s, i) in rows" :key="s.supplier" class="s-row fade-up" :style="{ animationDelay: `${i * 30}ms` }" @click="toggle(s)">
+      <view v-for="(s, i) in rows" :key="s.supplier" class="s-row fade-up" :style="{ animationDelay: `${i * 30}ms` }" hover-class="row-hover" :hover-stay-time="80" @click="toggle(s)">
         <view class="s-left">
           <text class="s-name">{{ s.supplier }}</text>
           <text class="s-sub num">{{ s.times }} 次进货</text>

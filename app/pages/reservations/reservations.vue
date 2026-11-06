@@ -137,5 +137,7 @@ export default {
 .r-done {
   padding: 8rpx 24rpx; border-radius: 999rpx;
   background: $color-bone; font-size: 24rpx; color: $color-coal; font-weight: 600;
+  transition: transform 120ms $ease-standard, background-color 120ms ease;
 }
+.r-done:active { transform: scale(0.94); background: $press-bg; }
 </style>

@@ -7,4 +7,7 @@ $color-coal:  #0D0D0D;             // 主按钮底、强调金额
 $radius: 16rpx;                    // 统一圆角
 $radius-btn: 24rpx;                // 主按钮圆角（spec 4.0：主按钮圆角 24rpx）
 $line: 1rpx solid rgba(45, 45, 45, 0.08);      // 极淡分隔线
-$shadow: 0 2rpx 12rpx rgba(13, 13, 13, 0.05);  // 卡片轻投影
+$shadow: 0 1rpx 3rpx rgba(13, 13, 13, 0.04), 0 8rpx 24rpx rgba(13, 13, 13, 0.06);  // 卡片双层轻投影（近贴+远散）
+$press-bg: rgba(45, 45, 45, 0.05);             // 行卡按压反馈底色（墨色 5%）
+$ease-standard: cubic-bezier(0.2, 0, 0, 1);    // Material 标准曲线（微交互/入场）
+$ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); // 弹性曲线（强调反馈）

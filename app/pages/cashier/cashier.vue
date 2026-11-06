@@ -1,7 +1,7 @@
 <template>
   <view class="page">
     <view class="masthead">
-      <text class="masthead-title">收 银</text>
+      <text class="masthead-title">收银</text>
       <text class="masthead-sub">{{ today }}</text>
     </view>
 
@@ -19,8 +19,8 @@
     </view>
 
     <view class="scan-row">
-      <button class="btn-ink scan-btn" @click="scan">扫 条 码</button>
-      <button class="btn-bone manual-btn" @click="openInputCode">输 码</button>
+      <button class="btn-ink scan-btn" @click="scan">扫条码</button>
+      <button class="btn-bone manual-btn" @click="openInputCode">输码</button>
     </view>
 
     <!-- 快捷商品区：横向滑动，称重商品点选弹重量面板 -->
@@ -76,7 +76,7 @@
 
     <view class="footer-btns">
       <view class="btn-bone clear" @click="clearCart">清空</view>
-      <view class="btn-ink settle" @click="settle">去 结 算</view>
+      <view class="btn-ink settle" @click="settle">去结算</view>
     </view>
 
     <!-- 称重面板：底部半屏，确认后立即回购物车 -->
@@ -121,7 +121,7 @@
     <!-- 结算面板：优惠/抹零/四支付/找零 -->
     <view v-if="showSettle" class="mask" @click="showSettle = false">
       <view class="sheet" @click.stop>
-        <text class="sheet-title">结 算</text>
+        <text class="sheet-title">结算</text>
         <view class="settle-row">
           <text>原价合计</text>
           <text class="num">¥{{ fmt(fromCents(subtotalCents)) }}</text>
@@ -664,9 +664,9 @@ export default {
 .quick-chip {
   display: inline-flex; flex-direction: column; align-items: center;
   padding: 16rpx 28rpx; margin-right: 16rpx; border-radius: $radius;
-  transition: transform 120ms ease;
+  transition: transform 120ms $ease-standard, background-color 120ms ease;
 }
-.quick-chip:active { transform: scale(0.95); }
+.quick-chip:active { transform: scale(0.95); background: $press-bg; }
 .quick-name { font-size: 28rpx; font-weight: 600; color: $color-ink; }
 .quick-price { font-size: 22rpx; color: rgba(45, 45, 45, 0.55); margin-top: 4rpx; }
 .cart-list {
@@ -703,29 +703,12 @@ export default {
 .footer-btns { display: flex; gap: 20rpx; margin-top: 24rpx; }
 .clear { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
 .settle { flex: 2; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 32rpx; }
-/* 底部半屏面板 */
-.mask {
-  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(13, 13, 13, 0.45); z-index: 100;
-  display: flex; flex-direction: column; justify-content: flex-end;
-}
-.sheet {
-  background: #fff; border-radius: 32rpx 32rpx 0 0;
-  padding: 40rpx 40rpx 40rpx;
-  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
-  display: flex; flex-direction: column;
-}
-.sheet-title { font-size: 34rpx; font-weight: 700; color: $color-ink; }
-.sheet-sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); margin-top: 12rpx; }
-.sheet-sub.center { text-align: center; }
+/* 底部半屏面板：遮罩/面板骨架样式已收敛到 App.vue 全局，此处仅保留页面特有 */
 .sheet-input {
   margin-top: 24rpx; height: 96rpx; background: $color-bone; border-radius: $radius;
   padding: 0 24rpx; font-size: 40rpx; color: $color-ink; text-align: center;
 }
 .sheet-amount { font-size: 40rpx; font-weight: 700; color: $color-coal; text-align: center; margin-top: 20rpx; }
-.sheet-btns { display: flex; gap: 20rpx; margin-top: 32rpx; }
-.sheet-btns .btn-ink, .sheet-btns .btn-bone { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
-.sheet-btns.col { flex-direction: column; }
 .sheet-cancel-text { text-align: center; padding-top: 24rpx; font-size: 28rpx; color: rgba(45, 45, 45, 0.5); }
 /* 结算面板 */
 .settle-row { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 0; }

@@ -7,21 +7,21 @@
 
     <view class="section">
       <text class="sec-title">导出</text>
-      <view class="card exp" @click="exportProducts">
+      <view class="card exp" hover-class="card-press" :hover-stay-time="80" @click="exportProducts">
         <view class="e-left">
           <text class="e-name">导出商品</text>
           <text class="e-sub">条码、价格、进价、库存全字段</text>
         </view>
         <text class="e-arrow">›</text>
       </view>
-      <view class="card exp" @click="exportStock">
+      <view class="card exp" hover-class="card-press" :hover-stay-time="80" @click="exportStock">
         <view class="e-left">
           <text class="e-name">导出库存</text>
           <text class="e-sub">盘点用：名称、条码、当前库存</text>
         </view>
         <text class="e-arrow">›</text>
       </view>
-      <view class="card exp" @click="exportOrders">
+      <view class="card exp" hover-class="card-press" :hover-stay-time="80" @click="exportOrders">
         <view class="e-left">
           <text class="e-name">导出订单</text>
           <text class="e-sub">最近 5000 单明细，可对账</text>
@@ -32,7 +32,7 @@
 
     <view class="section">
       <text class="sec-title">导入</text>
-      <view class="card exp" @click="importProducts">
+      <view class="card exp" hover-class="card-press" :hover-stay-time="80" @click="importProducts">
         <view class="e-left">
           <text class="e-name">导入商品</text>
           <text class="e-sub">按条码：新条码建档，已有条码只更新名称/价格/进价（不动库存）</text>

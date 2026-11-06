@@ -233,12 +233,16 @@ export default {
   margin-top: 40rpx; height: 92rpx; line-height: 92rpx;
   text-align: center; font-size: 32rpx; background-color: $color-coal; color: #fff;
   border-radius: 24rpx; font-weight: 600;
+  transition: transform 120ms $ease-standard;
 }
+.save-btn:active { transform: scale(0.97); }
 .save-btn::after { border: none; }
 .remove-btn {
   margin-top: 20rpx; height: 84rpx; line-height: 84rpx; text-align: center;
   background: transparent; color: rgba(45, 45, 45, 0.5);
   border: $line; border-radius: 24rpx; font-size: 28rpx;
+  transition: transform 120ms $ease-standard;
 }
+.remove-btn:active { transform: scale(0.97); }
 .remove-btn::after { border: none; }
 </style>

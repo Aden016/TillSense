@@ -13,7 +13,7 @@
           v-for="(item, i) in g.items" :key="item.name"
           class="nav-row fade-up"
           :style="{ animationDelay: `${i * 30}ms` }"
-          hover-class="nav-row-hover"
+          hover-class="row-hover"
           :hover-stay-time="80"
           @click="go(item.url)"
         >
@@ -73,7 +73,7 @@ export default {
 .sec-title { display: block; margin: 28rpx 4rpx 0; font-size: 26rpx; font-weight: 600; color: rgba(45, 45, 45, 0.5); }
 .group-card { padding: 8rpx 24rpx; }
 
-/* 功能行卡：图标块 + 名称/描述 + 箭头，按压态整行变色反馈 */
+/* 功能行卡：图标块 + 名称/描述 + 箭头，按压态整行变色反馈（hover-class 用全局 row-hover） */
 .nav-row {
   display: flex; align-items: center; gap: 20rpx;
   padding: 24rpx 0;
@@ -81,8 +81,6 @@ export default {
   transition: background-color 120ms ease;
 }
 .nav-row:last-child { border-bottom: none; }
-/* 可点击状态：按压时整行铺浅骨色，松开恢复 */
-.nav-row-hover { background: rgba(232, 228, 221, 0.5); }
 
 .nav-icon {
   width: 72rpx; height: 72rpx; flex: 0 0 72rpx;

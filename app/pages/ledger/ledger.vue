@@ -136,7 +136,8 @@ export default {
 .section { margin-top: 32rpx; }
 .sec-title { font-size: 28rpx; font-weight: 600; color: $color-ink; }
 .sec-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16rpx; }
-.add-link { font-size: 26rpx; color: $color-coal; font-weight: 600; }
+.add-link { font-size: 26rpx; color: $color-coal; font-weight: 600; padding: 8rpx 0; transition: opacity 120ms ease; }
+.add-link:active { opacity: 0.5; }
 .list-card { padding: 8rpx 24rpx; }
 
 .c-row { display: flex; align-items: center; gap: 20rpx; padding: 24rpx 0; font-size: 28rpx; }
@@ -155,25 +156,14 @@ export default {
 .r-settle {
   padding: 8rpx 24rpx; border-radius: 999rpx;
   background: $color-bone; font-size: 24rpx; color: $color-coal; font-weight: 600;
+  transition: transform 120ms $ease-standard, background-color 120ms ease;
 }
+.r-settle:active { transform: scale(0.94); background: $press-bg; }
 
-/* 底部半屏面板（与 cashier 同款） */
-.mask {
-  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(13, 13, 13, 0.45); z-index: 100;
-  display: flex; flex-direction: column; justify-content: flex-end;
-}
-.sheet {
-  background: #fff; border-radius: 32rpx 32rpx 0 0;
-  padding: 40rpx;
-  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
-  display: flex; flex-direction: column;
-}
-.sheet-title { font-size: 34rpx; font-weight: 700; color: $color-ink; margin-bottom: 8rpx; }
+/* 底部半屏面板：遮罩/面板骨架样式已收敛到 App.vue 全局，此处仅保留页面特有 */
 .sheet-input {
   margin-top: 20rpx; height: 88rpx; background: $color-bone; border-radius: $radius;
   padding: 0 24rpx; font-size: 30rpx; color: $color-ink;
 }
-.sheet-btns { display: flex; gap: 20rpx; margin-top: 28rpx; }
-.sheet-btns .btn-ink, .sheet-btns .btn-bone { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
+.sheet-title { margin-bottom: 8rpx; }
 </style>
