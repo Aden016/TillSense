@@ -1,3 +1,9 @@
-/* TillSense 全局样式变量（按需扩展） */
-$primary-color: #007aff;
-$danger-color: #e64340;
+/* TillSense 设计令牌 —— 简约风（见 spec 4.0） */
+$color-paper: #F5F3EE;             // 底色：页面背景
+$color-bone:  #E8E4DD;             // 浅块：次级按钮/输入框底
+$color-ink:   #2D2D2D;             // 主文字
+$color-coal:  #0D0D0D;             // 主按钮底、强调金额
+
+$radius: 16rpx;                    // 统一圆角
+$line: 1rpx solid rgba(45, 45, 45, 0.08);      // 极淡分隔线
+$shadow: 0 2rpx 12rpx rgba(13, 13, 13, 0.05);  // 卡片轻投影

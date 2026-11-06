@@ -23,7 +23,9 @@
   ],
   "tabBar": {
     "color": "#999999",
-    "selectedColor": "#007aff",
+    "selectedColor": "#0D0D0D",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
     "list": [
       { "pagePath": "pages/cashier/cashier", "text": "收银" },
       { "pagePath": "pages/products/products", "text": "商品" },
@@ -33,7 +35,8 @@
   },
   "globalStyle": {
     "navigationBarTitleText": "TillSense",
-    "navigationBarBackgroundColor": "#ffffff",
-    "navigationBarTextStyle": "black"
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F5F3EE"
   }
 }
