@@ -5,6 +5,12 @@
       <text class="masthead-sub">{{ range }} · 数据截至 {{ today }}</text>
     </view>
 
+    <!-- 订单记录入口（批次 B：退货/作废） -->
+    <view class="card orders-entry" @click="goOrders">
+      <text class="oe-text">订单记录 · 退货 / 作废</text>
+      <text class="oe-arrow">›</text>
+    </view>
+
     <view class="tabs">
       <text
         v-for="t in tabs" :key="t"
@@ -84,6 +90,9 @@ export default {
   },
   methods: {
     fmt,
+    goOrders() {
+      uni.navigateTo({ url: '/pages/orders/orders' })
+    },
     nameOf(id) {
       return this.productNames[id] || `#${id}`
     },
@@ -113,6 +122,11 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* 订单记录入口卡 */
+.orders-entry { display: flex; justify-content: space-between; align-items: center; }
+.oe-text { font-size: 28rpx; font-weight: 600; color: $color-ink; }
+.oe-arrow { font-size: 36rpx; color: rgba(45, 45, 45, 0.35); }
+
 /* 时间范围切换：白卡胶囊按钮组（按压反馈见 spec 4.0 触控规则） */
 .tabs {
   display: flex; gap: 16rpx; margin-top: 24rpx;
