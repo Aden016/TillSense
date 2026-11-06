@@ -1,48 +1,68 @@
 <template>
   <view class="page">
-    <button type="primary" size="default" @click="scan">扫 码</button>
+    <view class="masthead">
+      <text class="masthead-title">收 银</text>
+      <text class="masthead-sub">{{ today }}</text>
+    </view>
+
+    <button class="btn-ink scan-btn" @click="scan">扫 条 码</button>
 
     <view v-if="!cart.length" class="empty">扫条码加入商品</view>
 
-    <view v-for="item in cart" :key="item.barcode" class="row" :class="{ over: item.qty > item.stock }">
-      <view class="info">
-        <text class="name">{{ item.name }}</text>
-        <text class="sub">¥{{ fmt(item.price) }} × {{ item.qty }} = ¥{{ fmt(item.price * item.qty) }}</text>
-        <text v-if="item.qty > item.stock" class="warn">库存仅 {{ item.stock }}</text>
-      </view>
-      <view class="ops">
-        <button size="mini" @click="changeQty(item, -1)">−</button>
-        <button size="mini" @click="changeQty(item, 1)">＋</button>
-        <button size="mini" type="warn" @click="removeItem(item)">删</button>
+    <view v-if="cart.length" class="cart-list">
+      <view
+        v-for="(item, idx) in cart" :key="item.barcode"
+        class="cart-row fade-up" :class="{ over: item.qty > item.stock }"
+        :style="{ animationDelay: `${idx * 30}ms` }"
+      >
+        <view class="info">
+          <text class="name">{{ item.name }}</text>
+          <text class="sub num">¥{{ fmt(item.price) }} × {{ item.qty }} = ¥{{ fmt(lineTotal(item)) }}</text>
+          <text v-if="item.qty > item.stock" class="warn">库存仅 {{ item.stock }}</text>
+        </view>
+        <view class="ops">
+          <view class="op btn-bone" @click="changeQty(item, -1)">−</view>
+          <view class="op btn-bone" @click="changeQty(item, 1)">＋</view>
+          <view class="op del" @click="removeItem(item)">删</view>
+        </view>
       </view>
     </view>
 
-    <view class="footer">
-      <text class="total">合计 ¥{{ fmt(totalYuan) }}</text>
-      <view class="footer-btns">
-        <button size="mini" @click="clearCart">清空</button>
-        <button type="primary" size="mini" @click="settle">去结算</button>
-      </view>
+    <view class="ledger">
+      <text class="ledger-label">合计</text>
+      <text class="ledger-num num">¥{{ fmt(totalYuan) }}</text>
+    </view>
+
+    <view class="footer-btns">
+      <view class="btn-bone clear" @click="clearCart">清空</view>
+      <view class="btn-ink settle" @click="settle">去 结 算</view>
     </view>
   </view>
 </template>
 
 <script>
-import { select, esc } from '@/utils/db.js'
-import { fmt, toCents } from '@/utils/money.js'
+import { select, transaction } from '@/utils/db.js'
+import { fmt, toCents, fromCents } from '@/utils/money.js'
+import { findShortage, buildSettleSqls } from '@/utils/checkout.js'
 
 export default {
   data() {
-    return { cart: [] }
+    return { cart: [], today: '' }
+  },
+  onLoad() {
+    const d = new Date()
+    this.today = `${d.getMonth() + 1}月${d.getDate()}日`
   },
   computed: {
-    // 分为单位累加，避免浮点误差
     totalYuan() {
       return fromCents(this.cart.reduce((s, i) => s + toCents(i.price) * i.qty, 0))
     }
   },
   methods: {
     fmt,
+    lineTotal(item) {
+      return fromCents(toCents(item.price) * item.qty)
+    },
     scan() {
       uni.scanCode({
         success: res => this.handleBarcode(res.result),
@@ -52,21 +72,24 @@ export default {
     async handleBarcode(barcode) {
       try {
         const rows = await select(
-          `SELECT * FROM products WHERE barcode = ${esc(barcode)} AND is_active = 1`
+          `SELECT * FROM products WHERE barcode = ${this.esc(barcode)} AND is_active = 1`
         )
         if (rows.length) {
           const p = rows[0]
           const item = this.cart.find(i => i.barcode === p.barcode)
           if (item) item.qty++
-          else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, stock: p.stock, qty: 1 })
+          else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, cost: p.cost, stock: p.stock, qty: 1 })
         } else {
-          // 未知条码：现场建档，预填条码号
           uni.navigateTo({ url: `/pages/products/edit?barcode=${encodeURIComponent(barcode)}` })
         }
       } catch (e) {
         console.error('查商品失败', e)
         uni.showToast({ title: '查询失败', icon: 'none' })
       }
+    },
+    esc(v) {
+      if (typeof v === 'string') return `'${v.replace(/'/g, "''")}'`
+      return v
     },
     changeQty(item, d) {
       item.qty += d
@@ -79,24 +102,72 @@ export default {
       this.cart = []
     },
     settle() {
-      // TODO 结算事务：校验库存 → 写 orders/order_items → 批量扣库存 → 清空购物车
-      // 参考设计文档 6.2，建议包在 db.js 的事务封装里
-      uni.showToast({ title: '结算逻辑待实现', icon: 'none' })
+      if (!this.cart.length) return
+      // 库存二次校验（spec 6.2 第 1 步）
+      const shortage = findShortage(this.cart)
+      if (shortage.length) {
+        uni.showModal({
+          title: '库存不足',
+          content: shortage.map(i => `${i.name} 需${i.qty} 仅${i.stock}`).join('；'),
+          showCancel: false
+        })
+        return
+      }
+      // 收款方式记账标记（spec：只记账不接支付）
+      uni.showActionSheet({
+        itemList: ['现金记账', '收款码记账'],
+        success: res => this.doSettle(res.tapIndex === 0 ? 'cash' : 'qrcode')
+      })
+    },
+    async doSettle(payType) {
+      const sqls = buildSettleSqls(this.cart, payType, Date.now())
+      try {
+        await transaction(sqls) // 失败整体回滚，购物车保留
+        this.cart = []
+        uni.showToast({ title: '已结算', icon: 'success' })
+      } catch (e) {
+        console.error('结算失败', e)
+        uni.showToast({ title: '结算失败，已回滚', icon: 'none' })
+      }
     }
   }
 }
 </script>
 
-<style scoped>
-.empty { color: #999; text-align: center; padding: 60rpx 0; }
-.row { background: #fff; border-radius: 12rpx; padding: 20rpx; margin-top: 16rpx; display: flex; justify-content: space-between; align-items: center; }
-.row.over { border: 1rpx solid #e64340; }
-.info { display: flex; flex-direction: column; gap: 6rpx; }
-.name { font-size: 30rpx; font-weight: 600; }
-.sub { font-size: 24rpx; color: #666; }
-.warn { font-size: 24rpx; color: #e64340; }
-.ops { display: flex; gap: 10rpx; }
-.footer { margin-top: 32rpx; display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 12rpx; padding: 20rpx; }
-.total { font-size: 34rpx; font-weight: 700; color: #e64340; }
-.footer-btns { display: flex; gap: 16rpx; align-items: center; }
+<style lang="scss" scoped>
+.scan-btn {
+  width: 100%; height: 104rpx; line-height: 104rpx;
+  font-size: 32rpx; margin-top: 24rpx; border-radius: 24rpx;
+}
+.cart-list {
+  background: #fff; border-radius: $radius; box-shadow: $shadow;
+  padding: 8rpx 24rpx; margin-top: 24rpx;
+}
+.cart-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 24rpx 0; border-bottom: $line;
+}
+.cart-row:last-child { border-bottom: none; }
+.cart-row.over .name { text-decoration: underline; text-underline-offset: 6rpx; }
+.info { display: flex; flex-direction: column; gap: 8rpx; }
+.name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
+.sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); }
+.warn { font-size: 24rpx; color: $color-ink; text-decoration: underline; }
+.ops { display: flex; gap: 12rpx; }
+.op {
+  width: 64rpx; height: 64rpx; line-height: 64rpx; text-align: center;
+  font-size: 32rpx; border-radius: $radius;
+}
+.op.del { background: transparent; border: $line; color: rgba(45, 45, 45, 0.5); }
+/* 合计条：白色卡片 */
+.ledger {
+  margin-top: 24rpx; background: #fff; border-radius: $radius; box-shadow: $shadow;
+  padding: 28rpx 24rpx;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.ledger-label { font-size: 28rpx; color: rgba(45, 45, 45, 0.55); }
+.ledger-num { font-size: 48rpx; font-weight: 700; color: $color-coal; }
+.footer-btns { display: flex; gap: 20rpx; margin-top: 24rpx; }
+.clear { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
+.settle { flex: 2; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 32rpx; }
 </style>
