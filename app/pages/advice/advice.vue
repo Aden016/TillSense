@@ -36,20 +36,16 @@
 
 <script>
 import { select, exec } from '@/utils/db.js'
-import { lowStockProducts, topSellers, slowMovers } from '@/utils/stats.js'
+import { lowStockProducts, topSellers, slowMovers, rangeSince } from '@/utils/stats.js'
 import { buildAdvice } from '@/utils/advice.js'
-
-const DAY = 24 * 60 * 60 * 1000
 
 export default {
   data() {
     return { lowStock: [], tips: [], restockQty: {}, today: '' }
   },
-  onLoad() {
+  onShow() {
     const d = new Date()
     this.today = `${d.getMonth() + 1}月${d.getDate()}日`
-  },
-  onShow() {
     this.load()
   },
   methods: {
@@ -57,7 +53,7 @@ export default {
       try {
         const products = await select('SELECT * FROM products WHERE is_active = 1')
         this.lowStock = lowStockProducts(products)
-        const since = Date.now() - 7 * DAY
+        const since = rangeSince('近7日')
         const items = await select(
           `SELECT product_id, qty FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since})`
         )
