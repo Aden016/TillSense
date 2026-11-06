@@ -14,6 +14,11 @@
       <text class="de-arrow">›</text>
     </view>
 
+    <view class="card data-entry" @click="goSuppliers">
+      <text class="de-text">供应商 · 进货记录汇总</text>
+      <text class="de-arrow">›</text>
+    </view>
+
     <view v-if="!filtered.length" class="empty">还没有商品，点上面按钮或直接扫码建档</view>
 
     <view
@@ -39,6 +44,7 @@
         <text class="sheet-sub num">当前库存 {{ stockinTarget.stock }} · 最新进价 ¥{{ fmt(stockinTarget.cost) }}</text>
         <input class="sheet-input num" type="digit" focus v-model="stockinQty" placeholder="入库数量（称重可小数）" />
         <input class="sheet-input num" type="digit" v-model="stockinCost" placeholder="本次进价" />
+        <input class="sheet-input" v-model="stockinSupplier" placeholder="供应商（选填）" />
         <view class="sheet-btns">
           <view class="btn-bone" @click="stockinTarget = null">取消</view>
           <view class="btn-ink" @click="confirmStockin">确认入库</view>
@@ -57,7 +63,7 @@ export default {
   data() {
     return {
       products: [], keyword: '',
-      stockinTarget: null, stockinQty: '', stockinCost: ''
+      stockinTarget: null, stockinQty: '', stockinCost: '', stockinSupplier: ''
     }
   },
   computed: {
@@ -85,13 +91,17 @@ export default {
     goData() {
       uni.navigateTo({ url: '/pages/data/data' })
     },
+    goSuppliers() {
+      uni.navigateTo({ url: '/pages/suppliers/suppliers' })
+    },
     edit(p) {
       uni.navigateTo({ url: `/pages/products/edit?id=${p.id}` })
     },
     openStockin(p) {
-      // 进价默认填当前进价，方便只改数量
+      // 进价默认填当前进价，方便只改数量；供应商记住上次输入
       this.stockinQty = ''
       this.stockinCost = String(p.cost || '')
+      this.stockinSupplier = p.supplier || this.stockinSupplier || ''
       this.stockinTarget = p
     },
     async confirmStockin() {
@@ -106,7 +116,7 @@ export default {
         return
       }
       try {
-        await transaction(buildPurchaseSqls(this.stockinTarget, { qty, cost }, Date.now()))
+        await transaction(buildPurchaseSqls(this.stockinTarget, { qty, cost, supplier: this.stockinSupplier }, Date.now()))
         uni.showToast({ title: '已入库', icon: 'success' })
         this.stockinTarget = null
         this.load()

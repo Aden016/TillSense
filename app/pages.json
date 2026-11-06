@@ -39,6 +39,10 @@
     {
       "path": "pages/reservations/reservations",
       "style": { "navigationBarTitleText": "预约订货" }
+    },
+    {
+      "path": "pages/suppliers/suppliers",
+      "style": { "navigationBarTitleText": "供应商" }
     }
   ],
   "tabBar": {

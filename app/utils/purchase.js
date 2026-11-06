@@ -5,13 +5,15 @@
  */
 import { buildOpLogSql } from './oplog.js'
 
-export function buildPurchaseSqls(product, { qty, cost }, now) {
+export function buildPurchaseSqls(product, { qty, cost, supplier }, now) {
   if (!(qty > 0)) throw new Error('入库数量须大于 0')
   if (!(cost >= 0)) throw new Error('进价不能为负')
+  const supplierText = String(supplier || '').trim()
+  const supplierValue = supplierText ? `'${supplierText.replace(/'/g, "''")}'` : 'NULL'
   return [
-    `INSERT INTO purchases (product_id, qty, cost, created_at)
-     VALUES (${product.id}, ${qty}, ${cost}, ${now})`,
+    `INSERT INTO purchases (product_id, qty, cost, supplier, created_at)
+     VALUES (${product.id}, ${qty}, ${cost}, ${supplierValue}, ${now})`,
     `UPDATE products SET stock = stock + ${qty}, cost = ${cost}, updated_at = ${now} WHERE id = ${product.id}`,
-    buildOpLogSql('入库', product.name, `+${qty} @ ¥${cost}`, now)
+    buildOpLogSql('入库', product.name, `+${qty} @ ¥${cost}${supplierText ? `（${supplierText}）` : ''}`, now)
   ]
 }

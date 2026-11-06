@@ -38,6 +38,25 @@
         <text class="label">快捷键</text>
         <switch :checked="form.is_quick == 1" style="transform: scale(0.8)" @change="onQuickChange" />
       </view>
+      <view class="field">
+        <text class="label">供应商</text>
+        <input v-model="form.supplier" placeholder="选填（功能 30）" />
+      </view>
+      <view class="field">
+        <text class="label">分类</text>
+        <input v-model="form.category" placeholder="如：饮料 / 零食（功能 16）" />
+      </view>
+      <view class="field">
+        <text class="label">货架号</text>
+        <input v-model="form.shelf_no" placeholder="如：A2-3（功能 16）" />
+      </view>
+      <view class="field">
+        <text class="label">到期日期</text>
+        <picker mode="date" :value="form.expire_date || ''" @change="e => form.expire_date = e.detail.value">
+          <view class="picker-value num">{{ form.expire_date || '选填（食品类建议填写，功能 13）' }}</view>
+        </picker>
+        <text v-if="form.expire_date" class="clear-date" @click="form.expire_date = ''">清除</text>
+      </view>
       <button class="save-btn" @click="save">保 存</button>
       <button v-if="form.id" class="remove-btn" @click="remove">删除（停售）</button>
     </view>
@@ -50,7 +69,7 @@ import { select, exec, esc } from '@/utils/db.js'
 export default {
   data() {
     return {
-      form: { id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '', unit_type: 'fixed', is_quick: 0 }
+      form: { id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '', unit_type: 'fixed', is_quick: 0, supplier: '', category: '', shelf_no: '', expire_date: '' }
     }
   },
   onLoad(query) {
@@ -83,11 +102,15 @@ export default {
           await exec(`UPDATE products SET barcode=${esc(f.barcode)}, name=${esc(f.name)},
             price=${Number(f.price)}, cost=${Number(f.cost) || 0}, stock=${Number(f.stock) || 0},
             low_stock_threshold=${threshold}, unit_type=${esc(f.unit_type || 'fixed')},
-            is_quick=${f.is_quick ? 1 : 0}, updated_at=${now} WHERE id=${f.id}`)
+            is_quick=${f.is_quick ? 1 : 0},
+            supplier=${esc(f.supplier || null)}, category=${esc(f.category || null)},
+            shelf_no=${esc(f.shelf_no || null)}, expire_date=${esc(f.expire_date || null)},
+            updated_at=${now} WHERE id=${f.id}`)
         } else {
-          await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, is_quick, created_at, updated_at)
+          await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, is_quick, supplier, category, shelf_no, expire_date, created_at, updated_at)
             VALUES (${esc(f.barcode)}, ${esc(f.name)}, ${Number(f.price)}, ${Number(f.cost) || 0},
-            ${Number(f.stock) || 0}, ${threshold}, ${esc(f.unit_type || 'fixed')}, ${f.is_quick ? 1 : 0}, ${now}, ${now})`)
+            ${Number(f.stock) || 0}, ${threshold}, ${esc(f.unit_type || 'fixed')}, ${f.is_quick ? 1 : 0},
+            ${esc(f.supplier || null)}, ${esc(f.category || null)}, ${esc(f.shelf_no || null)}, ${esc(f.expire_date || null)}, ${now}, ${now})`)
         }
         uni.showToast({ title: '已保存', icon: 'success' })
         setTimeout(() => uni.navigateBack(), 600)
@@ -140,6 +163,8 @@ export default {
 .field:last-child { border-bottom: none; }
 .label { width: 180rpx; font-size: 28rpx; color: rgba(45, 45, 45, 0.55); }
 .field input { flex: 1; font-size: 30rpx; color: $color-ink; }
+.picker-value { flex: 1; font-size: 30rpx; color: $color-ink; }
+.clear-date { font-size: 24rpx; color: rgba(45, 45, 45, 0.45); }
 .step {
   width: 64rpx; height: 64rpx; line-height: 64rpx; text-align: center;
   background: $color-bone; border-radius: 8rpx; font-size: 32rpx; color: $color-ink;

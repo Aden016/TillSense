@@ -14,8 +14,8 @@ await run('生成 3 条 SQL：purchases + 加库存换进价 + 日志', () => {
   const sqls = buildPurchaseSqls(product, { qty: 10, cost: 2.5 }, NOW)
   assert.strictEqual(sqls.length, 3)
   assert.match(sqls[0], /INSERT INTO purchases/)
-  assert.match(sqls[0], /product_id, qty, cost, created_at/)
-  assert.match(sqls[0], new RegExp(`VALUES \\(7, 10, 2\\.5, ${NOW}\\)`))
+  assert.match(sqls[0], /product_id, qty, cost, supplier, created_at/)
+  assert.match(sqls[0], new RegExp(`VALUES \\(7, 10, 2\\.5, NULL, ${NOW}\\)`))
   assert.match(sqls[1], /UPDATE products SET stock = stock \+ 10/)
   assert.match(sqls[1], /cost = 2\.5/)
   assert.match(sqls[1], /WHERE id = 7/)
@@ -42,6 +42,15 @@ await run('单引号转义', () => {
 await run('cost 为 0 允许（赠品入库）', () => {
   const sqls = buildPurchaseSqls(product, { qty: 1, cost: 0 }, NOW)
   assert.match(sqls[0], /VALUES \(7, 1, 0, /)
+})
+await run('supplier 选填：写入 purchases.supplier（批次 D 功能 30）', () => {
+  const sqls = buildPurchaseSqls(product, { qty: 10, cost: 2.5, supplier: '华强批发' }, NOW)
+  assert.match(sqls[0], /supplier,/)
+  assert.match(sqls[0], /'华强批发'/)
+})
+await run('supplier 缺省写 NULL', () => {
+  const sqls = buildPurchaseSqls(product, { qty: 10, cost: 2.5 }, NOW)
+  assert.match(sqls[0], /, NULL, \d+\)/)
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)
