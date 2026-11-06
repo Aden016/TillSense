@@ -91,6 +91,25 @@
       </view>
     </view>
 
+    <!-- 保本营业额参考（功能 20）：需在设置里填每日固定开支 -->
+    <view class="section">
+      <text class="sec-title">保本参考</text>
+      <view class="card" @click="editFixedCost">
+        <view v-if="fixedCost > 0 && breakEven != null" class="be-row">
+          <text class="be-text">按平均毛利率，今日需营业额 <text class="num be-num">¥{{ fmt(breakEven) }}</text> 才保本</text>
+          <text v-if="summary.sales >= breakEven" class="be-ok">已达保本 ✓</text>
+          <text v-else class="be-hint num">还差 ¥{{ fmt(breakEven - summary.sales) }}</text>
+        </view>
+        <view v-else-if="fixedCost > 0" class="be-row">
+          <text class="be-text">固定开支 ¥{{ fmt(fixedCost) }}/日 · 当前窗口暂无毛利数据，暂不能估算保本额</text>
+        </view>
+        <view v-else class="be-row">
+          <text class="be-text">设置每日固定开支（房租/水电摊到每天），估算每天卖多少才保本</text>
+          <text class="be-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
     <view class="section">
       <text class="sec-title">滞销参考（{{ range }}无销量）</text>
       <view v-if="slow.length" class="card list-card">
@@ -102,8 +121,8 @@
 </template>
 
 <script>
-import { select } from '@/utils/db.js'
-import { summarize, topSellers, slowMovers, rangeSince, avgTicket, payBreakdown, profitRanking, pickLossMakers } from '@/utils/stats.js'
+import { select, esc, transaction } from '@/utils/db.js'
+import { summarize, topSellers, slowMovers, rangeSince, avgTicket, payBreakdown, profitRanking, pickLossMakers, breakEvenSales } from '@/utils/stats.js'
 import { fmt } from '@/utils/money.js'
 
 const PAY_LABELS = { cash: '现金', wechat: '微信', alipay: '支付宝', credit: '赊账' }
@@ -114,6 +133,7 @@ export default {
       range: '今日',
       tabs: ['今日', '本周', '本月', '近7日', '近30日'],
       orders: [], items: [], refunds: [], top: [], slow: [], productNames: {},
+      fixedCost: 0,
       today: ''
     }
   },
@@ -132,6 +152,9 @@ export default {
     },
     lossMakers() {
       return pickLossMakers(profitRanking(this.items))
+    },
+    breakEven() {
+      return breakEvenSales(this.fixedCost, this.summary.sales, this.summary.profit)
     }
   },
   watch: {
@@ -150,12 +173,42 @@ export default {
     goOrders() {
       uni.navigateTo({ url: '/pages/orders/orders' })
     },
+    editFixedCost() {
+      uni.showModal({
+        title: '每日固定开支',
+        content: '房租/水电等摊到每天的总和（元）',
+        editable: true,
+        placeholderText: String(this.fixedCost || ''),
+        success: async r => {
+          if (!r.confirm) return
+          const v = Number(r.content)
+          if (!(v >= 0)) {
+            uni.showToast({ title: '请输入有效金额', icon: 'none' })
+            return
+          }
+          try {
+            await transaction([
+              `INSERT OR REPLACE INTO settings (key, value) VALUES ('fixed_cost', ${esc(String(v))})`
+            ])
+            this.fixedCost = v
+            uni.showToast({ title: '已保存', icon: 'success' })
+          } catch (e) {
+            console.error('保存固定开支失败', e)
+            uni.showToast({ title: '保存失败', icon: 'none' })
+          }
+        }
+      })
+    },
     nameOf(id) {
       return this.productNames[id] || `#${id}`
     },
     async load() {
-      const seq = (this._loadSeq = (this._loadSeq || 0) + 1)
+      const seq = (this._loadSeq = (this._loadSeq + 1) || 1)
       try {
+        // 每日固定开支设置（功能 20）
+        const settingRows = await select(`SELECT value FROM settings WHERE key = 'fixed_cost'`)
+        const fc = Number(settingRows.length && settingRows[0].value)
+        this.fixedCost = Number.isFinite(fc) && fc > 0 ? fc : 0
         const since = rangeSince(this.range)
         // 窗口内订单 + 明细（批次 B：作废/整单退订单不计入统计）
         const orders = await select(`SELECT * FROM orders WHERE created_at >= ${since} AND status = 'ok' ORDER BY id DESC`)
@@ -230,4 +283,12 @@ export default {
 .pay-name { flex: 1; color: $color-ink; }
 .pay-sub { color: rgba(45, 45, 45, 0.5); font-size: 24rpx; }
 .pay-total { font-weight: 600; color: $color-coal; }
+
+/* 保本参考卡 */
+.be-row { display: flex; align-items: center; gap: 16rpx; }
+.be-text { flex: 1; font-size: 28rpx; color: $color-ink; }
+.be-num { font-weight: 700; color: $color-coal; }
+.be-ok { font-size: 26rpx; font-weight: 600; color: $color-coal; }
+.be-hint { font-size: 26rpx; color: rgba(45, 45, 45, 0.6); }
+.be-arrow { font-size: 36rpx; color: rgba(45, 45, 45, 0.35); }
 </style>

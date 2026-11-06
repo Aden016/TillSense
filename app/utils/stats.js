@@ -134,3 +134,14 @@ export function profitRanking(orderItems) {
 export function pickLossMakers(ranking, minQty = 5) {
   return ranking.filter(r => r.qty >= minQty && r.profit <= 0)
 }
+
+// —— 批次 C：保本营业额（功能 20）。sales/profit 须为同窗口（status='ok' + refunds 冲减后）口径 ——
+/** 保本营业额 = 固定开支 ÷ 平均毛利率；无法估算（无销售额/毛利率非正/无开支）返回 null */
+export function breakEvenSales(fixedCost, sales, profit) {
+  if (!(fixedCost > 0)) return null
+  const marginCents = toCents(profit)
+  const salesCents = toCents(sales)
+  if (!salesCents || marginCents <= 0) return null
+  const margin = marginCents / salesCents
+  return Math.round((fixedCost / margin) * 100) / 100
+}

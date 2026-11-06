@@ -197,5 +197,22 @@ await run('pickLossMakers：销量达阈值且不赚钱的商品', () => {
   assert.deepStrictEqual(loss.map(x => x.name), ['好卖的亏本货'])
 })
 
+// —— 批次 C：保本营业额（功能 20） ——
+import { breakEvenSales } from '../app/utils/stats.js'
+await run('breakEvenSales：固定开支÷平均毛利率', () => {
+  assert.strictEqual(breakEvenSales(200, 1000, 250), 800)
+})
+await run('breakEvenSales：销售额为 0 或毛利率非正 → null（无法估算）', () => {
+  assert.strictEqual(breakEvenSales(200, 0, 0), null)
+  assert.strictEqual(breakEvenSales(200, 100, -5), null)
+})
+await run('breakEvenSales：固定开支 <= 0 → null', () => {
+  assert.strictEqual(breakEvenSales(0, 1000, 250), null)
+})
+await run('breakEvenSales：结果分位整算', () => {
+  // 毛利率 0.2 → 100/0.2 = 500；毛利 33.4/1000=0.0334 → 200/0.0334 = 5988.02…
+  assert.strictEqual(breakEvenSales(200, 1000, 33.4), 5988.02)
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)
