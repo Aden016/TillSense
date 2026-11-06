@@ -72,6 +72,26 @@
     </view>
 
     <view class="section">
+      <text class="sec-title">商品毛利排行</text>
+      <view v-if="profitRank.length" class="card list-card">
+        <view v-for="(r, i) in profitRank" :key="r.productId" class="rank fade-up" :style="{ animationDelay: `${i * 30}ms` }">
+          <text class="rank-no num">{{ i + 1 }}</text>
+          <text class="rank-name">{{ r.name }}</text>
+          <text class="rank-qty num">{{ r.qty }} 件 · 毛利 ¥{{ fmt(r.profit) }} · {{ (r.margin * 100).toFixed(1) }}%</text>
+        </view>
+      </view>
+      <text v-if="!profitRank.length" class="empty">暂无销售数据</text>
+    </view>
+
+    <!-- 卖得多但不赚钱（有才显示，避免噪音） -->
+    <view v-if="lossMakers.length" class="section">
+      <text class="sec-title">卖得多但不赚钱（检查进价/定价）</text>
+      <view class="card list-card">
+        <text v-for="r in lossMakers" :key="r.productId" class="slow">{{ r.name }} · {{ r.qty }} 件毛利 ¥{{ fmt(r.profit) }}</text>
+      </view>
+    </view>
+
+    <view class="section">
       <text class="sec-title">滞销参考（{{ range }}无销量）</text>
       <view v-if="slow.length" class="card list-card">
         <text v-for="p in slow" :key="p.id" class="slow">{{ p.name }}</text>
@@ -83,7 +103,7 @@
 
 <script>
 import { select } from '@/utils/db.js'
-import { summarize, topSellers, slowMovers, rangeSince, avgTicket, payBreakdown } from '@/utils/stats.js'
+import { summarize, topSellers, slowMovers, rangeSince, avgTicket, payBreakdown, profitRanking, pickLossMakers } from '@/utils/stats.js'
 import { fmt } from '@/utils/money.js'
 
 const PAY_LABELS = { cash: '现金', wechat: '微信', alipay: '支付宝', credit: '赊账' }
@@ -106,6 +126,12 @@ export default {
     },
     payRows() {
       return payBreakdown(this.orders)
+    },
+    profitRank() {
+      return profitRanking(this.items).slice(0, 5)
+    },
+    lossMakers() {
+      return pickLossMakers(profitRanking(this.items))
     }
   },
   watch: {

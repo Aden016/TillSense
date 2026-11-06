@@ -160,5 +160,42 @@ await run('payBreakdown：空数组返回空', () => {
   assert.deepStrictEqual(payBreakdown([]), [])
 })
 
+// —— 批次 C：商品毛利排行（功能 18） ——
+import { profitRanking, pickLossMakers } from '../app/utils/stats.js'
+await run('profitRanking：按商品聚合销售额/成本/毛利/毛利率，按毛利降序', () => {
+  const items = [
+    { product_id: 1, name: '可乐', price: 3, cost: 2, qty: 10 },
+    { product_id: 2, name: '烟', price: 20, cost: 17, qty: 5 },
+    { product_id: 1, name: '可乐', price: 3, cost: 2, qty: 5 }
+  ]
+  const rank = profitRanking(items)
+  assert.deepStrictEqual(rank, [
+    { productId: 2, name: '烟', qty: 5, sales: 100, cost: 85, profit: 15, margin: 0.15 },
+    { productId: 1, name: '可乐', qty: 15, sales: 45, cost: 30, profit: 15, margin: 0.3333 }
+  ])
+})
+await run('profitRanking：亏本商品毛利为负、margin 为负', () => {
+  const rank = profitRanking([{ product_id: 3, name: '促销品', price: 1, cost: 1.5, qty: 4 }])
+  assert.strictEqual(rank[0].profit, -2)
+  assert.strictEqual(rank[0].margin, -0.5)
+})
+await run('profitRanking：浮点价格分位整算', () => {
+  const rank = profitRanking([{ product_id: 4, name: 'A', price: 3.5, cost: 2.1, qty: 3 }])
+  assert.strictEqual(rank[0].sales, 10.5)
+  assert.strictEqual(rank[0].profit, 4.2)
+})
+await run('profitRanking：空数组返回空', () => {
+  assert.deepStrictEqual(profitRanking([]), [])
+})
+await run('pickLossMakers：销量达阈值且不赚钱的商品', () => {
+  const rank = [
+    { productId: 1, name: '好卖的亏本货', qty: 10, profit: -2 },
+    { productId: 2, name: '低量亏本', qty: 2, profit: -1 },
+    { productId: 3, name: '赚钱', qty: 20, profit: 30 }
+  ]
+  const loss = pickLossMakers(rank)
+  assert.deepStrictEqual(loss.map(x => x.name), ['好卖的亏本货'])
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

@@ -98,3 +98,39 @@ export function payBreakdown(orders) {
     .map(r => ({ payType: r.payType, count: r.count, total: fromCents(r.cents) }))
     .sort((a, b) => b.total - a.total)
 }
+
+// —— 批次 C：商品毛利排行（功能 18）。items 须为已过滤 status='ok' 订单的明细行 ——
+/** 按商品聚合销量/销售额/成本/毛利/毛利率，按毛利降序（同毛利按销售额） */
+export function profitRanking(orderItems) {
+  const map = new Map()
+  for (const it of orderItems) {
+    const k = it.product_id
+    const cur = map.get(k) || {
+      productId: k, name: it.name, qty: 0, salesCents: 0, costCents: 0
+    }
+    cur.qty += it.qty
+    cur.salesCents += toCents(it.price) * it.qty
+    cur.costCents += toCents(it.cost) * it.qty
+    map.set(k, cur)
+  }
+  return [...map.values()]
+    .map(r => {
+      const profitCents = r.salesCents - r.costCents
+      return {
+        productId: r.productId,
+        name: r.name,
+        qty: r.qty,
+        sales: fromCents(r.salesCents),
+        cost: fromCents(r.costCents),
+        profit: fromCents(profitCents),
+        // 毛利率 = 毛利/销售额，保留 4 位；无销量记 0
+        margin: r.salesCents ? Math.round((profitCents / r.salesCents) * 10000) / 10000 : 0
+      }
+    })
+    .sort((a, b) => (toCents(b.profit) - toCents(a.profit)) || (toCents(b.sales) - toCents(a.sales)))
+}
+
+/** "卖得多但不赚钱"：销量 >= minQty（默认 5 件/斤）且毛利 <= 0 */
+export function pickLossMakers(ranking, minQty = 5) {
+  return ranking.filter(r => r.qty >= minQty && r.profit <= 0)
+}
