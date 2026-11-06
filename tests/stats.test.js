@@ -77,5 +77,27 @@ await run('rangeSince：未知范围抛错', () => {
   assert.throws(() => rangeSince('今年', Date.now()), /未知时间范围/)
 })
 
+// —— 批次 B：summarize 支持单商品退货扣减（功能 7 报表冲减） ——
+await run('summarize：refunds 扣减销售额与毛利，orderCount 不变', () => {
+  const orders = [{ total: 10, cost_total: 6, item_count: 2 }]
+  const refunds = [{ amount: 3.5, cost: 2 }]
+  const s = summarize(orders, refunds)
+  assert.strictEqual(s.sales, 6.5)
+  assert.strictEqual(s.profit, 2.5)   // (10-6) - (3.5-2)
+  assert.strictEqual(s.orderCount, 1, '单商品退不减订单数')
+  assert.strictEqual(s.itemCount, 2)
+})
+await run('summarize：多笔退款累计扣减，分位整算', () => {
+  const orders = [{ total: 30.3, cost_total: 20.01, item_count: 5 }]
+  const refunds = [{ amount: 3.5, cost: 2 }, { amount: 0.1, cost: 0.05 }]
+  const s = summarize(orders, refunds)
+  assert.strictEqual(s.sales, 26.7)
+  assert.strictEqual(s.profit, 8.74)  // 10.29 - (3.5-2) - (0.1-0.05)
+})
+await run('summarize：无 refunds 参数行为不变（向后兼容）', () => {
+  const s = summarize([{ total: 10, cost_total: 6, item_count: 1 }])
+  assert.deepStrictEqual(s, { sales: 10, profit: 4, orderCount: 1, itemCount: 1 })
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

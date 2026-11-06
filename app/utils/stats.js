@@ -26,17 +26,21 @@ export function slowMovers(recentItems, products) {
   return products.filter(p => p.is_active === 1 && !soldIds.has(p.id))
 }
 
-/** 时间范围内订单汇总：分位整算避免浮点误差 */
-export function summarize(orders) {
-  let totalCents = 0, costCents = 0, itemCount = 0
+/** 时间范围内订单汇总：分位整算避免浮点误差；refunds 为窗口内单商品退货行（功能 7 报表冲减） */
+export function summarize(orders, refunds = []) {
+  let totalCents = 0, costCents = 0, itemCount = 0, refundCents = 0, refundCostCents = 0
   for (const o of orders) {
     totalCents += toCents(o.total)
     costCents += toCents(o.cost_total)
     itemCount += o.item_count || 0
   }
+  for (const r of refunds) {
+    refundCents += toCents(r.amount)
+    refundCostCents += toCents(r.cost)
+  }
   return {
-    sales: fromCents(totalCents),
-    profit: fromCents(totalCents - costCents),
+    sales: fromCents(totalCents - refundCents),
+    profit: fromCents(totalCents - costCents - (refundCents - refundCostCents)),
     orderCount: orders.length,
     itemCount
   }
