@@ -16,6 +16,7 @@ let pragmaCols = { products: [], orders: [], order_items: [] }  // PRAGMA 返回
 
 globalThis.plus = {
   sqlite: {
+    openDatabase({ success }) { success() },
     executeSql({ sql, success, fail }) {
       executed.push(sql)
       if (failOn && sql === failOn) fail(failError)
@@ -51,22 +52,23 @@ await run('transaction：中途失败回滚并抛原错误', async () => {
 })
 
 // —— 批次 A：ensureColumns 老库无损迁移 ——
-await run('ensureColumns：全缺列时按序执行 4 条 ALTER', async () => {
+await run('ensureColumns：全缺列时按序执行 5 条 ALTER', async () => {
   executed.length = 0
   pragmaCols = { products: [], orders: [], order_items: [] }
   await ensureColumns()
   const alters = executed.filter(s => s.startsWith('ALTER TABLE'))
-  assert.strictEqual(alters.length, 4)
+  assert.strictEqual(alters.length, 5)
   assert.ok(alters.some(s => s.includes("ADD COLUMN unit_type TEXT DEFAULT 'fixed'")))
   assert.ok(alters.some(s => s.includes('ADD COLUMN is_quick')))
   assert.ok(alters.some(s => s.includes('ADD COLUMN discount_total')))
   assert.ok(alters.some(s => s.includes('ADD COLUMN price_orig')))
+  assert.ok(alters.some(s => s.includes("ADD COLUMN status TEXT DEFAULT 'ok'")))
 })
 await run('ensureColumns：列已存在时不执行 ALTER（幂等）', async () => {
   executed.length = 0
   pragmaCols = {
     products: [{ name: 'unit_type' }, { name: 'is_quick' }],
-    orders: [{ name: 'discount_total' }],
+    orders: [{ name: 'discount_total' }, { name: 'status' }],
     order_items: [{ name: 'price_orig' }]
   }
   await ensureColumns()
@@ -77,8 +79,8 @@ await run('ensureColumns：部分缺列只补缺的', async () => {
   pragmaCols = { products: [{ name: 'unit_type' }], orders: [], order_items: [{ name: 'price_orig' }] }
   await ensureColumns()
   const alters = executed.filter(s => s.startsWith('ALTER'))
-  assert.strictEqual(alters.length, 2)
-  assert.ok(alters.every(s => s.includes('is_quick') || s.includes('discount_total')))
+  assert.strictEqual(alters.length, 3)
+  assert.ok(alters.every(s => s.includes('is_quick') || s.includes('discount_total') || s.includes('status')))
 })
 
 await run('ensureColumns：ALTER 报 duplicate column 视为成功', async () => {
@@ -90,7 +92,32 @@ await run('ensureColumns：ALTER 报 duplicate column 视为成功', async () =>
   failOn = null
   failError = null
   const alters = executed.filter(s => s.startsWith('ALTER TABLE'))
-  assert.strictEqual(alters.length, 4, '其余 3 条照常执行')
+  assert.strictEqual(alters.length, 5, '其余 4 条照常执行')
+})
+
+// —— 批次 B：orders.status 迁移 + 新表 ——
+await run('ensureColumns：orders 缺 status 列时补齐', async () => {
+  executed.length = 0
+  pragmaCols = {
+    products: [{ name: 'unit_type' }, { name: 'is_quick' }],
+    orders: [{ name: 'discount_total' }],
+    order_items: [{ name: 'price_orig' }]
+  }
+  await ensureColumns()
+  const alters = executed.filter(s => s.startsWith('ALTER'))
+  assert.strictEqual(alters.length, 1)
+  assert.match(alters[0], /ALTER TABLE orders ADD COLUMN status TEXT DEFAULT 'ok'/)
+})
+await run('initDB：建 op_logs/purchases/refunds 三张新表', async () => {
+  executed.length = 0
+  const { initDB } = await import('../app/utils/db.js')
+  await initDB()
+  const tables = executed.filter(s => s.startsWith('CREATE TABLE IF NOT EXISTS')).join('\n')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS op_logs/, '含 op_logs')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS purchases/, '含 purchases')
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS refunds/, '含 refunds')
+  assert.match(tables, /action TEXT NOT NULL/, 'op_logs.action 非空')
+  assert.match(tables, /cost REAL DEFAULT 0/, 'refunds.cost 默认 0（整单退无退款行，单商品退记成本冲毛利）')
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

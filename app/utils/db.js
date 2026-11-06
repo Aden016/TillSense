@@ -67,6 +67,33 @@ export async function initDB() {
     cost REAL NOT NULL,
     qty INTEGER NOT NULL
   )`)
+  // 批次 B：敏感操作日志（功能 25）
+  await exec(`CREATE TABLE IF NOT EXISTS op_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    action TEXT NOT NULL,
+    target TEXT,
+    detail TEXT,
+    created_at INTEGER
+  )`)
+  // 批次 B：采购入库（功能 11）
+  await exec(`CREATE TABLE IF NOT EXISTS purchases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    qty REAL NOT NULL,
+    cost REAL NOT NULL,
+    created_at INTEGER
+  )`)
+  // 批次 B：单商品退货（功能 7）。整单退/作废走 orders.status，不写本表
+  await exec(`CREATE TABLE IF NOT EXISTS refunds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL,
+    product_id INTEGER,
+    name TEXT NOT NULL,
+    qty REAL NOT NULL,
+    amount REAL NOT NULL,
+    cost REAL DEFAULT 0,
+    created_at INTEGER
+  )`)
   await ensureColumns()
 }
 
@@ -77,7 +104,9 @@ const MIGRATIONS = [
   { table: 'products', column: 'unit_type', ddl: "ALTER TABLE products ADD COLUMN unit_type TEXT DEFAULT 'fixed'" },
   { table: 'products', column: 'is_quick', ddl: 'ALTER TABLE products ADD COLUMN is_quick INTEGER DEFAULT 0' },
   { table: 'orders', column: 'discount_total', ddl: 'ALTER TABLE orders ADD COLUMN discount_total REAL DEFAULT 0' },
-  { table: 'order_items', column: 'price_orig', ddl: 'ALTER TABLE order_items ADD COLUMN price_orig REAL DEFAULT 0' }
+  { table: 'order_items', column: 'price_orig', ddl: 'ALTER TABLE order_items ADD COLUMN price_orig REAL DEFAULT 0' },
+  // 批次 B：订单状态 ok|void（作废）|refunded（整单退），统计 SQL 过滤 status='ok'（功能 7）
+  { table: 'orders', column: 'status', ddl: "ALTER TABLE orders ADD COLUMN status TEXT DEFAULT 'ok'" }
 ]
 
 export async function ensureColumns() {
