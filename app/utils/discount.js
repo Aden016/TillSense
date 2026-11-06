@@ -19,6 +19,10 @@ export function roundOffToJiao(cents) {
  * @throws 折扣率不在 (0,100] 或优惠后金额 <= 0
  */
 export function applyOrderDiscount({ subtotalCents, discountRate = null, directCut = null }) {
+  // NaN 比较恒为 false 会穿透范围检查，先做有限性拦截（fail-fast）
+  if (!Number.isFinite(subtotalCents)) throw new Error('优惠前合计须为有效数字')
+  if (discountRate != null && !Number.isFinite(discountRate)) throw new Error('折扣率须为有效数字')
+  if (directCut != null && !Number.isFinite(directCut)) throw new Error('直减金额须为有效数字')
   let finalCents = subtotalCents
   if (discountRate != null) {
     if (discountRate <= 0 || discountRate > 100) throw new Error('折扣率须在 (0, 100] 内')

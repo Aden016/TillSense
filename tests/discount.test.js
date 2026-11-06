@@ -46,6 +46,11 @@ await run('折扣率非法：0/101 抛错', () => {
 await run('优惠后 ≤ 0 抛错', () => {
   assert.throws(() => applyOrderDiscount({ subtotalCents: 1000, directCut: 10 }), /大于 0/)
 })
+await run('非法输入：NaN 穿透拦截', () => {
+  assert.throws(() => applyOrderDiscount({ subtotalCents: NaN }), /合计/)
+  assert.throws(() => applyOrderDiscount({ subtotalCents: 1000, discountRate: NaN }), /折扣率/)
+  assert.throws(() => applyOrderDiscount({ subtotalCents: 1000, directCut: NaN }), /直减/)
+})
 
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)
