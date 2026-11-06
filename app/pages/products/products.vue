@@ -23,18 +23,37 @@
       <view class="p-foot">
         <text class="sub num">{{ p.barcode }}</text>
         <text class="sub num" :class="{ low: p.stock <= p.low_stock_threshold }">库存 {{ p.stock }}</text>
+        <text class="stockin" @click.stop="openStockin(p)">入库</text>
+      </view>
+    </view>
+
+    <!-- 采购入库：底部 sheet 输数量+进价 -->
+    <view v-if="stockinTarget" class="mask" @click="stockinTarget = null">
+      <view class="sheet" @click.stop>
+        <text class="sheet-title">{{ stockinTarget.name }} · 采购入库</text>
+        <text class="sheet-sub num">当前库存 {{ stockinTarget.stock }} · 最新进价 ¥{{ fmt(stockinTarget.cost) }}</text>
+        <input class="sheet-input num" type="digit" focus v-model="stockinQty" placeholder="入库数量（称重可小数）" />
+        <input class="sheet-input num" type="digit" v-model="stockinCost" placeholder="本次进价" />
+        <view class="sheet-btns">
+          <view class="btn-bone" @click="stockinTarget = null">取消</view>
+          <view class="btn-ink" @click="confirmStockin">确认入库</view>
+        </view>
       </view>
     </view>
   </view>
 </template>
 
 <script>
-import { select } from '@/utils/db.js'
+import { select, transaction } from '@/utils/db.js'
+import { buildPurchaseSqls } from '@/utils/purchase.js'
 import { fmt } from '@/utils/money.js'
 
 export default {
   data() {
-    return { products: [], keyword: '' }
+    return {
+      products: [], keyword: '',
+      stockinTarget: null, stockinQty: '', stockinCost: ''
+    }
   },
   computed: {
     filtered() {
@@ -60,6 +79,33 @@ export default {
     },
     edit(p) {
       uni.navigateTo({ url: `/pages/products/edit?id=${p.id}` })
+    },
+    openStockin(p) {
+      // 进价默认填当前进价，方便只改数量
+      this.stockinQty = ''
+      this.stockinCost = String(p.cost || '')
+      this.stockinTarget = p
+    },
+    async confirmStockin() {
+      const qty = Number(this.stockinQty)
+      const cost = Number(this.stockinCost)
+      if (!(qty > 0)) {
+        uni.showToast({ title: '请输入入库数量', icon: 'none' })
+        return
+      }
+      if (!(cost >= 0)) {
+        uni.showToast({ title: '请输入进价', icon: 'none' })
+        return
+      }
+      try {
+        await transaction(buildPurchaseSqls(this.stockinTarget, { qty, cost }, Date.now()))
+        uni.showToast({ title: '已入库', icon: 'success' })
+        this.stockinTarget = null
+        this.load()
+      } catch (e) {
+        console.error('入库失败', e)
+        uni.showToast({ title: e.message || '入库失败', icon: 'none' })
+      }
     }
   }
 }
@@ -85,4 +131,29 @@ export default {
 }
 .sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); }
 .sub.low { color: $color-coal; font-weight: 600; }
+.stockin {
+  padding: 6rpx 20rpx; border-radius: 999rpx;
+  background: $color-bone; font-size: 24rpx; color: $color-coal; font-weight: 600;
+}
+
+/* 底部半屏面板（与 cashier 同款） */
+.mask {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+  background: rgba(13, 13, 13, 0.45); z-index: 100;
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.sheet {
+  background: #fff; border-radius: 32rpx 32rpx 0 0;
+  padding: 40rpx;
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column;
+}
+.sheet-title { font-size: 34rpx; font-weight: 700; color: $color-ink; }
+.sheet-sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); margin-top: 12rpx; }
+.sheet-input {
+  margin-top: 24rpx; height: 96rpx; background: $color-bone; border-radius: $radius;
+  padding: 0 24rpx; font-size: 36rpx; color: $color-ink; text-align: center;
+}
+.sheet-btns { display: flex; gap: 20rpx; margin-top: 32rpx; }
+.sheet-btns .btn-ink, .sheet-btns .btn-bone { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
 </style>
