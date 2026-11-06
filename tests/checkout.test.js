@@ -81,5 +81,9 @@ await run('buildSettleSqls：priceOrig 快照写入 price_orig', () => {
   assert.match(sqls[1], /, 3, 2, 2, 3\.5\)/, 'price=3, cost=2, qty=2, price_orig=3.5')
 })
 
+await run('buildSettleSqls：discountCents 为负抛错', () => {
+  assert.throws(() => buildSettleSqls([{ ...cart[0] }], 'cash', 1, { discountCents: -10 }), /不能为负/)
+})
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

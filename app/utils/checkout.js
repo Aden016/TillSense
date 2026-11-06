@@ -41,6 +41,7 @@ function esc(v) {
  */
 export function buildSettleSqls(cart, payType, now, { discountCents = 0 } = {}) {
   if (!cart.length) throw new Error('购物车为空，拒绝生成结算 SQL')
+  if (discountCents < 0) throw new Error('整单优惠不能为负数')
   const totalCents = cart.reduce((s, i) => s + lineCents(i), 0) - discountCents
   if (totalCents <= 0) throw new Error('优惠后金额须大于 0')
   const costCents = cart.reduce((s, i) => s + lineCostCents(i), 0)
