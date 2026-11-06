@@ -12,6 +12,7 @@ async function run(name, fn) {
 const executed = []
 let failOn = null      // 脚本化失败：执行到该 SQL 时 reject（null 表示全部成功）
 let failError = null   // 注入的原始错误对象
+let pragmaCols = { products: [], orders: [], order_items: [] }  // PRAGMA 返回的列
 
 globalThis.plus = {
   sqlite: {
@@ -19,11 +20,15 @@ globalThis.plus = {
       executed.push(sql)
       if (failOn && sql === failOn) fail(failError)
       else success()
+    },
+    selectSql({ sql, success }) {
+      const m = sql.match(/^PRAGMA table_info\((\w+)\)$/)
+      success(m ? (pragmaCols[m[1]] || []) : [])
     }
   }
 }
 
-const { transaction } = await import('../app/utils/db.js')
+const { transaction, ensureColumns } = await import('../app/utils/db.js')
 
 await run('transaction：全部成功则按序执行到 COMMIT', async () => {
   executed.length = 0
@@ -43,6 +48,37 @@ await run('transaction：中途失败回滚并抛原错误', async () => {
   assert.strictEqual(err, failError, '抛出的应是原始错误对象，而非 ROLLBACK 错误')
   assert.deepStrictEqual(executed, ['BEGIN', 'A', 'B', 'ROLLBACK'])
   assert.ok(!executed.includes('COMMIT'), '失败后不应 COMMIT')
+})
+
+// —— 批次 A：ensureColumns 老库无损迁移 ——
+await run('ensureColumns：全缺列时按序执行 4 条 ALTER', async () => {
+  executed.length = 0
+  pragmaCols = { products: [], orders: [], order_items: [] }
+  await ensureColumns()
+  const alters = executed.filter(s => s.startsWith('ALTER TABLE'))
+  assert.strictEqual(alters.length, 4)
+  assert.ok(alters.some(s => s.includes("ADD COLUMN unit_type TEXT DEFAULT 'fixed'")))
+  assert.ok(alters.some(s => s.includes('ADD COLUMN is_quick')))
+  assert.ok(alters.some(s => s.includes('ADD COLUMN discount_total')))
+  assert.ok(alters.some(s => s.includes('ADD COLUMN price_orig')))
+})
+await run('ensureColumns：列已存在时不执行 ALTER（幂等）', async () => {
+  executed.length = 0
+  pragmaCols = {
+    products: [{ name: 'unit_type' }, { name: 'is_quick' }],
+    orders: [{ name: 'discount_total' }],
+    order_items: [{ name: 'price_orig' }]
+  }
+  await ensureColumns()
+  assert.strictEqual(executed.filter(s => s.startsWith('ALTER')).length, 0)
+})
+await run('ensureColumns：部分缺列只补缺的', async () => {
+  executed.length = 0
+  pragmaCols = { products: [{ name: 'unit_type' }], orders: [], order_items: [{ name: 'price_orig' }] }
+  await ensureColumns()
+  const alters = executed.filter(s => s.startsWith('ALTER'))
+  assert.strictEqual(alters.length, 2)
+  assert.ok(alters.every(s => s.includes('is_quick') || s.includes('discount_total')))
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

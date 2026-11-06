@@ -67,6 +67,24 @@ export async function initDB() {
     cost REAL NOT NULL,
     qty INTEGER NOT NULL
   )`)
+  await ensureColumns()
+}
+
+/**
+ * 老库无损升级：检查缺列并补齐（批次 A 新增字段），initDB 末尾调用
+ */
+const MIGRATIONS = [
+  { table: 'products', column: 'unit_type', ddl: "ALTER TABLE products ADD COLUMN unit_type TEXT DEFAULT 'fixed'" },
+  { table: 'products', column: 'is_quick', ddl: 'ALTER TABLE products ADD COLUMN is_quick INTEGER DEFAULT 0' },
+  { table: 'orders', column: 'discount_total', ddl: 'ALTER TABLE orders ADD COLUMN discount_total REAL DEFAULT 0' },
+  { table: 'order_items', column: 'price_orig', ddl: 'ALTER TABLE order_items ADD COLUMN price_orig REAL DEFAULT 0' }
+]
+
+export async function ensureColumns() {
+  for (const m of MIGRATIONS) {
+    const cols = await select(`PRAGMA table_info(${m.table})`)
+    if (!cols.some(c => c.name === m.column)) await exec(m.ddl)
+  }
 }
 
 /**
