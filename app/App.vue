@@ -39,7 +39,7 @@ page {
 }
 .row-line { border-bottom: $line; }
 /* 列表入场动画（staggered，配合 animation-delay） */
-.fade-up { animation: fadeUp 0.24s ease-out both; }
+.fade-up { animation: fadeUp 0.2s cubic-bezier(0.2, 0, 0, 1) both; }
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(12rpx); }
   to { opacity: 1; transform: translateY(0); }
@@ -47,14 +47,18 @@ page {
 /* 主按钮：深色圆角块 */
 .btn-ink {
   background-color: $color-coal; color: #fff;
-  border-radius: $radius; font-weight: 600;
+  border-radius: $radius-btn; font-weight: 600;
+  transition: transform 120ms ease;
 }
+.btn-ink:active { transform: scale(0.97); }
 .btn-ink::after { border: none; }
 /* 次级按钮：浅块 */
 .btn-bone {
   background-color: $color-bone; color: $color-ink;
-  border-radius: $radius;
+  border-radius: $radius-btn;
+  transition: transform 120ms ease;
 }
+.btn-bone:active { transform: scale(0.97); }
 .btn-bone::after { border: none; }
 .empty { color: rgba(45, 45, 45, 0.4); text-align: center; padding: 80rpx 0; font-size: 26rpx; }
 </style>
