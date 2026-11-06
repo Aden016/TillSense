@@ -19,21 +19,28 @@
       <text class="de-arrow">›</text>
     </view>
 
-    <view v-if="!filtered.length" class="empty">还没有商品，点上面按钮或直接扫码建档</view>
+    <view v-if="!filtered.length" class="empty">{{ keyword ? '没有匹配的商品' : '还没有商品，点上面按钮或直接扫码建档' }}</view>
 
-    <view
-      v-for="(p, idx) in filtered" :key="p.id"
-      class="card p-card fade-up" :style="{ animationDelay: `${idx * 30}ms` }"
-      @click="edit(p)"
-    >
-      <view class="p-head">
-        <text class="name">{{ p.name }}</text>
-        <text class="price num">¥{{ fmt(p.price) }}</text>
-      </view>
-      <view class="p-foot">
-        <text class="sub num">{{ p.barcode }}</text>
-        <text class="sub num" :class="{ low: p.stock <= p.low_stock_threshold }">库存 {{ p.stock }}</text>
-        <text class="stockin" @click.stop="openStockin(p)">入库</text>
+    <!-- 分类分组（功能 16）：无分类商品归「未分类」，未启用分类时保持平铺 -->
+    <view v-for="g in groups" :key="g.category" class="cat-block">
+      <text v-if="hasCategory" class="cat-title">{{ g.category }} · {{ g.items.length }}</text>
+      <view
+        v-for="p in g.items" :key="p.id"
+        class="card p-card fade-up"
+        @click="edit(p)"
+      >
+        <view class="p-head">
+          <text class="name">{{ p.name }}</text>
+          <text v-if="shelfOf(p) === 'expired'" class="exp-tag expired">已过期</text>
+          <text v-else-if="shelfOf(p) === 'soon'" class="exp-tag soon">临期</text>
+          <text class="price num">¥{{ fmt(p.price) }}</text>
+        </view>
+        <view class="p-foot">
+          <text class="sub num">{{ p.barcode }}</text>
+          <text v-if="p.shelf_no" class="sub">货架 {{ p.shelf_no }}</text>
+          <text class="sub num" :class="{ low: p.stock <= p.low_stock_threshold }">库存 {{ p.stock }}</text>
+          <text class="stockin" @click.stop="openStockin(p)">入库</text>
+        </view>
       </view>
     </view>
 
@@ -57,6 +64,7 @@
 <script>
 import { select, transaction } from '@/utils/db.js'
 import { buildPurchaseSqls } from '@/utils/purchase.js'
+import { shelfStatus } from '@/utils/shelflife.js'
 import { fmt } from '@/utils/money.js'
 
 export default {
@@ -70,7 +78,27 @@ export default {
     filtered() {
       const k = this.keyword.trim()
       if (!k) return this.products
-      return this.products.filter(p => p.name.includes(k))
+      // 搜索匹配名称/条码/分类（功能 16）
+      return this.products.filter(p =>
+        (p.name && p.name.includes(k)) ||
+        (p.barcode && p.barcode.includes(k)) ||
+        (p.category && p.category.includes(k))
+      )
+    },
+    hasCategory() {
+      return this.filtered.some(p => p.category)
+    },
+    /** 按分类分组：有分类的在前（按名称排序），无分类归「未分类」置底 */
+    groups() {
+      const map = new Map()
+      for (const p of this.filtered) {
+        const c = p.category || '未分类'
+        if (!map.has(c)) map.set(c, [])
+        map.get(c).push(p)
+      }
+      return [...map.entries()]
+        .sort((a, b) => (a[0] === '未分类' ? 1 : 0) - (b[0] === '未分类' ? 1 : 0))
+        .map(([category, items]) => ({ category, items }))
     }
   },
   onShow() {
@@ -78,6 +106,10 @@ export default {
   },
   methods: {
     fmt,
+    /** 临期/过期状态（功能 13）：不填到期日返回 null 不显示标 */
+    shelfOf(p) {
+      return shelfStatus(p)
+    },
     async load() {
       try {
         this.products = await select('SELECT * FROM products WHERE is_active = 1 ORDER BY id DESC')
@@ -144,6 +176,14 @@ export default {
 .de-arrow { font-size: 36rpx; color: rgba(45, 45, 45, 0.35); }
 .p-card { padding: 24rpx; }
 .p-head { display: flex; justify-content: space-between; align-items: baseline; }
+
+/* 分类分组标题（功能 16） */
+.cat-title { display: block; margin: 28rpx 4rpx 0; font-size: 26rpx; font-weight: 600; color: rgba(45, 45, 45, 0.5); }
+.cat-block + .cat-block { margin-bottom: 8rpx; }
+
+/* 临期/过期小标（功能 13）：低调底色文字，不引入新色彩 */
+.exp-tag { font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background: $color-bone; color: $color-coal; font-weight: 600; }
+.exp-tag.expired { text-decoration: underline; }
 .name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
 .price { font-size: 32rpx; font-weight: 700; color: $color-coal; }
 .p-foot {

@@ -48,7 +48,7 @@ import { select, transaction } from '@/utils/db.js'
 import { toCSV, parseCSV, buildProductUpsertSqls } from '@/utils/csv.js'
 import { buildOpLogSql } from '@/utils/oplog.js'
 
-/** 导出列：导出/导入共用同一套中文表头 */
+/** 导出列：导出/导入共用同一套中文表头（批次 D 补分类/货架/到期日/供应商列，导入不使用新列） */
 const PRODUCT_COLS = [
   { key: '条码', label: '条码' },
   { key: '名称', label: '名称' },
@@ -56,7 +56,11 @@ const PRODUCT_COLS = [
   { key: '进价', label: '进价' },
   { key: '库存', label: '库存' },
   { key: '单位', label: '单位' },
-  { key: '最低库存', label: '最低库存' }
+  { key: '最低库存', label: '最低库存' },
+  { key: '分类', label: '分类' },
+  { key: '货架号', label: '货架号' },
+  { key: '到期日期', label: '到期日期' },
+  { key: '供应商', label: '供应商' }
 ]
 const STOCK_COLS = [
   { key: '名称', label: '名称' },
@@ -145,7 +149,8 @@ export default {
     async exportProducts() {
       const rows = await select(
         `SELECT barcode AS 条码, name AS 名称, price AS 售价, cost AS 进价,
-                stock AS 库存, unit_type AS 单位, low_stock_threshold AS 最低库存
+                stock AS 库存, unit_type AS 单位, low_stock_threshold AS 最低库存,
+                category AS 分类, shelf_no AS 货架号, expire_date AS 到期日期, supplier AS 供应商
          FROM products WHERE is_active = 1 ORDER BY id`
       )
       this.doExport('商品', PRODUCT_COLS, rows)
