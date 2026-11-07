@@ -53,13 +53,20 @@ await run('功能中心：8 个次要功能页面均已注册', () => {
   }
 })
 
-await run('横屏收银：manifest 与收银页均启用方向切换', () => {
+await run('横屏扫码：扫码页提供两个直达入口且收银页无方向按钮', () => {
   const manifest = JSON.parse(readFileSync(join(appDir, 'manifest.json'), 'utf8'))
   assert.ok(manifest['app-plus'].screenOrientation.includes('landscape-primary'))
+  assert.ok(pagesJson.pages.some(p => p.path === 'pages/scan/scan'))
+  const scan = readFileSync(join(appDir, 'pages/scan/scan.vue'), 'utf8')
+  assert.match(scan, /lockOrientation/)
+  assert.match(scan, /竖屏扫码/)
+  assert.match(scan, /横屏扫码/)
+  assert.match(scan, /startScan\('portrait'\)/)
+  assert.match(scan, /startScan\('landscape'\)/)
+  assert.match(scan, /scanResult/)
   const cashier = readFileSync(join(appDir, 'pages/cashier/cashier.vue'), 'utf8')
-  assert.match(cashier, /lockOrientation/)
-  assert.match(cashier, /cashier-layout/)
-  assert.match(cashier, /\.page\.landscape/)
+  assert.doesNotMatch(cashier, /toggleOrientation|plus\.screen\.lockOrientation/)
+  assert.match(cashier, /pages\/scan\/scan/)
 })
 
 await run('easycom：uni-icons 映射目标文件存在', () => {

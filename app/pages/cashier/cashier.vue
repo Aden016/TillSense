@@ -1,13 +1,8 @@
 <template>
-  <view class="page" :class="{ landscape: screenLandscape }">
-    <view class="topbar">
-      <view class="masthead">
-        <text class="masthead-title">收 银</text>
-        <text class="masthead-sub">{{ today }}</text>
-      </view>
-      <view v-if="canLockOrientation" class="orientation-btn" @click="toggleOrientation">
-        {{ screenLandscape ? '竖屏' : '横屏' }}
-      </view>
+  <view class="page">
+    <view class="masthead">
+      <text class="masthead-title">收 银</text>
+      <text class="masthead-sub">{{ today }}</text>
     </view>
 
     <view class="cashier-layout">
@@ -85,7 +80,6 @@
           <view class="btn-bone clear" @click="clearCart">清空</view>
           <view class="btn-ink settle" @click="settle">去 结 算</view>
         </view>
-        <text v-if="screenLandscape" class="landscape-hint">横屏收银模式 · 适合手机支架</text>
       </view>
     </view>
 
@@ -241,24 +235,12 @@ export default {
       showSettle: false, discountMode: 'none', rateInput: '90', cutInput: '',
       roundOffOn: true, payType: 'cash', cashInput: '', payOptions: PAY_OPTIONS,
       // 成功面板与小票
-      showSuccess: false, lastReceipt: null, receiptTempPath: '', receiptH: 400,
-      // 横屏收银模式
-      canLockOrientation: false, screenLandscape: false
-    }
-  },
-  onLoad() {
-    this.initOrientation()
-  },
-  onUnload() {
-    if (this._onWindowResize && uni.offWindowResize) {
-      uni.offWindowResize(this._onWindowResize)
-      this._onWindowResize = null
+      showSuccess: false, lastReceipt: null, receiptTempPath: '', receiptH: 400
     }
   },
   onShow() {
     const d = new Date()
     this.today = `${d.getMonth() + 1}月${d.getDate()}日`
-    this.syncOrientation()
     this.loadQuick()
     this.loadTarget()
   },
@@ -311,54 +293,6 @@ export default {
   methods: {
     fmt,
     fromCents,
-    initOrientation() {
-      const plusScreen = typeof plus !== 'undefined' && plus ? plus.screen : null
-      this.canLockOrientation = !!(plusScreen && typeof plusScreen.lockOrientation === 'function')
-      if (typeof uni.onWindowResize === 'function') {
-        this._onWindowResize = () => this.syncOrientation()
-        uni.onWindowResize(this._onWindowResize)
-      }
-      this.syncOrientation()
-      if (this.canLockOrientation) this.restoreOrientation()
-    },
-    syncOrientation() {
-      try {
-        const info = uni.getSystemInfoSync()
-        this.screenLandscape = Number(info.windowWidth) > Number(info.windowHeight)
-      } catch (e) {
-        this.screenLandscape = false
-      }
-    },
-    async restoreOrientation() {
-      try {
-        const rows = await select(`SELECT value FROM settings WHERE key = 'screen_orientation'`)
-        if (rows.length && rows[0].value === 'landscape') {
-          plus.screen.lockOrientation('landscape-primary')
-          setTimeout(() => this.syncOrientation(), 250)
-        } else if (rows.length && rows[0].value === 'portrait') {
-          plus.screen.lockOrientation('portrait-primary')
-          setTimeout(() => this.syncOrientation(), 250)
-        }
-      } catch (e) {
-        console.error('恢复屏幕方向失败', e)
-      }
-    },
-    async toggleOrientation() {
-      if (!this.canLockOrientation) return
-      const nextLandscape = !this.screenLandscape
-      try {
-        plus.screen.lockOrientation(nextLandscape ? 'landscape-primary' : 'portrait-primary')
-        await transaction([
-          `INSERT OR REPLACE INTO settings (key, value)
-           VALUES ('screen_orientation', ${esc(nextLandscape ? 'landscape' : 'portrait')})`
-        ])
-        setTimeout(() => this.syncOrientation(), 250)
-        uni.showToast({ title: nextLandscape ? '已切换横屏' : '已切换竖屏', icon: 'none' })
-      } catch (e) {
-        console.error('切换屏幕方向失败', e)
-        uni.showToast({ title: '切换失败', icon: 'none' })
-      }
-    },
     /** 今日销售额 + 日目标（功能 21）。口径：status='ok' 订单合计减退款冲减 */
     async loadTarget() {
       try {
@@ -421,9 +355,11 @@ export default {
       }
     },
     scan() {
-      uni.scanCode({
-        success: res => this.handleBarcode(res.result),
-        fail: () => {} // 用户取消/识别失败：静默返回
+      uni.navigateTo({
+        url: '/pages/scan/scan',
+        events: {
+          scanResult: code => this.handleBarcode(code)
+        }
       })
     },
     async handleBarcode(barcode) {
@@ -719,20 +655,9 @@ export default {
 
 <style lang="scss" scoped>
 /* 日目标进度条（功能 21）：细条 + 骨色底，达成后文案标记 */
-.topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 20rpx; }
-.orientation-btn {
-  flex: 0 0 auto;
-  padding: 12rpx 24rpx;
-  border-radius: 999rpx;
-  background: $color-bone;
-  font-size: 24rpx;
-  font-weight: 600;
-  color: $color-coal;
-}
 .cashier-layout,
 .cashier-main,
 .cashier-checkout { min-width: 0; }
-.landscape-hint { display: none; }
 .target-card { margin-top: 16rpx; }
 .t-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10rpx; }
 .t-label { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); }
@@ -854,42 +779,4 @@ export default {
 .receipt-canvas { position: fixed; left: 9999px; top: 0; }
 .op, .clear, .settle { transition: transform 120ms ease; }
 .op:active, .clear:active, .settle:active { transform: scale(0.97); }
-
-/* 横屏收银：左侧扫码/购物车，右侧固定结算区，并放大主要操作热区 */
-.page.landscape { padding: 20rpx 28rpx; max-width: none; }
-.landscape .topbar { align-items: center; }
-.landscape .masthead { padding: 0; }
-.landscape .masthead-title { font-size: 38rpx; }
-.landscape .cashier-layout {
-  display: flex;
-  align-items: flex-start;
-  gap: 28rpx;
-  margin-top: 16rpx;
-}
-.landscape .cashier-main { flex: 1; min-width: 0; }
-.landscape .cashier-checkout {
-  width: 360rpx;
-  position: sticky;
-  top: 16rpx;
-}
-.landscape .scan-row { margin-top: 8rpx; }
-.landscape .scan-btn,
-.landscape .manual-btn { height: 128rpx; line-height: 128rpx; }
-.landscape .scan-btn { font-size: 38rpx; }
-.landscape .cart-list { max-height: 54vh; overflow-y: auto; }
-.landscape .cart-row { padding: 22rpx 0; }
-.landscape .op { width: 76rpx; height: 76rpx; line-height: 76rpx; }
-.landscape .ledger { margin-top: 0; flex-direction: column; align-items: flex-start; gap: 12rpx; }
-.landscape .ledger-num { font-size: 58rpx; }
-.landscape .footer-btns { flex-direction: column; }
-.landscape .clear,
-.landscape .settle { flex: none; height: 108rpx; line-height: 108rpx; }
-.landscape .settle { font-size: 36rpx; }
-.landscape-hint {
-  display: block;
-  margin-top: 20rpx;
-  text-align: center;
-  font-size: 22rpx;
-  color: rgba(45, 45, 45, 0.42);
-}
 </style>
