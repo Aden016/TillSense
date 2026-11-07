@@ -51,6 +51,14 @@
       "style": { "navigationBarTitleText": "供应商" }
     },
     {
+      "path": "pages/stocktake/stocktake",
+      "style": { "navigationBarTitleText": "库存盘点" }
+    },
+    {
+      "path": "pages/logs/logs",
+      "style": { "navigationBarTitleText": "操作日志" }
+    },
+    {
       "path": "pages/more/more",
       "style": { "navigationBarTitleText": "功能中心" }
     }

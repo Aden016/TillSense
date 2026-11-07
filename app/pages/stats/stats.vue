@@ -116,7 +116,7 @@
 
 <script>
 import { select, esc, transaction } from '@/utils/db.js'
-import { summarize, topSellers, slowMovers, rangeSince, avgTicket, payBreakdown, profitRanking, pickLossMakers, breakEvenSales } from '@/utils/stats.js'
+import { summarize, topSellers, slowMovers, rangeSince, avgTicket, payBreakdown, profitRanking, pickLossMakers, breakEvenSales, netOrderItems } from '@/utils/stats.js'
 import { fmt } from '@/utils/money.js'
 
 const PAY_LABELS = { cash: '现金', wechat: '微信', alipay: '支付宝', credit: '赊账' }
@@ -126,7 +126,7 @@ export default {
     return {
       range: '今日',
       tabs: ['今日', '本周', '本月', '近7日', '近30日'],
-      orders: [], items: [], refunds: [], top: [], slow: [], productNames: {},
+      orders: [], items: [], netItems: [], refunds: [], top: [], slow: [], productNames: {},
       fixedCost: 0,
       today: ''
     }
@@ -136,16 +136,16 @@ export default {
       return summarize(this.orders, this.refunds)
     },
     ticket() {
-      return avgTicket(this.orders)
+      return avgTicket(this.orders, this.refunds)
     },
     payRows() {
-      return payBreakdown(this.orders)
+      return payBreakdown(this.orders, this.refunds)
     },
     profitRank() {
-      return profitRanking(this.items).slice(0, 5)
+      return profitRanking(this.netItems).slice(0, 5)
     },
     lossMakers() {
-      return pickLossMakers(profitRanking(this.items))
+      return pickLossMakers(profitRanking(this.netItems))
     },
     breakEven() {
       return breakEvenSales(this.fixedCost, this.summary.sales, this.summary.profit)
@@ -204,19 +204,24 @@ export default {
         // 窗口内订单 + 明细（批次 B：作废/整单退订单不计入统计）
         const orders = await select(`SELECT * FROM orders WHERE created_at >= ${since} AND status = 'ok' ORDER BY id DESC`)
         const items = await select(`SELECT * FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since} AND status = 'ok')`)
-        // 单商品退货冲减（refunds 表）
-        const refunds = await select(`SELECT amount, cost FROM refunds WHERE created_at >= ${since}`)
+        // 单商品退货冲减（refunds 表）：整单退/作废订单已整体排除，不能再二次冲减退款行
+        const refunds = await select(
+          `SELECT r.order_id, r.order_item_id, r.product_id, r.qty, r.amount, r.cost, o.pay_type
+           FROM refunds r JOIN orders o ON o.id = r.order_id
+           WHERE r.created_at >= ${since} AND o.status = 'ok'`
+        )
         // 明细行补 product_id→name 映射用全量商品
         const products = await select('SELECT id, name, is_active FROM products')
         if (seq !== this._loadSeq) return   // 已被更新的切换作废
         this.orders = orders
         this.items = items
         this.refunds = refunds
+        this.netItems = netOrderItems(items, refunds)
         const nameMap = {}
         products.forEach(p => { nameMap[p.id] = p.name })
         this.productNames = nameMap
-        this.top = topSellers(items, 5)
-        this.slow = slowMovers(items, products)
+        this.top = topSellers(this.netItems, 5)
+        this.slow = slowMovers(this.netItems, products)
       } catch (e) {
         console.error('统计加载失败', e)
       }

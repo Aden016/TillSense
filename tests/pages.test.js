@@ -42,14 +42,24 @@ await run('tabBar：收银为首页，功能中心在建议页之前', () => {
   assert.ok(moreIdx < adviceIdx, '功能中心应排在建议之前')
 })
 
-await run('功能中心：6 个次要功能页面均已注册', () => {
+await run('功能中心：8 个次要功能页面均已注册', () => {
   const registered = new Set(pagesJson.pages.map(p => p.path))
   for (const p of [
     'pages/ledger/ledger', 'pages/reservations/reservations', 'pages/orders/orders',
-    'pages/suppliers/suppliers', 'pages/data/data', 'pages/tools/simulator'
+    'pages/suppliers/suppliers', 'pages/data/data', 'pages/tools/simulator',
+    'pages/stocktake/stocktake', 'pages/logs/logs'
   ]) {
     assert.ok(registered.has(p), `页面未注册: ${p}`)
   }
+})
+
+await run('横屏收银：manifest 与收银页均启用方向切换', () => {
+  const manifest = JSON.parse(readFileSync(join(appDir, 'manifest.json'), 'utf8'))
+  assert.ok(manifest['app-plus'].screenOrientation.includes('landscape-primary'))
+  const cashier = readFileSync(join(appDir, 'pages/cashier/cashier.vue'), 'utf8')
+  assert.match(cashier, /lockOrientation/)
+  assert.match(cashier, /cashier-layout/)
+  assert.match(cashier, /\.page\.landscape/)
 })
 
 await run('easycom：uni-icons 映射目标文件存在', () => {

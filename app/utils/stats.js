@@ -4,6 +4,29 @@
  */
 import { toCents, fromCents } from './money.js'
 
+function roundQty(v) {
+  return Math.round((Number(v) || 0) * 1000) / 1000
+}
+
+/**
+ * 扣除单商品退货后的净销售明细。
+ * 以 order_id + product_id 关联退款行；数量归零的商品不再参与销量/排行/滞销判断。
+ */
+export function netOrderItems(orderItems, refunds = []) {
+  const refunded = new Map()
+  for (const r of refunds) {
+    const key = `${r.order_id}:${r.product_id}`
+    refunded.set(key, roundQty((refunded.get(key) || 0) + Number(r.qty || 0)))
+  }
+  return orderItems
+    .map(it => {
+      const key = `${it.order_id}:${it.product_id}`
+      const qty = roundQty(Number(it.qty || 0) - (refunded.get(key) || 0))
+      return { ...it, qty }
+    })
+    .filter(it => it.qty > 0.0005)
+}
+
 /** 低库存商品：stock <= low_stock_threshold */
 export function lowStockProducts(products) {
   return products.filter(p => p.stock <= (p.low_stock_threshold != null ? p.low_stock_threshold : 5))
@@ -37,12 +60,13 @@ export function summarize(orders, refunds = []) {
   for (const r of refunds) {
     refundCents += toCents(r.amount)
     refundCostCents += toCents(r.cost)
+    itemCount -= Number(r.qty || 0)
   }
   return {
     sales: fromCents(totalCents - refundCents),
     profit: fromCents(totalCents - costCents - (refundCents - refundCostCents)),
     orderCount: orders.length,
-    itemCount
+    itemCount: Math.max(0, roundQty(itemCount))
   }
 }
 
@@ -70,28 +94,38 @@ export function rangeSince(range, now = Date.now()) {
 
 // —— 批次 C：客单价/连带率（功能 23）。orders 须为已过滤 status='ok' 的行 ——
 /** 客单价 = 销售额/订单数（分位整算）；连带率 = 销售件数/订单数 */
-export function avgTicket(orders) {
+export function avgTicket(orders, refunds = []) {
   if (!orders.length) return { avgPrice: 0, itemsPerOrder: 0 }
   let totalCents = 0, items = 0
   for (const o of orders) {
     totalCents += toCents(o.total)
     items += o.item_count || 0
   }
+  for (const r of refunds) {
+    totalCents -= toCents(r.amount)
+    items -= Number(r.qty || 0)
+  }
   const avgCents = Math.round(totalCents / orders.length)
   return {
     avgPrice: fromCents(avgCents),
-    itemsPerOrder: Math.round((items / orders.length) * 10) / 10
+    itemsPerOrder: Math.round((Math.max(0, items) / orders.length) * 10) / 10
   }
 }
 
 /** 支付方式汇总：[{ payType, count, total }]，按 total 降序 */
-export function payBreakdown(orders) {
+export function payBreakdown(orders, refunds = []) {
   const map = new Map()
   for (const o of orders) {
     const k = o.pay_type || 'cash'
     const cur = map.get(k) || { payType: k, count: 0, cents: 0 }
     cur.count++
     cur.cents += toCents(o.total)
+    map.set(k, cur)
+  }
+  for (const r of refunds) {
+    const k = r.pay_type || 'cash'
+    const cur = map.get(k) || { payType: k, count: 0, cents: 0 }
+    cur.cents -= toCents(r.amount)
     map.set(k, cur)
   }
   return [...map.values()]

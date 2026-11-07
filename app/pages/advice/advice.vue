@@ -35,10 +35,11 @@
 </template>
 
 <script>
-import { select, exec } from '@/utils/db.js'
-import { lowStockProducts, topSellers, slowMovers, rangeSince, summarize, profitRanking, pickLossMakers, breakEvenSales } from '@/utils/stats.js'
+import { select, transaction } from '@/utils/db.js'
+import { lowStockProducts, topSellers, slowMovers, rangeSince, summarize, profitRanking, pickLossMakers, breakEvenSales, netOrderItems } from '@/utils/stats.js'
 import { buildAdvice } from '@/utils/advice.js'
 import { shelfStatus } from '@/utils/shelflife.js'
+import { buildStockAdjustmentSqls } from '@/utils/stocktake.js'
 
 export default {
   data() {
@@ -56,25 +57,37 @@ export default {
         this.lowStock = lowStockProducts(products)
         const since = rangeSince('近7日')
         const items = await select(
-          `SELECT product_id, qty FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since} AND status = 'ok')`
+          `SELECT order_id, product_id, qty FROM order_items
+           WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since} AND status = 'ok')`
         )
         // 批次 C（功能 22）：保本提醒 + 亏本畅销提醒
-        const [fixedRows, todayOrders, todayRefunds, detailItems] = await Promise.all([
+        const [fixedRows, todayOrders, refunds, detailItems] = await Promise.all([
           select(`SELECT value FROM settings WHERE key = 'fixed_cost'`),
           select(`SELECT total, cost_total, item_count FROM orders WHERE created_at >= ${rangeSince('今日')} AND status = 'ok'`),
-          select(`SELECT amount, cost FROM refunds WHERE created_at >= ${rangeSince('今日')}`),
-          select(`SELECT oi.product_id, oi.name, oi.price, oi.cost, oi.qty FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.created_at >= ${since} AND o.status = 'ok'`)
+          select(
+            `SELECT r.order_id, r.order_item_id, r.product_id, r.qty, r.amount, r.cost, r.created_at
+             FROM refunds r JOIN orders o ON o.id = r.order_id
+             WHERE r.created_at >= ${since} AND o.status = 'ok'`
+          ),
+          select(
+            `SELECT oi.order_id, oi.product_id, oi.name, oi.price, oi.cost, oi.qty
+             FROM order_items oi JOIN orders o ON o.id = oi.order_id
+             WHERE o.created_at >= ${since} AND o.status = 'ok'`
+          )
         ])
         const fc = Number(fixedRows.length && fixedRows[0].value)
         const fixedCost = Number.isFinite(fc) && fc > 0 ? fc : 0
+        const todayRefunds = refunds.filter(r => r.created_at >= rangeSince('今日'))
         const todaySummary = summarize(todayOrders, todayRefunds)
         const required = breakEvenSales(fixedCost, todaySummary.sales, todaySummary.profit)
+        const netItems = netOrderItems(items, refunds)
+        const netDetailItems = netOrderItems(detailItems, refunds)
         this.tips = buildAdvice({
           lowStock: this.lowStock,
-          top: topSellers(items, 5),
-          slow: slowMovers(items, products),
+          top: topSellers(netItems, 5),
+          slow: slowMovers(netItems, products),
           breakEven: required != null ? { required, sales: todaySummary.sales } : null,
-          lossMakers: pickLossMakers(profitRanking(detailItems)),
+          lossMakers: pickLossMakers(profitRanking(netDetailItems)),
           // 临期/过期提醒（功能 13）：全量在售商品按到期日过滤
           expiring: (() => {
             const expired = products.filter(p => shelfStatus(p) === 'expired').length
@@ -98,7 +111,14 @@ export default {
       }
       this._restocking = true
       try {
-        await exec(`UPDATE products SET stock = stock + ${n}, updated_at = ${Date.now()} WHERE id = ${p.id}`)
+        const nextStock = (Number(p.stock) || 0) + n
+        await transaction(buildStockAdjustmentSqls(
+          p,
+          p.stock,
+          nextStock,
+          Date.now(),
+          { reason: '建议页快捷补货' }
+        ))
         uni.showToast({ title: `已补货 ${n} 件`, icon: 'success' })
         // 成功后清零该商品输入框
         this.restockQty = { ...this.restockQty, [p.id]: '' }
