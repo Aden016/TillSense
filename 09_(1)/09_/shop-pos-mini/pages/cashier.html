@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>收银台 · 小店收银</title>
+    <style id="theme-vars">
+/* ==========================================================================
+   小店收银 · 品牌设计系统
+   定位：小超市 / 小店的安卓离线收银工具。蓝白配色变体：纯白底 + 蓝色主色。
+   ========================================================================== */
+
+:root {
+  /* 品牌主色（唯一主色系，蓝） */
+  --pos-primary-50: #EFF4FF;
+  --pos-primary-100: #DCE7FF;
+  --pos-primary-200: #BBD0FF;
+  --pos-primary-300: #93B4FF;
+  --pos-primary-400: #5B8DEF;
+  --pos-primary-500: #2563EB;
+  --pos-primary-600: #1D4ED8;
+  --pos-primary-700: #1E40AF;
+  --pos-primary-800: #1E3A8A;
+  --pos-primary-900: #172554;
+
+  /* 中性色（冷灰） */
+  --pos-ink-900: #16181D;
+  --pos-ink-800: #262A33;
+  --pos-ink-700: #374151;
+  --pos-ink-500: #6B7280;
+  --pos-ink-400: #9CA3AF;
+  --pos-ink-300: #CBD2DA;
+  --pos-paper: #FFFFFF;
+  --pos-paper-soft: #F7F8FA;
+  --pos-line: #EDEFF2;
+  --pos-line-soft: #F1F2F4;
+
+  /* 语义状态色（仅用于真实状态，不做品类配色） */
+  --pos-state-success: #16A34A;
+  --pos-state-warning: #D97706;
+  --pos-state-error: #E5484D;
+  --pos-state-info: #2563EB;
+
+  /* 语义别名（apply-html-head-contract 必需） */
+  --pos-background: var(--pos-paper);
+  --pos-foreground: var(--pos-ink-900);
+  --pos-card: #ffffff;
+  --pos-card-foreground: var(--pos-ink-900);
+  --pos-popover: #ffffff;
+  --pos-popover-foreground: var(--pos-ink-900);
+  --pos-primary: var(--pos-primary-500);
+  --pos-primary-foreground: #FFFFFF;
+  --pos-muted: #F7F8FA;
+  --pos-muted-foreground: var(--pos-ink-500);
+  --pos-border: var(--pos-line);
+  --pos-input: var(--pos-line);
+  --pos-ring: var(--pos-primary-500);
+
+  /* 圆角（克制尺度，最大 16px） */
+  --pos-radius-small: 6px;
+  --pos-radius-medium: 10px;
+  --pos-radius-large: 16px;
+  --pos-radius-full: 9999px;
+
+  /* 静态表面只用极轻阴影，浮层才允许更深 */
+  --pos-shadow-card: 0 1px 2px rgba(22, 24, 29, 0.05);
+  --pos-shadow-float: 0 10px 24px rgba(22, 24, 29, 0.12);
+
+  /* 深色底上的文字与分隔 */
+  --pos-on-ink: #FFFFFF;
+  --pos-on-ink-muted: rgba(255, 255, 255, 0.66);
+  --pos-on-ink-line: rgba(255, 255, 255, 0.18);
+
+  --pos-font-sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --pos-font-number: "SF Pro Display", "DIN Alternate", "Bahnschrift",
+    "PingFang SC", "Noto Sans SC", sans-serif;
+}
+
+/* 深色令牌仅作设计系统完整性保留，页面默认使用 light */
+html.dark {
+  --pos-background: #0F1115;
+  --pos-foreground: #F5F7FA;
+  --pos-card: #181B21;
+  --pos-card-foreground: #F5F7FA;
+  --pos-muted: #2c2621;
+  --pos-muted-foreground: #9CA3AF;
+  --pos-border: #2A2F38;
+  --pos-input: #2A2F38;
+  --pos-paper: #0F1115;
+  --pos-paper-soft: #14171C;
+  --pos-line: #2A2F38;
+  --pos-line-soft: #2c2621;
+  --pos-ink-900: #F5F7FA;
+  --pos-ink-700: #C9D1DC;
+  --pos-ink-500: #9CA3AF;
+  --pos-ink-400: #7C8595;
+  --pos-ink-300: #525968;
+}
+
+/* ========================== 基础排版 ========================== */
+
+body {
+  font-family: var(--pos-font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.pos-app {
+  width: 100%;
+  max-width: 390px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--pos-background);
+  color: var(--pos-foreground);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--pos-font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pos-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--pos-ink-500);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.pos-statusbar__icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--pos-ink-500);
+}
+
+.pos-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 16px 12px;
+  flex-shrink: 0;
+}
+
+.pos-topbar__left {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pos-topbar__titles {
+  min-width: 0;
+}
+
+.pos-page-title {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  color: var(--pos-ink-900);
+  margin: 0;
+}
+
+.pos-page-sub {
+  font-size: 12px;
+  color: var(--pos-ink-500);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pos-body {
+  flex: 1 1 auto;
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ========================== 卡片与表面 ========================== */
+
+.pos-card {
+  background: var(--pos-card);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-large);
+  box-shadow: var(--pos-shadow-card);
+  color: var(--pos-card-foreground);
+}
+
+.pos-card--flat {
+  box-shadow: none;
+}
+
+.pos-card--ink {
+  background: var(--pos-ink-900);
+  border-color: var(--pos-ink-900);
+  color: #FFFFFF;
+}
+
+.pos-sect-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 2px 0;
+}
+
+.pos-sect-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--pos-ink-700);
+}
+
+.pos-sect-meta {
+  font-size: 11px;
+  color: var(--pos-ink-400);
+  font-variant-numeric: tabular-nums;
+}
+
+.pos-divider {
+  height: 1px;
+  background: var(--pos-line-soft);
+  border: 0;
+  margin: 0;
+}
+
+/* ========================== 金额 ========================== */
+
+.pos-amount {
+  font-family: var(--pos-font-number);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pos-currency {
+  font-size: 0.62em;
+  font-weight: 600;
+  margin-right: 1px;
+}
+
+.pos-amount--xl {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.pos-amount--lg {
+  font-size: 30px;
+  line-height: 1.05;
+}
+
+.pos-amount--md {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+/* ========================== 按钮 ========================== */
+
+.pos-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--pos-radius-medium);
+  background: var(--pos-primary);
+  color: var(--pos-primary-foreground);
+  font-size: 16px;
+  font-weight: 600;
+  font-family: var(--pos-font-sans);
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.12s ease;
+  white-space: nowrap;
+}
+
+.pos-btn:active {
+  transform: scale(0.985);
+}
+
+.pos-btn--block {
+  width: 100%;
+}
+
+.pos-btn--lg {
+  height: 56px;
+  font-size: 17px;
+  border-radius: var(--pos-radius-medium);
+}
+
+.pos-btn--ghost {
+  background: var(--pos-muted);
+  color: var(--pos-ink-900);
+}
+
+.pos-btn--line {
+  background: var(--pos-card);
+  border-color: var(--pos-border);
+  color: var(--pos-ink-900);
+}
+
+.pos-btn--soft {
+  background: var(--pos-primary-50);
+  color: var(--pos-primary-700);
+  border-color: var(--pos-primary-100);
+}
+
+.pos-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--pos-radius-medium);
+  border: 1px solid var(--pos-border);
+  background: var(--pos-card);
+  color: var(--pos-ink-700);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pos-iconbtn--primary {
+  background: var(--pos-primary);
+  border-color: var(--pos-primary);
+  color: var(--pos-primary-foreground);
+}
+
+/* ========================== 徽标 / 标签 ========================== */
+
+.pos-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--pos-radius-full);
+  border: 1px solid var(--pos-border);
+  background: var(--pos-card);
+  color: var(--pos-ink-500);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pos-chip[data-active="true"] {
+  background: var(--pos-primary-50);
+  border-color: var(--pos-primary-200);
+  color: var(--pos-primary-700);
+  font-weight: 600;
+}
+
+.pos-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--pos-radius-small);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.pos-tag--error {
+  background: #FDECEE;
+  color: var(--pos-state-error);
+}
+
+.pos-tag--warning {
+  background: #FFF4E5;
+  color: var(--pos-state-warning);
+}
+
+.pos-tag--success {
+  background: #E8F7EE;
+  color: var(--pos-state-success);
+}
+
+.pos-tag--neutral {
+  background: var(--pos-muted);
+  color: var(--pos-ink-500);
+}
+
+/* ========================== 商品缩略图 ========================== */
+
+.pos-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--pos-radius-medium);
+  background: var(--pos-paper-soft);
+  border: 1px solid var(--pos-line-soft);
+  object-fit: cover;
+  flex-shrink: 0;
+  display: block;
+}
+
+/* ========================== 数量步进 ========================== */
+
+.pos-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  height: 32px;
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-full);
+  background: var(--pos-card);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pos-step__btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--pos-ink-700);
+  cursor: pointer;
+}
+
+.pos-step__btn--plus {
+  color: var(--pos-primary-600);
+}
+
+.pos-step__value {
+  min-width: 26px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--pos-ink-900);
+}
+
+/* ========================== 表单 ========================== */
+
+.pos-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pos-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--pos-ink-500);
+  letter-spacing: 0.02em;
+}
+
+.pos-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--pos-input);
+  border-radius: var(--pos-radius-medium);
+  background: var(--pos-card);
+  color: var(--pos-ink-900);
+  font-family: var(--pos-font-sans);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pos-input::placeholder {
+  color: var(--pos-ink-300);
+}
+
+.pos-input--num {
+  font-family: var(--pos-font-number);
+  font-weight: 600;
+}
+
+/* ========================== 底部导航 ========================== */
+
+.pos-nav {
+  border-top: 1px solid var(--pos-border);
+  background: var(--pos-card);
+  flex-shrink: 0;
+}
+
+.pos-nav__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: 56px;
+  max-width: 390px;
+  margin: 0 auto;
+}
+
+.pos-nav__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 4px;
+  color: var(--pos-ink-500);
+  font-size: 11px;
+  line-height: 1;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.pos-nav__item[data-active="true"] {
+  color: var(--pos-primary-600);
+  font-weight: 600;
+}
+
+.pos-nav__item svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* ========================== 进度 ========================== */
+
+.pos-progress {
+  height: 6px;
+  border-radius: var(--pos-radius-full);
+  background: var(--pos-line-soft);
+  overflow: hidden;
+}
+
+.pos-progress__bar {
+  height: 100%;
+  border-radius: var(--pos-radius-full);
+  background: var(--pos-primary-500);
+}
+
+/* ========================== 通用小工具 ========================== */
+
+.pos-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pos-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pos-truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pos-muted {
+  color: var(--pos-ink-500);
+}
+
+.pos-num {
+  font-family: var(--pos-font-number);
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--pos-background);
+    --color-foreground: var(--pos-foreground);
+    --color-card: var(--pos-card);
+    --color-card-foreground: var(--pos-card-foreground);
+    --color-popover: var(--pos-popover);
+    --color-popover-foreground: var(--pos-popover-foreground);
+    --color-primary: var(--pos-primary);
+    --color-primary-foreground: var(--pos-primary-foreground);
+    --color-muted: var(--pos-muted);
+    --color-muted-foreground: var(--pos-muted-foreground);
+    --color-border: var(--pos-border);
+    --color-input: var(--pos-input);
+    --color-ring: var(--pos-ring);
+    --radius-sm: var(--pos-radius-small);
+    --radius-md: var(--pos-radius-medium);
+    --radius-lg: var(--pos-radius-large);
+  }
+  @layer base {
+    body { background: var(--pos-background); color: var(--pos-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--pos-background); }
+      .text-background { color: var(--pos-background); }
+      .border-background { border-color: var(--pos-background); }
+      .ring-background { --tw-ring-color: var(--pos-background); }
+      .bg-foreground { background-color: var(--pos-foreground); }
+      .text-foreground { color: var(--pos-foreground); }
+      .border-foreground { border-color: var(--pos-foreground); }
+      .ring-foreground { --tw-ring-color: var(--pos-foreground); }
+      .bg-card { background-color: var(--pos-card); }
+      .text-card { color: var(--pos-card); }
+      .border-card { border-color: var(--pos-card); }
+      .ring-card { --tw-ring-color: var(--pos-card); }
+      .bg-card-foreground { background-color: var(--pos-card-foreground); }
+      .text-card-foreground { color: var(--pos-card-foreground); }
+      .border-card-foreground { border-color: var(--pos-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--pos-card-foreground); }
+      .bg-popover { background-color: var(--pos-popover); }
+      .text-popover { color: var(--pos-popover); }
+      .border-popover { border-color: var(--pos-popover); }
+      .ring-popover { --tw-ring-color: var(--pos-popover); }
+      .bg-popover-foreground { background-color: var(--pos-popover-foreground); }
+      .text-popover-foreground { color: var(--pos-popover-foreground); }
+      .border-popover-foreground { border-color: var(--pos-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--pos-popover-foreground); }
+      .bg-primary { background-color: var(--pos-primary); }
+      .text-primary { color: var(--pos-primary); }
+      .border-primary { border-color: var(--pos-primary); }
+      .ring-primary { --tw-ring-color: var(--pos-primary); }
+      .bg-primary-foreground { background-color: var(--pos-primary-foreground); }
+      .text-primary-foreground { color: var(--pos-primary-foreground); }
+      .border-primary-foreground { border-color: var(--pos-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--pos-primary-foreground); }
+      .bg-muted { background-color: var(--pos-muted); }
+      .text-muted { color: var(--pos-muted); }
+      .border-muted { border-color: var(--pos-muted); }
+      .ring-muted { --tw-ring-color: var(--pos-muted); }
+      .bg-muted-foreground { background-color: var(--pos-muted-foreground); }
+      .text-muted-foreground { color: var(--pos-muted-foreground); }
+      .border-muted-foreground { border-color: var(--pos-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--pos-muted-foreground); }
+      .bg-border { background-color: var(--pos-border); }
+      .text-border { color: var(--pos-border); }
+      .border-border { border-color: var(--pos-border); }
+      .ring-border { --tw-ring-color: var(--pos-border); }
+      .bg-input { background-color: var(--pos-input); }
+      .text-input { color: var(--pos-input); }
+      .border-input { border-color: var(--pos-input); }
+      .ring-input { --tw-ring-color: var(--pos-input); }
+      .bg-ring { background-color: var(--pos-ring); }
+      .text-ring { color: var(--pos-ring); }
+      .border-ring { border-color: var(--pos-ring); }
+      .ring-ring { --tw-ring-color: var(--pos-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+
+
+
+</head>
+<body>
+<main class="pos-app mini" data-page="cashier">
+
+  <div class="pos-statusbar">
+    <span class="pos-num">09:41</span>
+    <span class="pos-statusbar__icons">
+      <i data-lucide="signal" class="w-4 h-4"></i>
+      <i data-lucide="wifi" class="w-4 h-4"></i>
+      <i data-lucide="battery-full" class="w-4 h-4"></i>
+    </span>
+  </div>
+
+  <header class="mini-head">
+    <div>
+      <h1 class="mini-title">收银台</h1>
+      <p class="mini-sub">鑫旺便利店 · 早班 · 阿珍</p>
+    </div>
+  </header>
+
+  <div class="mini-body">
+
+    <section class="mini-scan">
+      <div class="mini-scan__main">
+        <span class="mini-scan__icon">
+          <i data-lucide="scan-line" class="w-6 h-6"></i>
+        </span>
+        <div class="pos-grow">
+          <span class="mini-scan__title">扫描商品条码</span>
+          <span class="mini-scan__sub">对准条码即可加入购物车</span>
+        </div>
+        <button class="mini-torch" type="button" aria-pressed="false">
+          <i data-lucide="flashlight" class="w-4 h-4"></i>
+          <span>补光</span>
+        </button>
+      </div>
+      <button class="mini-scan__manual" type="button">
+        <i data-lucide="keyboard" class="w-4 h-4"></i>
+        <span class="pos-grow">手动输入条码</span>
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+    </section>
+
+    <div class="mini-quick">
+      <button class="mini-chip" type="button">矿泉水 <span>¥2.00</span></button>
+      <button class="mini-chip" type="button">塑料袋 <span>¥0.50</span></button>
+      <button class="mini-chip" type="button">打火机 <span>¥1.00</span></button>
+    </div>
+
+    <div class="mini-list">
+      <div class="mini-listhead">
+        <span>购物车</span>
+        <span class="pos-num">6 件 · 4 种</span>
+      </div>
+
+      <section class="mini-cart">
+        <div class="mini-row">
+          <img class="mini-thumb" src="../assets/product-water.jpg" alt="矿泉水">
+          <div class="pos-grow">
+            <div class="mini-name">矿泉水</div>
+            <div class="mini-meta">550ml · ¥2.00</div>
+          </div>
+          <div class="mini-right">
+            <div class="mini-amount pos-amount">¥4.00</div>
+            <div class="mini-qty">
+              <button class="mini-step" type="button" aria-label="减少矿泉水">
+                <i data-lucide="minus" class="w-3 h-3"></i>
+              </button>
+              <span class="pos-num">2</span>
+              <button class="mini-step" type="button" aria-label="增加矿泉水">
+                <i data-lucide="plus" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mini-row">
+          <img class="mini-thumb" src="../assets/product-tissue.jpg" alt="纸巾">
+          <div class="pos-grow">
+            <div class="mini-name">纸巾</div>
+            <div class="mini-meta">3 层软抽 · ¥6.00</div>
+          </div>
+          <div class="mini-right">
+            <div class="mini-amount pos-amount">¥6.00</div>
+            <div class="mini-qty--text pos-num">×1</div>
+          </div>
+        </div>
+
+        <div class="mini-row">
+          <img class="mini-thumb" src="../assets/product-noodles.jpg" alt="方便面">
+          <div class="pos-grow">
+            <div class="mini-name">方便面</div>
+            <div class="mini-meta">红烧牛肉 · ¥4.50</div>
+          </div>
+          <div class="mini-right">
+            <div class="mini-amount pos-amount">¥9.00</div>
+            <div class="mini-qty--text pos-num">×2</div>
+          </div>
+        </div>
+
+        <div class="mini-row">
+          <img class="mini-thumb" src="../assets/product-sausage.jpg" alt="火腿肠">
+          <div class="pos-grow">
+            <div class="mini-name">火腿肠</div>
+            <div class="mini-meta">王中王 · ¥3.00</div>
+          </div>
+          <div class="mini-right">
+            <div class="mini-amount pos-amount">¥3.00</div>
+            <div class="mini-qty--text pos-num">×1</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </div>
+
+  <div class="mini-settle">
+    <div>
+      <div class="mini-settle__label">合计 · 6 件</div>
+      <div class="mini-settle__amount pos-amount"><span class="pos-currency">¥</span>22.00</div>
+    </div>
+    <a class="mini-cta" href="#" data-dom-id="cart-checkout">
+      去结算
+      <i data-lucide="arrow-right" class="w-4 h-4"></i>
+    </a>
+  </div>
+
+  <nav class="pos-nav" data-mobile-nav="global" aria-label="主导航">
+  <div class="pos-nav__grid grid grid-cols-3">
+    <a href="#" class="pos-nav__item" data-active="true" data-nav-key="cashier" aria-current="page">
+      <i data-lucide="scan-line"></i><span class="whitespace-nowrap truncate">收银台</span>
+    </a>
+    <a href="#" class="pos-nav__item" data-dom-id="nav-products" data-nav-key="products">
+      <i data-lucide="package"></i><span class="whitespace-nowrap truncate">商品</span>
+    </a>
+    <a href="#" class="pos-nav__item" data-dom-id="nav-analytics" data-nav-key="analytics">
+      <i data-lucide="bar-chart-3"></i><span class="whitespace-nowrap truncate">经营</span>
+    </a>
+  </div>
+</nav>
+
+</main>
+
+<style>
+/* 收银台首屏布局：紧凑卡片、可一眼扫读的金额层级 */
+.cash-topbar { padding: 2px 14px 8px; }
+.cash-body { padding: 0 14px 8px; gap: 8px; }
+
+.cash-store {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--pos-radius-medium);
+  background: var(--pos-primary-50);
+  color: var(--pos-primary-600);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--pos-primary-100);
+  flex-shrink: 0;
+}
+
+.rev { padding: 10px 14px 11px; }
+.rev__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rev__label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--pos-on-ink-muted);
+  margin-bottom: 3px;
+}
+.rev__amount {
+  font-size: 29px;
+  line-height: 1.05;
+  color: var(--pos-on-ink);
+  white-space: nowrap;
+}
+.rev__goal { text-align: right; flex-shrink: 0; padding-top: 2px; }
+.rev__goal-num {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--pos-primary-200);
+}
+.rev__goal-unit { font-size: 12px; margin-left: 1px; }
+.rev__goal-label { font-size: 10px; color: var(--pos-on-ink-muted); letter-spacing: 0.04em; }
+.rev__bar {
+  height: 5px;
+  border-radius: var(--pos-radius-full);
+  background: var(--pos-on-ink-line);
+  margin-top: 10px;
+  overflow: hidden;
+}
+.rev__bar-fill {
+  height: 100%;
+  border-radius: var(--pos-radius-full);
+  background: var(--pos-primary-400);
+}
+.rev__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 10px;
+  color: var(--pos-on-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.rev__gap { color: var(--pos-primary-300); font-size: 11px; font-weight: 700; }
+
+.scan { overflow: hidden; background: var(--pos-paper-soft); }
+.scan__main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px 7px 10px;
+  min-height: 56px;
+}
+.scan__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--pos-radius-medium);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pos-primary);
+  color: var(--pos-primary-foreground);
+  flex-shrink: 0;
+}
+.scan__title { font-size: 14px; font-weight: 600; color: var(--pos-ink-900); line-height: 1.25; }
+.scan__sub { font-size: 11px; color: var(--pos-ink-500); margin-top: 1px; }
+.scan__torch {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 46px;
+  height: 44px;
+  border-radius: var(--pos-radius-medium);
+  border: 1px solid var(--pos-border);
+  background: var(--pos-paper-soft);
+  color: var(--pos-ink-700);
+  font-size: 10px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.scan__manual {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid var(--pos-line-soft);
+  background: var(--pos-paper-soft);
+  color: var(--pos-ink-700);
+  font-family: var(--pos-font-sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+.scan__manual-label { text-align: left; font-weight: 500; }
+.scan__hint {
+  font-size: 11px;
+  color: var(--pos-ink-400);
+  letter-spacing: 0.1em;
+}
+
+.cart { overflow: hidden; }
+.cart-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 12px;
+  min-height: 46px;
+}
+.cart-thumb { width: 38px; height: 38px; border-radius: var(--pos-radius-small); }
+.cart-name { font-size: 14px; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3; }
+.cart-spec {
+  font-size: 10px;
+  color: var(--pos-ink-400);
+  line-height: 1.3;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.cart-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.cart-sub {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pos-ink-900);
+  line-height: 1.1;
+}
+.cart-step { height: 24px; border-radius: var(--pos-radius-small); }
+.cart-step .pos-step__btn { width: 24px; height: 24px; }
+.cart-step .pos-step__value { min-width: 20px; font-size: 12px; }
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.quick-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 8px 7px;
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-large);
+  background: var(--pos-card);
+  box-shadow: var(--pos-shadow-card);
+  text-align: left;
+  cursor: pointer;
+}
+.quick-img {
+  width: 100%;
+  height: 40px;
+  object-fit: contain;
+  border-radius: var(--pos-radius-small);
+  background: var(--pos-paper-soft);
+  margin-bottom: 2px;
+}
+.quick-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pos-ink-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  line-height: 1.3;
+}
+.quick-price {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pos-primary-600);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.settle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-large);
+  background: var(--pos-card);
+  box-shadow: var(--pos-shadow-float);
+  margin-top: 2px;
+}
+.settle__sum { min-width: 0; flex: 1 1 auto; }
+.settle__label { font-size: 11px; color: var(--pos-ink-500); line-height: 1.2; }
+.settle__amount {
+  font-size: 24px;
+  line-height: 1.15;
+  color: var(--pos-ink-900);
+}
+.settle__btn {
+  height: 46px;
+  min-width: 124px;
+  border-radius: var(--pos-radius-medium);
+  font-size: 16px;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+</style>
+<script>lucide.createIcons();</script>
+<style id="cashier-mini">
+/* 收银台精简稿：一屏三块（扫码 / 清单 / 合计），仅两处描边，无叠加阴影 */
+.mini { --pos-shadow-card: none; }
+.mini-head { display: flex; align-items: flex-end; justify-content: space-between; padding: 4px 16px 16px; }
+.mini-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--pos-ink-900); line-height: 1.25; }
+.mini-sub { margin: 1px 0 0; font-size: 11px; color: var(--pos-ink-500); }
+.mini-body { display: flex; flex-direction: column; gap: 16px; padding: 0 16px; }
+
+.mini-scan { border: 1px solid var(--pos-border); border-radius: var(--pos-radius-medium); background: var(--pos-paper-soft); overflow: hidden; }
+.mini-scan__main { display: flex; align-items: center; gap: 12px; padding: 12px 12px 10px; }
+.mini-scan__icon { width: 40px; height: 40px; border-radius: var(--pos-radius-small); background: var(--pos-card); color: var(--pos-ink-900); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mini-scan__title { display: block; font-size: 16px; font-weight: 600; line-height: 1.2; color: var(--pos-ink-900); }
+.mini-scan__sub { display: block; margin-top: 2px; font-size: 11px; color: var(--pos-ink-500); }
+.mini-torch { width: 38px; display: inline-flex; flex-direction: column; align-items: center; gap: 1px; padding: 0; border: 0; background: transparent; color: var(--pos-ink-500); font-size: 10px; }
+.mini-scan__manual { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 12px; border: 0; border-top: 1px solid var(--pos-line); background: transparent; font-size: 12px; color: var(--pos-ink-500); text-align: left; }
+
+.mini-quick { display: flex; gap: 8px; }
+.mini-chip { flex: 1 1 0; height: 32px; border: 0; border-radius: var(--pos-radius-full); background: var(--pos-paper-soft); color: var(--pos-ink-700); font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.mini-chip span { font-size: 11px; color: var(--pos-ink-400); }
+
+.mini-list { display: flex; flex-direction: column; gap: 8px; }
+.mini-listhead { display: flex; align-items: baseline; justify-content: space-between; font-size: 11px; color: var(--pos-ink-400); }
+.mini-listhead .pos-num { color: var(--pos-ink-400); }
+.mini-cart { border: 1px solid var(--pos-border); border-radius: var(--pos-radius-medium); background: var(--pos-card); overflow: hidden; }
+.mini-row { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 12px; }
+.mini-row + .mini-row { border-top: 1px solid var(--pos-line-soft); }
+.mini-thumb { width: 32px; height: 32px; border-radius: var(--pos-radius-small); object-fit: cover; background: var(--pos-paper-soft); flex-shrink: 0; }
+.mini-name { font-size: 14px; font-weight: 600; line-height: 1.2; color: var(--pos-ink-900); }
+.mini-meta { margin-top: 1px; font-size: 11px; color: var(--pos-ink-400); }
+.mini-right { display: flex; align-items: center; gap: 12px; }
+.mini-amount { font-size: 16px; font-weight: 700; color: var(--pos-ink-900); white-space: nowrap; }
+.mini-qty { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 56px; font-size: 12px; color: var(--pos-ink-500); }
+.mini-step { width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--pos-radius-small); background: var(--pos-paper-soft); color: var(--pos-ink-700); display: inline-flex; align-items: center; justify-content: center; }
+.mini-qty--text { min-width: 56px; text-align: right; font-size: 12px; color: var(--pos-ink-400); }
+
+.mini-settle { margin-top: auto; display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--pos-line); background: var(--pos-card); }
+.mini-settle__label { font-size: 11px; color: var(--pos-ink-400); }
+.mini-settle__amount { margin-top: 2px; font-size: 34px; line-height: 1; color: var(--pos-ink-900); }
+.mini-cta { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0 22px; border-radius: var(--pos-radius-medium); background: var(--pos-primary-500); color: var(--pos-primary-foreground); font-size: 16px; font-weight: 600; text-decoration: none; flex-shrink: 0; }
+</style>
+</body>
+</html>

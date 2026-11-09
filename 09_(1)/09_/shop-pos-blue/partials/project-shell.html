@@ -1,0 +1,26 @@
+<!-- Shared project shell fragment (reference contract for all pages)
+     App frame: max 390px column, warm paper background, status bar, bottom tab bar.
+     Leaves fill the SLOT regions. Brand tokens live in colors_and_type.css. -->
+<div class="pos-app" data-shell="pos">
+  <div class="pos-statusbar">
+    <span class="pos-num">09:41</span>
+    <span class="pos-statusbar__icons">
+      <i data-lucide="signal" class="w-4 h-4"></i>
+      <i data-lucide="wifi" class="w-4 h-4"></i>
+      <i data-lucide="battery-full" class="w-4 h-4"></i>
+    </span>
+  </div>
+
+  <!-- SLOT: pageHeader -->
+
+  <!-- SLOT: pageBody -->
+
+  <nav class="pos-nav" aria-label="主导航">
+    <div class="pos-nav__grid">
+      <!-- SLOT: activeNavItem (cashier | products | analytics) -->
+      <a href="#" class="pos-nav__item" data-nav-key="cashier"><i data-lucide="scan-line"></i><span>收银台</span></a>
+      <a href="#" class="pos-nav__item" data-nav-key="products"><i data-lucide="package"></i><span>商品</span></a>
+      <a href="#" class="pos-nav__item" data-nav-key="analytics"><i data-lucide="bar-chart-3"></i><span>经营</span></a>
+    </div>
+  </nav>
+</div>

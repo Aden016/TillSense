@@ -1,0 +1,74 @@
+{
+  "root": {
+    "nodeId": "gen-project-shell",
+    "kind": "project-shell",
+    "pageIds": ["page-cashier", "page-checkout", "page-products", "page-product-new", "page-analytics"],
+    "output": "partials/project-shell.html",
+    "sharedRegions": [
+      "390px app frame and warm paper background",
+      "status bar chrome",
+      "brand tokens, type scale, radius and shadow model in colors_and_type.css",
+      "bottom tab bar structure and active-state slot for the three main tabs"
+    ],
+    "privateRegions": [],
+    "mutableSlots": ["pageHeader", "pageBody", "activeNavItem"],
+    "status": "generated",
+    "children": [
+      {
+        "nodeId": "gen-page-cashier",
+        "kind": "page-leaf",
+        "pageIds": ["page-cashier"],
+        "output": "pages/cashier.html",
+        "sharedRegions": ["app frame", "status bar", "bottom tab bar", "card and button tokens"],
+        "privateRegions": ["revenue summary", "scan block", "cart list", "quick products", "settle bar"],
+        "mutableSlots": ["pageHeader", "pageBody", "activeNavItem"],
+        "status": "generated",
+        "children": []
+      },
+      {
+        "nodeId": "gen-page-checkout",
+        "kind": "page-leaf",
+        "pageIds": ["page-checkout"],
+        "output": "pages/checkout.html",
+        "sharedRegions": ["app frame", "status bar", "card and button tokens"],
+        "privateRegions": ["bill summary", "payment methods", "cash change calculator", "receipt share", "confirm bar"],
+        "mutableSlots": ["pageHeader", "pageBody"],
+        "status": "generated",
+        "children": []
+      },
+      {
+        "nodeId": "gen-page-products",
+        "kind": "page-leaf",
+        "pageIds": ["page-products"],
+        "output": "pages/products.html",
+        "sharedRegions": ["app frame", "status bar", "bottom tab bar", "card and tag tokens"],
+        "privateRegions": ["category filters", "stock alert", "product list rows"],
+        "mutableSlots": ["pageHeader", "pageBody", "activeNavItem"],
+        "status": "generated",
+        "children": []
+      },
+      {
+        "nodeId": "gen-page-product-new",
+        "kind": "page-leaf",
+        "pageIds": ["page-product-new"],
+        "output": "pages/product-new.html",
+        "sharedRegions": ["app frame", "status bar", "form and button tokens"],
+        "privateRegions": ["photo slot", "barcode field", "product form", "save bar"],
+        "mutableSlots": ["pageHeader", "pageBody"],
+        "status": "generated",
+        "children": []
+      },
+      {
+        "nodeId": "gen-page-analytics",
+        "kind": "page-leaf",
+        "pageIds": ["page-analytics"],
+        "output": "pages/analytics.html",
+        "sharedRegions": ["app frame", "status bar", "bottom tab bar", "card, tag and progress tokens"],
+        "privateRegions": ["revenue and goal hero", "KPI grid", "profit ranking", "fast/slow movers", "advice cards"],
+        "mutableSlots": ["pageHeader", "pageBody", "activeNavItem"],
+        "status": "generated",
+        "children": []
+      }
+    ]
+  }
+}

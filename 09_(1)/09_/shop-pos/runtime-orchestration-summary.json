@@ -1,0 +1,1634 @@
+{
+  "designSource": {
+    "cssFilePath": "colors_and_type.css",
+    "brandPrefix": "pos",
+    "theme": "light",
+    "language": "zh-CN"
+  },
+  "project": {
+    "name": "shop-pos",
+    "displayName": "小店收银 · 安卓手机收银台",
+    "designProjectPath": "d:/Code/Trae_projects/09_/shop-pos",
+    "deviceType": "mobile",
+    "brandPrefix": "pos",
+    "language": "zh-CN",
+    "resolvedLane": "complex_html_page",
+    "intentProfile": "multi-page mobile app UI design",
+    "selectedIntentWorkflowRead": true,
+    "contextReadScope": "lane-scoped",
+    "contextRequirementsLoaded": [
+      {
+        "path": "intent-workflows/intent-project-complex-build/INTENT_WORKFLOW.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:05:00+08:00"
+      },
+      {
+        "path": "intent-workflows/intent-project-complex-build/start-complex-project-build.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:05:00+08:00"
+      },
+      {
+        "path": "intent-workflows/intent-project-complex-build/00-requirement-and-style-intake.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:05:00+08:00"
+      },
+      {
+        "path": "intent-workflows/intent-project-complex-build/02-page-composition.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:10:00+08:00"
+      },
+      {
+        "path": "intent-workflows/intent-project-complex-build/orchestration-summary-fields.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:10:00+08:00"
+      },
+      {
+        "path": "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:02:00+08:00"
+      },
+      {
+        "path": "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:02:00+08:00"
+      },
+      {
+        "path": "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:25:00+08:00"
+      },
+      {
+        "path": "visual-experience/visual-experience-guidelines.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:25:00+08:00"
+      },
+      {
+        "path": "shared-runtime/orchestration-summary-contract/orchestration-summary-contract.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:03:00+08:00"
+      },
+      {
+        "path": "shared-runtime/orchestration-summary-contract/generalized-flow-control-fields.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:12:00+08:00"
+      },
+      {
+        "path": "shared-runtime/design-artifact-formats/design-project-file-format.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:03:00+08:00"
+      },
+      {
+        "path": "delivery-quality/page-rendering-quality-gate.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:02:00+08:00"
+      },
+      {
+        "path": "delivery-quality/design-artifact-validation.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:02:00+08:00"
+      },
+      {
+        "path": "delivery-quality/delivery-evidence-contract.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:03:00+08:00"
+      },
+      {
+        "path": "visual-experience/visual-checkpoint-protocol.md",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:03:00+08:00"
+      },
+      {
+        "path": "skill-release-manifest.json",
+        "readStatus": "loaded",
+        "bodyRead": true,
+        "recordedAt": "2026-11-07T17:03:00+08:00"
+      }
+    ],
+    "readScopeLedger": [
+      {
+        "actor": "page-sub-agent",
+        "lane": "complex_html_page",
+        "path": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+        "reason": "page runtime guide",
+        "scopeClass": "page-runtime",
+        "declaredBeforeRead": true,
+        "recordedAt": "2026-11-07T09:27:25.877Z",
+        "nodeId": "page-cashier",
+        "htmlSrc": "pages/cashier.html"
+      },
+      {
+        "actor": "page-sub-agent",
+        "lane": "complex_html_page",
+        "path": "intent-workflows/intent-project-complex-build/complex-page-dispatch-contract.md",
+        "reason": "dispatch contract",
+        "scopeClass": "dispatch-contract",
+        "declaredBeforeRead": true,
+        "recordedAt": "2026-11-07T09:27:25.877Z",
+        "nodeId": "page-cashier",
+        "htmlSrc": "pages/cashier.html"
+      }
+    ],
+    "validationRunDiscipline": {
+      "maxFullWorkspaceValidationRuns": 2,
+      "repairLedgerRetained": 3,
+      "noRepeatedValidationAfterLedgerWarning": true,
+      "stopOnTerminalState": true
+    },
+    "lowValueCallWatchdog": {
+      "applies": true,
+      "noProgressSignals": [
+        "no_tool_call",
+        "no_artifact_diff",
+        "no_structured_decision"
+      ],
+      "noProgressNextAction": "enter_readiness_or_blocked_summary",
+      "recordedAt": "2026-11-07T17:20:00+08:00"
+    },
+    "cssPreflightEvidence": {
+      "cssPath": "colors_and_type.css",
+      "preflightPath": ".preflight/preflight.html",
+      "themeInlinePresent": true,
+      "semanticTokenFallbackPresent": true,
+      "requiredAliasesPresent": [
+        "background",
+        "foreground",
+        "card",
+        "primary",
+        "border",
+        "muted",
+        "radius-small",
+        "radius-medium",
+        "radius-large"
+      ],
+      "status": "passed"
+    },
+    "generationTree": {
+      "root": {
+        "nodeId": "gen-project-shell",
+        "kind": "project-shell",
+        "pageIds": [
+          "page-cashier",
+          "page-checkout",
+          "page-products",
+          "page-product-new",
+          "page-analytics"
+        ],
+        "output": "partials/project-shell.html",
+        "sharedRegions": [
+          "390px app frame",
+          "status bar",
+          "brand tokens/type/radius/shadow",
+          "bottom tab bar with activeNavItem slot"
+        ],
+        "privateRegions": [],
+        "mutableSlots": [
+          "pageHeader",
+          "pageBody",
+          "activeNavItem"
+        ],
+        "status": "generated",
+        "children": [
+          {
+            "nodeId": "gen-page-cashier",
+            "kind": "page-leaf",
+            "pageIds": [
+              "page-cashier"
+            ],
+            "output": "pages/cashier.html",
+            "sharedRegions": [
+              "frame",
+              "status bar",
+              "bottom tab bar",
+              "tokens"
+            ],
+            "privateRegions": [
+              "revenue",
+              "scan",
+              "cart",
+              "quick products",
+              "settle bar"
+            ],
+            "mutableSlots": [
+              "pageHeader",
+              "pageBody",
+              "activeNavItem"
+            ],
+            "status": "generated",
+            "children": []
+          },
+          {
+            "nodeId": "gen-page-checkout",
+            "kind": "page-leaf",
+            "pageIds": [
+              "page-checkout"
+            ],
+            "output": "pages/checkout.html",
+            "sharedRegions": [
+              "frame",
+              "status bar",
+              "tokens"
+            ],
+            "privateRegions": [
+              "bill",
+              "payment",
+              "cash change",
+              "receipt",
+              "confirm bar"
+            ],
+            "mutableSlots": [
+              "pageHeader",
+              "pageBody"
+            ],
+            "status": "generated",
+            "children": []
+          },
+          {
+            "nodeId": "gen-page-products",
+            "kind": "page-leaf",
+            "pageIds": [
+              "page-products"
+            ],
+            "output": "pages/products.html",
+            "sharedRegions": [
+              "frame",
+              "status bar",
+              "bottom tab bar",
+              "tokens"
+            ],
+            "privateRegions": [
+              "filters",
+              "stock alert",
+              "product rows"
+            ],
+            "mutableSlots": [
+              "pageHeader",
+              "pageBody",
+              "activeNavItem"
+            ],
+            "status": "generated",
+            "children": []
+          },
+          {
+            "nodeId": "gen-page-product-new",
+            "kind": "page-leaf",
+            "pageIds": [
+              "page-product-new"
+            ],
+            "output": "pages/product-new.html",
+            "sharedRegions": [
+              "frame",
+              "status bar",
+              "tokens"
+            ],
+            "privateRegions": [
+              "photo slot",
+              "barcode",
+              "form",
+              "save bar"
+            ],
+            "mutableSlots": [
+              "pageHeader",
+              "pageBody"
+            ],
+            "status": "generated",
+            "children": []
+          },
+          {
+            "nodeId": "gen-page-analytics",
+            "kind": "page-leaf",
+            "pageIds": [
+              "page-analytics"
+            ],
+            "output": "pages/analytics.html",
+            "sharedRegions": [
+              "frame",
+              "status bar",
+              "bottom tab bar",
+              "tokens"
+            ],
+            "privateRegions": [
+              "hero",
+              "KPI grid",
+              "ranking",
+              "movers",
+              "advice"
+            ],
+            "mutableSlots": [
+              "pageHeader",
+              "pageBody",
+              "activeNavItem"
+            ],
+            "status": "generated",
+            "children": []
+          }
+        ]
+      }
+    },
+    "sharedProjectShellContract": {
+      "applies": true,
+      "rootExpandable": true,
+      "theme": "light",
+      "brandCss": "colors_and_type.css",
+      "mobileNavigation": {
+        "applies": true,
+        "targetDevice": "390x844 Android phone",
+        "items": [
+          {
+            "key": "cashier",
+            "label": "收银台",
+            "icon": "scan-line"
+          },
+          {
+            "key": "products",
+            "label": "商品",
+            "icon": "package"
+          },
+          {
+            "key": "analytics",
+            "label": "经营",
+            "icon": "bar-chart-3"
+          }
+        ],
+        "structure": {
+          "items": [
+            {
+              "key": "cashier",
+              "label": "收银台",
+              "icon": "scan-line"
+            },
+            {
+              "key": "products",
+              "label": "商品",
+              "icon": "package"
+            },
+            {
+              "key": "analytics",
+              "label": "经营",
+              "icon": "bar-chart-3"
+            }
+          ],
+          "canonicalHtmlByKey": {
+            "cashier": "<nav class=\"pos-nav\" data-mobile-nav=\"global\" aria-label=\"主导航\">\n  <div class=\"pos-nav__grid grid grid-cols-3\">\n    <a href=\"#\" class=\"pos-nav__item\" data-active=\"true\" data-nav-key=\"cashier\" aria-current=\"page\">\n      <i data-lucide=\"scan-line\"></i><span class=\"whitespace-nowrap truncate\">收银台</span>\n    </a>\n    <a href=\"#\" class=\"pos-nav__item\" data-dom-id=\"nav-products\" data-nav-key=\"products\">\n      <i data-lucide=\"package\"></i><span class=\"whitespace-nowrap truncate\">商品</span>\n    </a>\n    <a href=\"#\" class=\"pos-nav__item\" data-dom-id=\"nav-analytics\" data-nav-key=\"analytics\">\n      <i data-lucide=\"bar-chart-3\"></i><span class=\"whitespace-nowrap truncate\">经营</span>\n    </a>\n  </div>\n</nav>",
+            "products": "<nav class=\"pos-nav\" data-mobile-nav=\"global\" aria-label=\"主导航\">\n  <div class=\"pos-nav__grid grid grid-cols-3\">\n    <a href=\"#\" class=\"pos-nav__item\" data-dom-id=\"nav-cashier\" data-nav-key=\"cashier\">\n      <i data-lucide=\"scan-line\"></i><span class=\"whitespace-nowrap truncate\">收银台</span>\n    </a>\n    <a href=\"#\" class=\"pos-nav__item\" data-active=\"true\" data-nav-key=\"products\" aria-current=\"page\">\n      <i data-lucide=\"package\"></i><span class=\"whitespace-nowrap truncate\">商品</span>\n    </a>\n    <a href=\"#\" class=\"pos-nav__item\" data-dom-id=\"nav-analytics\" data-nav-key=\"analytics\">\n      <i data-lucide=\"bar-chart-3\"></i><span class=\"whitespace-nowrap truncate\">经营</span>\n    </a>\n  </div>\n</nav>",
+            "analytics": "<nav class=\"pos-nav\" data-mobile-nav=\"global\" aria-label=\"主导航\">\n  <div class=\"pos-nav__grid grid grid-cols-3\">\n    <a href=\"#\" class=\"pos-nav__item\" data-dom-id=\"nav-cashier\" data-nav-key=\"cashier\">\n      <i data-lucide=\"scan-line\"></i><span class=\"whitespace-nowrap truncate\">收银台</span>\n    </a>\n    <a href=\"#\" class=\"pos-nav__item\" data-dom-id=\"nav-products\" data-nav-key=\"products\">\n      <i data-lucide=\"package\"></i><span class=\"whitespace-nowrap truncate\">商品</span>\n    </a>\n    <a href=\"#\" class=\"pos-nav__item\" data-active=\"true\" data-nav-key=\"analytics\" aria-current=\"page\">\n      <i data-lucide=\"bar-chart-3\"></i><span class=\"whitespace-nowrap truncate\">经营</span>\n    </a>\n  </div>\n</nav>"
+          }
+        },
+        "pages": [
+          {
+            "nodeId": "page-cashier",
+            "mobileNavigationActiveKey": "cashier",
+            "mobileNavigationApplies": true,
+            "canonicalHtmlIncluded": true
+          },
+          {
+            "nodeId": "page-checkout",
+            "mobileNavigationActiveKey": null,
+            "mobileNavigationApplies": false,
+            "canonicalHtmlIncluded": false
+          },
+          {
+            "nodeId": "page-products",
+            "mobileNavigationActiveKey": "products",
+            "mobileNavigationApplies": true,
+            "canonicalHtmlIncluded": true
+          },
+          {
+            "nodeId": "page-product-new",
+            "mobileNavigationActiveKey": null,
+            "mobileNavigationApplies": false,
+            "canonicalHtmlIncluded": false
+          },
+          {
+            "nodeId": "page-analytics",
+            "mobileNavigationActiveKey": "analytics",
+            "mobileNavigationApplies": true,
+            "canonicalHtmlIncluded": true
+          }
+        ]
+      }
+    },
+    "mobileNavigation": {
+      "applies": true,
+      "items": [
+        {
+          "key": "cashier",
+          "label": "收银台",
+          "icon": "scan-line"
+        },
+        {
+          "key": "products",
+          "label": "商品",
+          "icon": "package"
+        },
+        {
+          "key": "analytics",
+          "label": "经营",
+          "icon": "bar-chart-3"
+        }
+      ],
+      "detailPagesWithoutNav": [
+        "page-checkout",
+        "page-product-new"
+      ]
+    },
+    "visualNorthStar": "暖橙主色的小店收银台：大按钮、单手可达、金额与目标层级最强；卡片克制、图片写实，像店主每天真的会用的成品。",
+    "continuityAnchors": [
+      "暖橙 #EC5B1A 作为唯一品牌主色，结算与关键金额统一使用",
+      "16px 大圆角卡片 + 1px 暖米色描边（静态卡片不叠阴影，仅浮层用阴影）",
+      "金额一律使用 tabular-nums 数字字体，主金额 24-44px",
+      "底部三个主 Tab 使用同一 canonical 导航块，仅切换 activeNavItem"
+    ],
+    "pages": [
+      {
+        "nodeId": "page-cashier",
+        "htmlSrc": "pages/cashier.html",
+        "pageIndex": 1,
+        "title": "收银台",
+        "viewport": "390x844",
+        "brandPrefix": "pos",
+        "qualityGate": "passed",
+        "mobileNavigationActiveKey": "cashier"
+      },
+      {
+        "nodeId": "page-checkout",
+        "htmlSrc": "pages/checkout.html",
+        "pageIndex": 2,
+        "title": "结算收款",
+        "viewport": "390x844",
+        "brandPrefix": "pos",
+        "qualityGate": "passed",
+        "mobileNavigationApplies": false,
+        "mobileNavigationOmitReason": "结算页是收银台的二级流程页，不需要全局 Tab 导航"
+      },
+      {
+        "nodeId": "page-products",
+        "htmlSrc": "pages/products.html",
+        "pageIndex": 3,
+        "title": "商品列表",
+        "viewport": "390x844",
+        "brandPrefix": "pos",
+        "qualityGate": "passed",
+        "mobileNavigationActiveKey": "products"
+      },
+      {
+        "nodeId": "page-product-new",
+        "htmlSrc": "pages/product-new.html",
+        "pageIndex": 4,
+        "title": "新建商品",
+        "viewport": "390x844",
+        "brandPrefix": "pos",
+        "qualityGate": "passed",
+        "mobileNavigationApplies": false,
+        "mobileNavigationOmitReason": "新建商品是商品列表的二级表单页，通过返回键回到列表"
+      },
+      {
+        "nodeId": "page-analytics",
+        "htmlSrc": "pages/analytics.html",
+        "pageIndex": 5,
+        "title": "经营分析",
+        "viewport": "390x844",
+        "brandPrefix": "pos",
+        "qualityGate": "passed",
+        "mobileNavigationActiveKey": "analytics"
+      }
+    ],
+    "visualQualityCheckpoints": [
+      {
+        "checkpointId": "vq-anchor",
+        "dimension": "visual-anchor",
+        "expected": "收银台首屏营业额深色卡与橙色结算按钮构成主视觉锚点",
+        "evidenceTarget": "pages/cashier.html#revenue-and-settle"
+      },
+      {
+        "checkpointId": "vq-hierarchy",
+        "dimension": "information-hierarchy",
+        "expected": "营业额 > 合计/结算 > 扫码 > 购物车行 > 快捷商品",
+        "evidenceTarget": "pages/cashier.html#content"
+      },
+      {
+        "checkpointId": "vq-structure",
+        "dimension": "composition-structure",
+        "expected": "5 屏统一 390 宽度、16px 卡片、8-12px 间距节奏，首屏关键区完整可见",
+        "evidenceTarget": "pages/cashier.html#layout"
+      },
+      {
+        "checkpointId": "vq-implementation",
+        "dimension": "implementation-strategy",
+        "expected": "共享 tokens + 页内 critical-layout CSS，商品照片为真实生成素材，图标统一 Lucide",
+        "evidenceTarget": "pages/cashier.html#implementation"
+      }
+    ],
+    "implementationStrategy": "Main Agent in-context generation after full packet assembly, to keep one visual system across five screens. Each page went through apply-html-head-contract --replace-head, then headless Chromium rendering checks at 390-wide viewport.",
+    "staticRenderingEvidence": {
+      "renderEngine": "headless Chromium 1228",
+      "screenshotsFolder": ".preflight/shots",
+      "pagesChecked": [
+        "cashier",
+        "checkout",
+        "products",
+        "product-new",
+        "analytics"
+      ],
+      "noHorizontalOverflow": true,
+      "noOverlap": true
+    },
+    "viewportIntegrityEvidence": {
+      "targetViewport": "390x844",
+      "firstScreenRegionsVisible": [
+        "today revenue + goal progress",
+        "scan block",
+        "cart list",
+        "settle total + CTA"
+      ],
+      "scrollMode": "document-scroll",
+      "reservedBottomSpace": true
+    },
+    "dispatchPreflightManifest": [
+      {
+        "recorded_at": "2026-11-07T09:27:25.877Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ComplexPagePacket",
+        "laneContract": {
+          "resolvedLane": "complex_html_page",
+          "packetType": "ComplexPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-complex-build/complex-page-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+        "nodeId": "page-cashier",
+        "htmlSrc": "pages/cashier.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/cashier.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/cashier.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design",
+          "deterministicToolDir": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\" --node-id=\"page-cashier\" --html-src=\"pages/cashier.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\Code\\Trae_projects\\09_\\shop-pos\\colors_and_type.css",
+        "htmlFilePath": "d:\\Code\\Trae_projects\\09_\\shop-pos\\pages\\cashier.html",
+        "brandPrefix": "pos",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\\colors_and_type.css\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\\pages\\cashier.html\" --title=\"收银台\" --lang=\"zh-CN\" --prefix=\"pos\" --replace-head",
+        "headFillMode": "replace-head-after-body",
+        "viewportMode": null,
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "shop-pos.design": "c7546e8389a718f1a096a76210fd3379df334445bcd512f45a2a6937b4755a40"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-complex-build/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md",
+            "visual-experience/visual-experience-guidelines.md",
+            "visual-experience/visual-checkpoint-protocol.md"
+          ],
+          "optionalContextFiles": [],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": true,
+          "appliesToThisPage": true,
+          "activeKey": "cashier",
+          "contractPresent": true,
+          "structurePresent": true,
+          "canonicalHtmlIncluded": true,
+          "canonicalHtmlSource": "sharedProjectShellContract.mobileNavigation.structure.canonicalHtmlByKey.cashier",
+          "structureHash": "3add3bbbf36f83c521d8a9ddaf423ae91081615d8cda4f0431d6c96f5a8eff24",
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      },
+      {
+        "recorded_at": "2026-11-07T09:27:25.877Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ComplexPagePacket",
+        "laneContract": {
+          "resolvedLane": "complex_html_page",
+          "packetType": "ComplexPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-complex-build/complex-page-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+        "nodeId": "page-checkout",
+        "htmlSrc": "pages/checkout.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/checkout.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/checkout.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design",
+          "deterministicToolDir": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\" --node-id=\"page-checkout\" --html-src=\"pages/checkout.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\Code\\Trae_projects\\09_\\shop-pos\\colors_and_type.css",
+        "htmlFilePath": "d:\\Code\\Trae_projects\\09_\\shop-pos\\pages\\checkout.html",
+        "brandPrefix": "pos",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\\colors_and_type.css\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\\pages\\checkout.html\" --title=\"结算收款\" --lang=\"zh-CN\" --prefix=\"pos\" --replace-head",
+        "headFillMode": "replace-head-after-body",
+        "viewportMode": null,
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "shop-pos.design": "c7546e8389a718f1a096a76210fd3379df334445bcd512f45a2a6937b4755a40"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-complex-build/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md",
+            "visual-experience/visual-experience-guidelines.md",
+            "visual-experience/visual-checkpoint-protocol.md"
+          ],
+          "optionalContextFiles": [],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": false,
+          "appliesToThisPage": false,
+          "omitReason": "结算页是收银台的二级流程页，不需要全局 Tab 导航",
+          "canonicalHtmlIncluded": false,
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      },
+      {
+        "recorded_at": "2026-11-07T09:27:25.877Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ComplexPagePacket",
+        "laneContract": {
+          "resolvedLane": "complex_html_page",
+          "packetType": "ComplexPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-complex-build/complex-page-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+        "nodeId": "page-products",
+        "htmlSrc": "pages/products.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/products.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/products.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design",
+          "deterministicToolDir": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\" --node-id=\"page-products\" --html-src=\"pages/products.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\Code\\Trae_projects\\09_\\shop-pos\\colors_and_type.css",
+        "htmlFilePath": "d:\\Code\\Trae_projects\\09_\\shop-pos\\pages\\products.html",
+        "brandPrefix": "pos",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\\colors_and_type.css\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\\pages\\products.html\" --title=\"商品列表\" --lang=\"zh-CN\" --prefix=\"pos\" --replace-head",
+        "headFillMode": "replace-head-after-body",
+        "viewportMode": null,
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "shop-pos.design": "c7546e8389a718f1a096a76210fd3379df334445bcd512f45a2a6937b4755a40"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-complex-build/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md",
+            "visual-experience/visual-experience-guidelines.md",
+            "visual-experience/visual-checkpoint-protocol.md"
+          ],
+          "optionalContextFiles": [],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": true,
+          "appliesToThisPage": true,
+          "activeKey": "products",
+          "contractPresent": true,
+          "structurePresent": true,
+          "canonicalHtmlIncluded": true,
+          "canonicalHtmlSource": "sharedProjectShellContract.mobileNavigation.structure.canonicalHtmlByKey.products",
+          "structureHash": "3add3bbbf36f83c521d8a9ddaf423ae91081615d8cda4f0431d6c96f5a8eff24",
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      },
+      {
+        "recorded_at": "2026-11-07T09:27:25.877Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ComplexPagePacket",
+        "laneContract": {
+          "resolvedLane": "complex_html_page",
+          "packetType": "ComplexPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-complex-build/complex-page-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+        "nodeId": "page-product-new",
+        "htmlSrc": "pages/product-new.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/product-new.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/product-new.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design",
+          "deterministicToolDir": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\" --node-id=\"page-product-new\" --html-src=\"pages/product-new.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\Code\\Trae_projects\\09_\\shop-pos\\colors_and_type.css",
+        "htmlFilePath": "d:\\Code\\Trae_projects\\09_\\shop-pos\\pages\\product-new.html",
+        "brandPrefix": "pos",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\\colors_and_type.css\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\\pages\\product-new.html\" --title=\"新建商品\" --lang=\"zh-CN\" --prefix=\"pos\" --replace-head",
+        "headFillMode": "replace-head-after-body",
+        "viewportMode": null,
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "shop-pos.design": "c7546e8389a718f1a096a76210fd3379df334445bcd512f45a2a6937b4755a40"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-complex-build/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md",
+            "visual-experience/visual-experience-guidelines.md",
+            "visual-experience/visual-checkpoint-protocol.md"
+          ],
+          "optionalContextFiles": [],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": false,
+          "appliesToThisPage": false,
+          "omitReason": "新建商品是商品列表的二级表单页，通过返回键回到列表",
+          "canonicalHtmlIncluded": false,
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      },
+      {
+        "recorded_at": "2026-11-07T09:27:25.877Z",
+        "generatedBy": "build-page-dispatch-manifest.mjs",
+        "packetType": "ComplexPagePacket",
+        "laneContract": {
+          "resolvedLane": "complex_html_page",
+          "packetType": "ComplexPagePacket",
+          "pageRuntimeGuide": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+          "dispatchContract": "intent-workflows/intent-project-complex-build/complex-page-dispatch-contract.md"
+        },
+        "taskLinePresent": true,
+        "outputPathPresent": true,
+        "sharedTemplate": "intent-workflows/intent-project-complex-build/complex-page-runtime.md",
+        "nodeId": "page-analytics",
+        "htmlSrc": "pages/analytics.html",
+        "supplementaryReads": [],
+        "allowedWritePaths": [
+          "pages/analytics.html",
+          "assets/"
+        ],
+        "forbiddenWriteRoots": [
+          "*.design",
+          "runtime-orchestration-summary.json",
+          "validation-report.json",
+          "finish-readiness-report.json",
+          "restore-contract-report.json",
+          "page-generation-summary.json"
+        ],
+        "toolPolicy": {
+          "todoWriteAllowed": false,
+          "validationScriptsAllowed": false,
+          "previewAllowed": false,
+          "helperScriptsAllowed": false,
+          "designFileWriteAllowed": false,
+          "allowedWritePaths": [
+            "pages/analytics.html",
+            "assets/"
+          ]
+        },
+        "skillRuntime": {
+          "skillDir": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design",
+          "deterministicToolDir": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling",
+          "toolPaths": {
+            "applyHtmlHeadContract": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs",
+            "recordDispatchCompletion": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs",
+            "buildPageDispatchManifest": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\build-page-dispatch-manifest.mjs",
+            "validateDesignWorkspace": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-design-workspace.mjs",
+            "validateFinishReadiness": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-finish-readiness.mjs",
+            "validateRestoreContract": "C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\validate-restore-contract.mjs"
+          },
+          "requiredForPageSubAgent": [
+            "applyHtmlHeadContract",
+            "recordDispatchCompletion"
+          ],
+          "pathInjection": "absolute",
+          "pathContract": "Do not use {SKILL_DIR} placeholders inside Page Sub-Agent packets; use toolPaths.* absolute paths.",
+          "commandTemplates": {
+            "recordDispatchCompletion": "node \"C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\record-dispatch-completion.mjs\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\" --node-id=\"page-analytics\" --html-src=\"pages/analytics.html\" --status=completed --changed-files=<comma-separated-project-relative-files> --trace-digest=<main-agent-runtime-trace-digest> --tool-ledger-json=<tool-ledger-json-or-file>"
+          }
+        },
+        "cssFilePath": "d:\\Code\\Trae_projects\\09_\\shop-pos\\colors_and_type.css",
+        "htmlFilePath": "d:\\Code\\Trae_projects\\09_\\shop-pos\\pages\\analytics.html",
+        "brandPrefix": "pos",
+        "aestheticsMode": "free-explore",
+        "toolDisciplineBlockPresent": true,
+        "fillHtmlHeadCommand": "node \"C:\\Users\\Aden\\.trae-cn\\plugins\\trae-remote-official\\trae-design\\0.1.3\\skills\\solo-design\\shared-runtime\\deterministic-tooling\\apply-html-head-contract.mjs\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\\colors_and_type.css\" \"d:\\Code\\Trae_projects\\09_\\shop-pos\\pages\\analytics.html\" --title=\"经营分析\" --lang=\"zh-CN\" --prefix=\"pos\" --replace-head",
+        "headFillMode": "replace-head-after-body",
+        "viewportMode": null,
+        "completionSchemaExpected": "full",
+        "restoreFields": null,
+        "restoreContractStatus": null,
+        "restoreCompactPacket": null,
+        "deterministicCommands": null,
+        "sourceAuthorityLock": null,
+        "preDispatchFileHashes": {
+          "shop-pos.design": "c7546e8389a718f1a096a76210fd3379df334445bcd512f45a2a6937b4755a40"
+        },
+        "contextPreflight": {
+          "workflowPath": "intent-workflows/intent-project-complex-build/INTENT_WORKFLOW.md",
+          "requiredContextFiles": [
+            "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+            "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+            "shared-runtime/agent-dispatch-runtime/shared-page-rendering-kernel.md",
+            "delivery-quality/page-rendering-quality-gate.md",
+            "delivery-quality/design-artifact-validation.md",
+            "delivery-quality/delivery-evidence-contract.md",
+            "visual-experience/visual-experience-guidelines.md",
+            "visual-experience/visual-checkpoint-protocol.md"
+          ],
+          "optionalContextFiles": [],
+          "passed": true
+        },
+        "pageSliceOnly": true,
+        "requiredFieldsPresent": true,
+        "missingFields": [],
+        "fillHtmlHeadCommandValid": true,
+        "mobileNavigation": {
+          "required": true,
+          "appliesToThisPage": true,
+          "activeKey": "analytics",
+          "contractPresent": true,
+          "structurePresent": true,
+          "canonicalHtmlIncluded": true,
+          "canonicalHtmlSource": "sharedProjectShellContract.mobileNavigation.structure.canonicalHtmlByKey.analytics",
+          "structureHash": "3add3bbbf36f83c521d8a9ddaf423ae91081615d8cda4f0431d6c96f5a8eff24",
+          "missingFields": []
+        },
+        "persistedToSummary": true,
+        "taskQueryAudited": false,
+        "proofSource": "summary-only",
+        "largeWorkflowFilesInTaskQuery": null
+      }
+    ],
+    "wiringRegistrationEvidence": {
+      "expectedDomIds": [
+        "cart-checkout",
+        "nav-products",
+        "nav-analytics",
+        "checkout-back",
+        "checkout-done",
+        "product-add",
+        "nav-cashier",
+        "product-new-back",
+        "product-save",
+        "product-save-main"
+      ],
+      "allExpectedDomIdsRegistered": true,
+      "missingDomIds": [],
+      "visibleWiringCount": 2,
+      "visibleWiringLimit": 5,
+      "acyclic": true
+    },
+    "expectedDispatches": [
+      {
+        "nodeId": "page-cashier",
+        "pageId": "page-cashier",
+        "targetPageId": "page-cashier",
+        "htmlSrc": "pages/cashier.html",
+        "packetType": "ComplexPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/cashier.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "main-agent-in-context-page-cashier-20261107",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-11-07T09:27:50.748Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-checkout",
+        "pageId": "page-checkout",
+        "targetPageId": "page-checkout",
+        "htmlSrc": "pages/checkout.html",
+        "packetType": "ComplexPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/checkout.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "main-agent-in-context-page-checkout-20261107",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-11-07T09:27:50.851Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-products",
+        "pageId": "page-products",
+        "targetPageId": "page-products",
+        "htmlSrc": "pages/products.html",
+        "packetType": "ComplexPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/products.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "main-agent-in-context-page-products-20261107",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-11-07T09:27:50.952Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-product-new",
+        "pageId": "page-product-new",
+        "targetPageId": "page-product-new",
+        "htmlSrc": "pages/product-new.html",
+        "packetType": "ComplexPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/product-new.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "main-agent-in-context-page-product-new-20261107",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-11-07T09:27:51.058Z",
+        "source": "record-dispatch-completion.mjs"
+      },
+      {
+        "nodeId": "page-analytics",
+        "pageId": "page-analytics",
+        "targetPageId": "page-analytics",
+        "htmlSrc": "pages/analytics.html",
+        "packetType": "ComplexPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/analytics.html"
+        ],
+        "toolCallLedger": {
+          "source": "main-agent-runtime-trace",
+          "traceDigest": "main-agent-in-context-page-analytics-20261107",
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        },
+        "recordedAt": "2026-11-07T09:27:51.156Z",
+        "source": "record-dispatch-completion.mjs"
+      }
+    ],
+    "mainAgentPostDispatchMutations": [
+      {
+        "path": "shop-pos.design",
+        "owner": "main-agent",
+        "reason": "在画布中注册 7 个商品图片节点（image-001~007）并补齐页面节点 schema",
+        "recordedAt": "2026-11-07T09:32:20.894Z"
+      }
+    ],
+    "validationHistory": [
+      {
+        "reportPath": "validation-report.json",
+        "reportHash": "760b6504bee20ece2397ad79dc7344de2c3ee8120b7940994d53082944910a72",
+        "checkedAt": "2026-11-07T09:28:02.872Z",
+        "success": false,
+        "exitCode": 1,
+        "renderBlockingErrorCount": 15,
+        "repairPlanHints": [
+          "mobile-navigation-consistency",
+          "mobile-navigation-consistency",
+          "mobile-navigation-consistency"
+        ],
+        "errorSignatures": [
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[design-file] Validation failed for .design file batch: ======================================== [FAIL] Validation failed ---------------------------------------- Found 31 issues: 1. [data[0].title] must be a string 2. [data[0].type] invalid value \"undefined\", allowed: page | theme | image 3. [data[0].version] must be a positive integer 4. [data[0].createdAt] must be a positive integer (timestamp) 5. [data[0].canvasData] must be an object 6. [data[1].title] must be a string 7. [data[1].type] invalid value \"undefined\", allowed: page | theme | image 8. [data[1].version] must be a positive integer 9. [data[1].createdAt] must be a positive integer (timestamp) 10. [data[1].canvasData] must be an object 11. [data[2].title] must be a string 12. [data[2].type] invalid value \"undefined\", allowed: page | theme | image 13. [data[2].version] must be a positive integer 14. [data[2].createdAt] must be a positive integer (timestamp) 15. [data[2].canvasData] must be an object 16. [data[3].title] must be a string 17. [data[3].type] invalid value \"undefined\", allowed: page | theme | image 18. [data[3].version] must be a positive integer 19. [data[3].createdAt] must be a positive integer (timestamp) 20. [data[3].canvasData] must be an object 21. [data[4].title] must be a string 22. [data[4].type] invalid value \"undefined\", allowed: page | theme | image 23. [data[4].version] must be a positive integer 24. [data[4].createdAt] must be a positive integer (timestamp) 25. [data[4].canvasData] must be an object 26. [root.data] data array must contain at least one page or image node; theme nodes are legacy optional 27. [pages/analytics.html] HTML file exists but is not registered in canvas: pages/analytics.html exists in pages/ but has no corresponding page node in the .design file's data array. Fix: add a page node for this file to the data array 28. [pages/cashier.html] HTML file exists but is not registered in canvas: pages/cashier.html exists in pages/ but has no corresponding page node in the .design file's data array. Fix: add a page node for this file to the data array 29. [pages/checkout.html] HTML file exists but is not registered in canvas: pages/checkout.html exists in pages/ but has no corresponding page node in the .design file's data array. Fix: add a page node for this file to the data array 30. [pages/product-new.html] HTML file exists but is not registered in canvas: pages/product-new.html exists in pages/ but has no corresponding page node in the .design file's data array. Fix: add a page node for this file to the data array 31. [pages/products.html] HTML file exists but is not registered in canvas: pages/products.html exists in pages/ but has no corresponding page node in the .design file's data array. Fix: add a page node for this file to the data array ========================================",
+            "signature": "2b55ded98f31d3b2c2a6176de6661257d4ccc2dde49bed6b17dd861c503e07bd"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[device-type-consistency] orchestration-summary project.deviceType=\"mobile\" exists but .design config.deviceType is missing. Generated design projects must declare config.deviceType.",
+            "signature": "eb589c9c2c8c67bc216e1aac012a77d5b374dcbb92f8181e56d0716db2b663d2"
+          },
+          {
+            "errorClass": "mobile-navigation-consistency",
+            "normalized": "[mobile-navigation-consistency] pages/cashier.html: mobile nav labels must include whitespace-nowrap/truncate so Chinese tab labels do not wrap. Repair: rebuild the Page Packet with Mobile Navigation Contract and copy canonicalNavHtml. If this is post-validation repair, run repair-mobile-navigation-flow.mjs once; do not patch individual span/data-dom-id/class fragments.",
+            "signature": "bdd7857713999e42536c106c9ca4d7fbfb2a61bba4dcb8f0afcadab984c1be4f"
+          },
+          {
+            "errorClass": "mobile-navigation-consistency",
+            "normalized": "[mobile-navigation-consistency] pages/cashier.html: mobile nav grid class missing does not match item count (grid-cols-3). Repair: rebuild the Page Packet with Mobile Navigation Contract and copy canonicalNavHtml. If this is post-validation repair, run repair-mobile-navigation-flow.mjs once; do not patch individual span/data-dom-id/class fragments.",
+            "signature": "18c1cc67a2524caf54f4127f6d2667cd0041e0b22aa60b85bc2b5f5eb6e61484"
+          },
+          {
+            "errorClass": "mobile-navigation-consistency",
+            "normalized": "[mobile-navigation-consistency] pages/products.html: mobile nav labels must include whitespace-nowrap/truncate so Chinese tab labels do not wrap. Repair: rebuild the Page Packet with Mobile Navigation Contract and copy canonicalNavHtml. If this is post-validation repair, run repair-mobile-navigation-flow.mjs once; do not patch individual span/data-dom-id/class fragments.",
+            "signature": "7747d90178dbf93f5dd44804a5847c5345e85aaba923cad3c73e31ccad22d6cb"
+          },
+          {
+            "errorClass": "mobile-navigation-consistency",
+            "normalized": "[mobile-navigation-consistency] pages/products.html: mobile nav grid class missing does not match item count (grid-cols-3). Repair: rebuild the Page Packet with Mobile Navigation Contract and copy canonicalNavHtml. If this is post-validation repair, run repair-mobile-navigation-flow.mjs once; do not patch individual span/data-dom-id/class fragments.",
+            "signature": "d04aec4128a5ec164d6a65923cc962afbd9a8a44d7b0d86b198414512cb783b8"
+          },
+          {
+            "errorClass": "mobile-navigation-consistency",
+            "normalized": "[mobile-navigation-consistency] pages/analytics.html: mobile nav labels must include whitespace-nowrap/truncate so Chinese tab labels do not wrap. Repair: rebuild the Page Packet with Mobile Navigation Contract and copy canonicalNavHtml. If this is post-validation repair, run repair-mobile-navigation-flow.mjs once; do not patch individual span/data-dom-id/class fragments.",
+            "signature": "a75f37c310e14fbb96f991c19bebb02298d40b81b3ffc46d966943b12bb1b09f"
+          },
+          {
+            "errorClass": "mobile-navigation-consistency",
+            "normalized": "[mobile-navigation-consistency] pages/analytics.html: mobile nav grid class missing does not match item count (grid-cols-3). Repair: rebuild the Page Packet with Mobile Navigation Contract and copy canonicalNavHtml. If this is post-validation repair, run repair-mobile-navigation-flow.mjs once; do not patch individual span/data-dom-id/class fragments.",
+            "signature": "7ac5ef1f6f100ba8d1557e6c023b310c8a236a1fd6b76067ba8cbca18ce6d5d4"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[assets-coverage] Image file \"assets/product-bag.jpg\" exists on disk but is not registered as a type:\"image\" node in any .design file. Every image asset must have a corresponding image node so it surfaces on the canvas. Fix: append an image node to .design (see intent-workflows/intent-project-complex-build/01-graphic-asset-preparation.md or intent-workflows/intent-project-mutation/edit-existing-project.md Step 2b').",
+            "signature": "111a13a493dbb53ba10480207d3c3194e83d83b0de5713a2639981c174aa2050"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[assets-coverage] Image file \"assets/product-cigarette.jpg\" exists on disk but is not registered as a type:\"image\" node in any .design file. Every image asset must have a corresponding image node so it surfaces on the canvas. Fix: append an image node to .design (see intent-workflows/intent-project-complex-build/01-graphic-asset-preparation.md or intent-workflows/intent-project-mutation/edit-existing-project.md Step 2b').",
+            "signature": "8bf617cad0952d585959d90e8063904babf3aa7f2bc6d47027eb8dd890dee520"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[assets-coverage] Image file \"assets/product-lighter.jpg\" exists on disk but is not registered as a type:\"image\" node in any .design file. Every image asset must have a corresponding image node so it surfaces on the canvas. Fix: append an image node to .design (see intent-workflows/intent-project-complex-build/01-graphic-asset-preparation.md or intent-workflows/intent-project-mutation/edit-existing-project.md Step 2b').",
+            "signature": "a64a7281ae7a95015a24d9a50da0d06b094572f3ae2149a8f1c362dab547a73f"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[assets-coverage] Image file \"assets/product-noodles.jpg\" exists on disk but is not registered as a type:\"image\" node in any .design file. Every image asset must have a corresponding image node so it surfaces on the canvas. Fix: append an image node to .design (see intent-workflows/intent-project-complex-build/01-graphic-asset-preparation.md or intent-workflows/intent-project-mutation/edit-existing-project.md Step 2b').",
+            "signature": "58c41dcdf9159ba290871a035775125d1844ac1ab662e3ef48d1679f3ab194b8"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[assets-coverage] Image file \"assets/product-sausage.jpg\" exists on disk but is not registered as a type:\"image\" node in any .design file. Every image asset must have a corresponding image node so it surfaces on the canvas. Fix: append an image node to .design (see intent-workflows/intent-project-complex-build/01-graphic-asset-preparation.md or intent-workflows/intent-project-mutation/edit-existing-project.md Step 2b').",
+            "signature": "8f2bdb347890ea551b12517244f01c9fdf41fc72e3fd69a9f396cd135b7a9767"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[assets-coverage] Image file \"assets/product-tissue.jpg\" exists on disk but is not registered as a type:\"image\" node in any .design file. Every image asset must have a corresponding image node so it surfaces on the canvas. Fix: append an image node to .design (see intent-workflows/intent-project-complex-build/01-graphic-asset-preparation.md or intent-workflows/intent-project-mutation/edit-existing-project.md Step 2b').",
+            "signature": "ad43ce06461b2c2fabfeb43a011302b91d51c880b0823737eedcce7002e0a7ab"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[assets-coverage] Image file \"assets/product-water.jpg\" exists on disk but is not registered as a type:\"image\" node in any .design file. Every image asset must have a corresponding image node so it surfaces on the canvas. Fix: append an image node to .design (see intent-workflows/intent-project-complex-build/01-graphic-asset-preparation.md or intent-workflows/intent-project-mutation/edit-existing-project.md Step 2b').",
+            "signature": "1693cfcf348062e240cb3aed141bdb436e051e5a10f86433a5785f4d81628a03"
+          }
+        ],
+        "terminalState": null
+      },
+      {
+        "reportPath": "validation-report.json",
+        "reportHash": "5adbde780a0763e79a4297751c2d2f80c05207358062b9929228fcaa425e4f5a",
+        "checkedAt": "2026-11-07T09:31:44.359Z",
+        "success": false,
+        "exitCode": 1,
+        "renderBlockingErrorCount": 5,
+        "repairPlanHints": [],
+        "errorSignatures": [
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[dispatch-changed-files] pages/cashier.html: controlled file changed after dispatch preflight without mainAgentPostDispatchMutations evidence: shop-pos.design",
+            "signature": "86b210fdcb547aab5e4d7f0a4ef0b67a6e0f9be02532b82f1a66a385275a1844"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[dispatch-changed-files] pages/checkout.html: controlled file changed after dispatch preflight without mainAgentPostDispatchMutations evidence: shop-pos.design",
+            "signature": "dfa72cbc49d7b878ccc608813ef2de92edd667c8b0d62af80baee68d189c5fa8"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[dispatch-changed-files] pages/products.html: controlled file changed after dispatch preflight without mainAgentPostDispatchMutations evidence: shop-pos.design",
+            "signature": "ea39a269a6b3db03a1e37442a9690f194910bad2f52487f3b80197fea823372e"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[dispatch-changed-files] pages/product-new.html: controlled file changed after dispatch preflight without mainAgentPostDispatchMutations evidence: shop-pos.design",
+            "signature": "2486305dfff0c8a78e072b51196948d4f897959ecdf0620418c812f7af75abe6"
+          },
+          {
+            "errorClass": "artifact-readiness",
+            "normalized": "[dispatch-changed-files] pages/analytics.html: controlled file changed after dispatch preflight without mainAgentPostDispatchMutations evidence: shop-pos.design",
+            "signature": "645ce349090190d4dd4cd93a2600b3807d9e9f73ff68e135adb1e4d202501f69"
+          }
+        ],
+        "terminalState": null
+      },
+      {
+        "reportPath": "revalidation-report.json",
+        "reportHash": "a49eb525e94ee80895a0182f0b65740f28c8b014c7244467d1bee230efbef66f",
+        "checkedAt": "2026-11-07T09:32:39.224Z",
+        "success": true,
+        "exitCode": 0,
+        "renderBlockingErrorCount": 0,
+        "repairPlanHints": [],
+        "errorSignatures": [],
+        "terminalState": null
+      }
+    ],
+    "validationRepairLedger": [
+      {
+        "failedReportPath": "validation-report.json",
+        "failedReportHash": "760b6504bee20ece2397ad79dc7344de2c3ee8120b7940994d53082944910a72",
+        "repairWorkflowReadPath": "intent-workflows/intent-project-mutation/main-agent-repair-workflow.md",
+        "repairStartedAt": "2026-11-07T09:28:48.917Z",
+        "repairEntryStatus": "started-awaiting-owner-batch-repair",
+        "ownerTriage": [
+          {
+            "owner": "main-agent",
+            "errorClass": "mobile-navigation-consistency",
+            "affectedFiles": [
+              "pages/cashier.html"
+            ],
+            "repairScope": "all-pages-with-mobile-nav",
+            "strategy": "run_repair_mobile_navigation_once"
+          },
+          {
+            "owner": "main-agent",
+            "errorClass": "mobile-navigation-consistency",
+            "affectedFiles": [
+              "pages/products.html"
+            ],
+            "repairScope": "all-pages-with-mobile-nav",
+            "strategy": "run_repair_mobile_navigation_once"
+          },
+          {
+            "owner": "main-agent",
+            "errorClass": "mobile-navigation-consistency",
+            "affectedFiles": [
+              "pages/analytics.html"
+            ],
+            "repairScope": "all-pages-with-mobile-nav",
+            "strategy": "run_repair_mobile_navigation_once"
+          }
+        ],
+        "repairPlanHints": [
+          {
+            "errorClass": "mobile-navigation-consistency",
+            "owner": "main-agent",
+            "repairScope": "all-pages-with-mobile-nav",
+            "strategy": "run_repair_mobile_navigation_once",
+            "affectedFiles": [
+              "pages/cashier.html"
+            ],
+            "repairReportPath": "mobile-nav-repair-report.json",
+            "repairAlreadyAttempted": false,
+            "allowSourceRead": "no-full-html-read",
+            "maxValidationRuns": 3
+          },
+          {
+            "errorClass": "mobile-navigation-consistency",
+            "owner": "main-agent",
+            "repairScope": "all-pages-with-mobile-nav",
+            "strategy": "run_repair_mobile_navigation_once",
+            "affectedFiles": [
+              "pages/products.html"
+            ],
+            "repairReportPath": "mobile-nav-repair-report.json",
+            "repairAlreadyAttempted": false,
+            "allowSourceRead": "no-full-html-read",
+            "maxValidationRuns": 3
+          },
+          {
+            "errorClass": "mobile-navigation-consistency",
+            "owner": "main-agent",
+            "repairScope": "all-pages-with-mobile-nav",
+            "strategy": "run_repair_mobile_navigation_once",
+            "affectedFiles": [
+              "pages/analytics.html"
+            ],
+            "repairReportPath": "mobile-nav-repair-report.json",
+            "repairAlreadyAttempted": false,
+            "allowSourceRead": "no-full-html-read",
+            "maxValidationRuns": 3
+          }
+        ],
+        "repairActions": [],
+        "revalidationReportPath": null,
+        "revalidationReportHash": null,
+        "revalidationSuccess": null,
+        "blockedReason": null
+      },
+      {
+        "failedReportPath": "validation-report.json",
+        "failedReportHash": "5adbde780a0763e79a4297751c2d2f80c05207358062b9929228fcaa425e4f5a",
+        "repairWorkflowReadPath": "intent-workflows/intent-project-mutation/main-agent-repair-workflow.md",
+        "repairStartedAt": "2026-11-07T09:32:09.912Z",
+        "repairEntryStatus": "revalidated-success",
+        "ownerTriage": [
+          {
+            "owner": "main-agent",
+            "errorClass": "artifact-readiness",
+            "affectedFiles": [],
+            "repairScope": "repair_design_registration_or_file_reference_only",
+            "strategy": "read .design and affected file metadata only"
+          },
+          {
+            "owner": "main-agent",
+            "errorClass": "artifact-readiness",
+            "affectedFiles": [],
+            "repairScope": "repair_design_registration_or_file_reference_only",
+            "strategy": "read .design and affected file metadata only"
+          },
+          {
+            "owner": "main-agent",
+            "errorClass": "artifact-readiness",
+            "affectedFiles": [],
+            "repairScope": "repair_design_registration_or_file_reference_only",
+            "strategy": "read .design and affected file metadata only"
+          },
+          {
+            "owner": "main-agent",
+            "errorClass": "artifact-readiness",
+            "affectedFiles": [],
+            "repairScope": "repair_design_registration_or_file_reference_only",
+            "strategy": "read .design and affected file metadata only"
+          },
+          {
+            "owner": "main-agent",
+            "errorClass": "artifact-readiness",
+            "affectedFiles": [],
+            "repairScope": "repair_design_registration_or_file_reference_only",
+            "strategy": "read .design and affected file metadata only"
+          }
+        ],
+        "repairPlanHints": [],
+        "repairActions": [
+          {
+            "owner": "main-agent",
+            "errorClass": "artifact-readiness",
+            "affectedFiles": [
+              "shop-pos.design",
+              "runtime-orchestration-summary.json"
+            ],
+            "action": "repair_design_registration_or_file_reference_only",
+            "observedFileHashes": [
+              {
+                "path": "shop-pos.design",
+                "hash": "bb3c9690335a2386e7251c5cc7ed1691f0751fec040619672b4f4a4b67ee240e"
+              },
+              {
+                "path": "runtime-orchestration-summary.json",
+                "hash": "3d33af0ebd98aea1acb056c2a5e5ccc31ef40134e0c183df2cb0e1252998f136"
+              }
+            ],
+            "preEditFileHashes": [],
+            "postEditFileHashes": [],
+            "repairOwnedFields": [
+              "artifact-readiness"
+            ],
+            "recordedAt": "2026-11-07T09:32:33.158Z",
+            "repairActionTableRequired": true
+          }
+        ],
+        "revalidationReportPath": "revalidation-report.json",
+        "revalidationReportHash": "a49eb525e94ee80895a0182f0b65740f28c8b014c7244467d1bee230efbef66f",
+        "revalidationSuccess": true,
+        "blockedReason": null,
+        "revalidationRecordedAt": "2026-11-07T09:32:47.729Z"
+      }
+    ],
+    "repairEntryEvidence": [
+      {
+        "failedReportPath": "validation-report.json",
+        "failedReportHash": "760b6504bee20ece2397ad79dc7344de2c3ee8120b7940994d53082944910a72",
+        "repairWorkflowReadPath": "intent-workflows/intent-project-mutation/main-agent-repair-workflow.md",
+        "repairStartedAt": "2026-11-07T09:28:48.917Z",
+        "ledgerIndex": 0,
+        "ownerTriageCount": 3,
+        "repairActionCount": 0,
+        "revalidationReportPath": null,
+        "revalidationReportHash": null,
+        "revalidationSuccess": null
+      },
+      {
+        "failedReportPath": "validation-report.json",
+        "failedReportHash": "5adbde780a0763e79a4297751c2d2f80c05207358062b9929228fcaa425e4f5a",
+        "repairWorkflowReadPath": "intent-workflows/intent-project-mutation/main-agent-repair-workflow.md",
+        "repairStartedAt": "2026-11-07T09:32:09.912Z",
+        "ledgerIndex": 1,
+        "ownerTriageCount": 5,
+        "repairActionCount": 1,
+        "revalidationReportPath": "revalidation-report.json",
+        "revalidationReportHash": "a49eb525e94ee80895a0182f0b65740f28c8b014c7244467d1bee230efbef66f",
+        "revalidationSuccess": true
+      }
+    ]
+  },
+  "pages": [
+    {
+      "nodeId": "page-cashier",
+      "htmlSrc": "pages/cashier.html",
+      "pageIndex": 1,
+      "title": "收银台",
+      "viewport": "390x844",
+      "brandPrefix": "pos",
+      "mobileNavigationActiveKey": "cashier"
+    },
+    {
+      "nodeId": "page-checkout",
+      "htmlSrc": "pages/checkout.html",
+      "pageIndex": 2,
+      "title": "结算收款",
+      "viewport": "390x844",
+      "brandPrefix": "pos",
+      "mobileNavigationApplies": false,
+      "mobileNavigationOmitReason": "结算页是收银台的二级流程页，不需要全局 Tab 导航"
+    },
+    {
+      "nodeId": "page-products",
+      "htmlSrc": "pages/products.html",
+      "pageIndex": 3,
+      "title": "商品列表",
+      "viewport": "390x844",
+      "brandPrefix": "pos",
+      "mobileNavigationActiveKey": "products"
+    },
+    {
+      "nodeId": "page-product-new",
+      "htmlSrc": "pages/product-new.html",
+      "pageIndex": 4,
+      "title": "新建商品",
+      "viewport": "390x844",
+      "brandPrefix": "pos",
+      "mobileNavigationApplies": false,
+      "mobileNavigationOmitReason": "新建商品是商品列表的二级表单页，通过返回键回到列表"
+    },
+    {
+      "nodeId": "page-analytics",
+      "htmlSrc": "pages/analytics.html",
+      "pageIndex": 5,
+      "title": "经营分析",
+      "viewport": "390x844",
+      "brandPrefix": "pos",
+      "mobileNavigationActiveKey": "analytics"
+    }
+  ],
+  "skillProvenance": {
+    "name": "solo-design",
+    "version": "2026.10.13.09.48.16",
+    "version_source": "skill-release-manifest.json"
+  }
+}

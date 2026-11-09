@@ -1,0 +1,333 @@
+{
+  "data": [
+    {
+      "id": "page-cashier",
+      "title": "收银台",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1794042420000,
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 0,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-06414511",
+          "measuredAt": 1794045706668
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/cashier.html",
+        "interactions": [
+          {
+            "domId": "cart-checkout",
+            "targetPageId": "page-checkout",
+            "transitionLabel": "去结算"
+          },
+          {
+            "domId": "nav-products",
+            "targetPageId": "page-products",
+            "hideEdge": true,
+            "transitionLabel": "底部导航 · 商品"
+          },
+          {
+            "domId": "nav-analytics",
+            "targetPageId": "page-analytics",
+            "hideEdge": true,
+            "transitionLabel": "底部导航 · 经营"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-checkout",
+      "title": "结算收款",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1794042420000,
+      "canvasData": {
+        "x": 169,
+        "y": 0,
+        "group": 0,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 972,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-d2d4a60c",
+          "measuredAt": 1794045706668
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/checkout.html",
+        "interactions": [
+          {
+            "domId": "checkout-back",
+            "targetPageId": "page-cashier",
+            "hideEdge": true,
+            "transitionLabel": "返回收银台"
+          },
+          {
+            "domId": "checkout-done",
+            "targetPageId": "page-cashier",
+            "hideEdge": true,
+            "transitionLabel": "确认收款后回到收银台"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-products",
+      "title": "商品列表",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1794042420000,
+      "canvasData": {
+        "x": 0,
+        "y": 393,
+        "group": 0,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-9c4b70e4",
+          "measuredAt": 1794045706668
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/products.html",
+        "interactions": [
+          {
+            "domId": "product-add",
+            "targetPageId": "page-product-new",
+            "transitionLabel": "新建商品"
+          },
+          {
+            "domId": "nav-cashier",
+            "targetPageId": "page-cashier",
+            "hideEdge": true,
+            "transitionLabel": "底部导航 · 收银台"
+          },
+          {
+            "domId": "nav-analytics",
+            "targetPageId": "page-analytics",
+            "hideEdge": true,
+            "transitionLabel": "底部导航 · 经营"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-product-new",
+      "title": "新建商品",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1794042420000,
+      "canvasData": {
+        "x": 169,
+        "y": 393,
+        "group": 0,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 900,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-03c7d2c8",
+          "measuredAt": 1794045706668
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/product-new.html",
+        "interactions": [
+          {
+            "domId": "product-new-back",
+            "targetPageId": "page-products",
+            "hideEdge": true,
+            "transitionLabel": "返回商品列表"
+          },
+          {
+            "domId": "product-save",
+            "targetPageId": "page-products",
+            "hideEdge": true,
+            "transitionLabel": "保存后回到商品列表"
+          },
+          {
+            "domId": "product-save-main",
+            "targetPageId": "page-products",
+            "hideEdge": true,
+            "transitionLabel": "保存商品后回到商品列表"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-analytics",
+      "title": "经营分析",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1794042420000,
+      "canvasData": {
+        "x": 0,
+        "y": 765,
+        "group": 0,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 1014,
+          "viewportWidth": 375,
+          "sourceHash": "fnv1a-b2c763c8",
+          "measuredAt": 1794045706668
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/analytics.html",
+        "interactions": [
+          {
+            "domId": "nav-cashier",
+            "targetPageId": "page-cashier",
+            "hideEdge": true,
+            "transitionLabel": "底部导航 · 收银台"
+          },
+          {
+            "domId": "nav-products",
+            "targetPageId": "page-products",
+            "hideEdge": true,
+            "transitionLabel": "底部导航 · 商品"
+          }
+        ]
+      }
+    },
+    {
+      "id": "image-001",
+      "title": "矿泉水",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1794043747501,
+      "canvasData": {
+        "x": 0,
+        "y": 1170,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/product-water.jpg"
+      }
+    },
+    {
+      "id": "image-002",
+      "title": "纸巾",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1794043747502,
+      "canvasData": {
+        "x": 169,
+        "y": 1170,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/product-tissue.jpg"
+      }
+    },
+    {
+      "id": "image-003",
+      "title": "方便面",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1794043747503,
+      "canvasData": {
+        "x": 338,
+        "y": 1170,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/product-noodles.jpg"
+      }
+    },
+    {
+      "id": "image-004",
+      "title": "火腿肠",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1794043747504,
+      "canvasData": {
+        "x": 507,
+        "y": 1170,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/product-sausage.jpg"
+      }
+    },
+    {
+      "id": "image-005",
+      "title": "香烟",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1794043747505,
+      "canvasData": {
+        "x": 676,
+        "y": 1170,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/product-cigarette.jpg"
+      }
+    },
+    {
+      "id": "image-006",
+      "title": "塑料袋",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1794043747506,
+      "canvasData": {
+        "x": 845,
+        "y": 1170,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/product-bag.jpg"
+      }
+    },
+    {
+      "id": "image-007",
+      "title": "打火机",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1794043747507,
+      "canvasData": {
+        "x": 1014,
+        "y": 1170,
+        "naturalSize": {
+          "width": 1920,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/product-lighter.jpg"
+      }
+    }
+  ],
+  "config": {
+    "autoLayout": true,
+    "deviceType": "mobile",
+    "projectName": "小店收银 · 精简版（收银台）",
+    "visualEditorEnabled": true,
+    "showEdge": true
+  }
+}
