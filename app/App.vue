@@ -17,7 +17,8 @@ export default {
 
 <style lang="scss">
 /* ===================== 基础版面 ===================== */
-page {
+page,
+.pos-app {
   /* 设计稿设计令牌（colors_and_type.css 原值），页面内通过 var(--pos-*) 引用 */
   --pos-primary-50: #EFF4FF;
   --pos-primary-100: #DCE7FF;
