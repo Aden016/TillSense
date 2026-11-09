@@ -52,9 +52,16 @@ export default {
         {
           title: '商品与供货',
           items: [
+            { name: '库存盘点', desc: '实盘差异调整 · 自动留痕', icon: 'checkbox', url: '/pages/stocktake/stocktake' },
             { name: '供应商', desc: '进货记录与欠款汇总', icon: 'shop', url: '/pages/suppliers/suppliers' },
             { name: '导入导出', desc: 'CSV 批量建档 / 盘点 / 备份', icon: 'download', url: '/pages/data/data' },
             { name: '店铺信息', desc: '店名与收银员，收银页副标题显示', icon: 'shop', action: 'shop' }
+          ]
+        },
+        {
+          title: '数据与安全',
+          items: [
+            { name: '操作日志', desc: '盘点 / 库存调整 / 退货 / 改价', icon: 'list', url: '/pages/logs/logs' }
           ]
         },
         {

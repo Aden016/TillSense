@@ -28,18 +28,27 @@ await run('buildVoidSqls：全称重明细只 2 条（状态 + 日志）', () =>
   assert.strictEqual(sqls.length, 2)
   assert.ok(!sqls.some(s => /UPDATE products/.test(s)), '无回库存 SQL')
 })
+await run('buildVoidSqls：部分退货后只回剩余库存', () => {
+  const partialItems = [
+    { product_id: 1, name: '可乐', qty: 2, refunded_qty: 1.5, unit_type: 'fixed' }
+  ]
+  const sqls = buildVoidSqls(order, partialItems, now)
+  assert.match(sqls[1], /stock = stock \+ 0\.5/)
+  assert.ok(!sqls.some(s => /stock = stock \+ 2/.test(s)), '不能按原始 2 件重复回库')
+  assert.match(sqls[2], /历史已退 1\.5/)
+})
 await run('buildRefundOrderSqls：状态置 refunded + 退货日志', () => {
   const sqls = buildRefundOrderSqls(order, items, now)
   assert.match(sqls[0], /UPDATE orders SET status = 'refunded' WHERE id = 7 AND status = 'ok'/)
   assert.match(sqls[sqls.length - 1], /'退货'/)
 })
 await run('buildItemRefundSqls：refunds 行 + 回库存 + 日志，金额分位整算', () => {
-  const item = { product_id: 1, name: '可乐', qty: 3, price: 3.5, cost: 2, unit_type: 'fixed' }
+  const item = { id: 41, product_id: 1, name: '可乐', qty: 3, price: 3.5, cost: 2, unit_type: 'fixed' }
   const sqls = buildItemRefundSqls(order, item, 1, now)
   assert.strictEqual(sqls.length, 3)
   assert.match(sqls[0], /INSERT INTO refunds/, 'refunds 行先写')
-  assert.match(sqls[0], /order_id, product_id, name, qty, amount, cost, created_at/)
-  assert.match(sqls[0], /7, 1, '可乐', 1, 3\.5, 2,/, 'amount=3.5×1、cost=2×1')
+  assert.match(sqls[0], /order_id, order_item_id, product_id, name, qty, amount, cost, created_at/)
+  assert.match(sqls[0], /7, 41, 1, '可乐', 1, 3\.5, 2,/, 'amount=3.5×1、cost=2×1')
   assert.match(sqls[1], /stock = stock \+ 1, updated_at = 1700000000000 WHERE id = 1/)
   assert.match(sqls[2], /'退货'/)
 })
@@ -51,7 +60,23 @@ await run('buildItemRefundSqls：称重商品只冲金额不回库存', () => {
 })
 await run('buildItemRefundSqls：qty 超购买数量抛错', () => {
   const item = { product_id: 1, name: '可乐', qty: 2, price: 3.5, cost: 2, unit_type: 'fixed' }
-  assert.throws(() => buildItemRefundSqls(order, item, 3, now), /不能超过/)
+  assert.throws(() => buildItemRefundSqls(order, item, 3, now), /超过可退数量/)
+})
+await run('buildItemRefundSqls：累计已退后再次超额必须拦截', () => {
+  const item = { id: 1, product_id: 1, name: '可乐', qty: 3, price: 3.5, cost: 2, unit_type: 'fixed' }
+  assert.doesNotThrow(() => buildItemRefundSqls(order, item, 2, now, { refundedQty: 0 }))
+  assert.throws(
+    () => buildItemRefundSqls(order, item, 2, now, { refundedQty: 2 }),
+    /剩余 1/
+  )
+})
+await run('buildItemRefundSqls：退完可同步把订单置为 refunded', () => {
+  const item = { id: 1, product_id: 1, name: '可乐', qty: 3, price: 3.5, cost: 2, unit_type: 'fixed' }
+  const sqls = buildItemRefundSqls(order, item, 1, now, {
+    refundedQty: 2,
+    markOrderRefunded: true
+  })
+  assert.match(sqls[sqls.length - 1], /UPDATE orders SET status = 'refunded'/)
 })
 await run('buildItemRefundSqls：qty <= 0 抛错', () => {
   const item = { product_id: 1, name: '可乐', qty: 2, price: 3.5, cost: 2, unit_type: 'fixed' }

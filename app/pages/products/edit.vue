@@ -157,8 +157,9 @@
 
 <script>
 import { showModal, showToast } from '@/utils/feedback.js'
-import { select, exec, esc } from '@/utils/db.js'
+import { select, exec, esc, transaction } from '@/utils/db.js'
 import { fmt } from '@/utils/money.js'
+import { buildStockAdjustmentSqls } from '@/utils/stocktake.js'
 
 const DEFAULT_CATEGORIES = ['饮料', '零食', '日用', '烟酒']
 const UNITS = ['件', '瓶', '包', '袋', '盒', '罐', '个', '斤']
@@ -178,7 +179,8 @@ export default {
       keepExpire: false,
       units: UNITS,
       unitPickerShow: false,
-      datePickerShow: false
+      datePickerShow: false,
+      originalStock: null
     }
   },
   onLoad(query) {
@@ -235,6 +237,7 @@ export default {
       if (rows.length) {
         this.form = { ...EMPTY_FORM(), ...rows[0] }
         this.keepExpire = !!rows[0].expire_date
+        this.originalStock = Number(rows[0].stock) || 0
       }
       try {
         // 最近 5 次进货批次（功能 14）
@@ -288,6 +291,11 @@ export default {
         showToast({ title: '条码/名称/售价必填', icon: 'none' })
         return
       }
+      const nextStock = Number(f.stock)
+      if (!Number.isFinite(nextStock) || nextStock < 0) {
+        showToast({ title: '库存须为非负数字', icon: 'none' })
+        return
+      }
       try {
         // 查重（排除自己）
         const dup = await select(`SELECT id FROM products WHERE barcode = ${esc(f.barcode)} AND id != ${f.id != null ? f.id : 0}`)
@@ -312,8 +320,8 @@ export default {
         const expireWarn = Number.isInteger(warnDays) && warnDays > 0 ? warnDays : 30
         const unit = f.unit_type === 'weight' ? '斤' : (f.unit || '件')
         if (f.id) {
-          await exec(`UPDATE products SET barcode=${esc(f.barcode)}, name=${esc(f.name)},
-            price=${Number(f.price)}, cost=${Number(f.cost) || 0}, stock=${Number(f.stock) || 0},
+          const updateSql = `UPDATE products SET barcode=${esc(f.barcode)}, name=${esc(f.name)},
+            price=${Number(f.price)}, cost=${Number(f.cost) || 0},
             low_stock_threshold=${threshold}, unit_type=${esc(f.unit_type || 'fixed')},
             plu=${esc(plu || null)},
             spec=${esc(f.spec || null)}, unit=${esc(unit)}, image=${esc(f.image || null)},
@@ -321,7 +329,16 @@ export default {
             is_quick=${f.is_quick ? 1 : 0},
             supplier=${esc(f.supplier || null)}, category=${esc(f.category || null)},
             shelf_no=${esc(f.shelf_no || null)}, expire_date=${esc(f.expire_date || null)},
-            updated_at=${now} WHERE id=${f.id}`)
+            updated_at=${now} WHERE id=${f.id}`
+          const stockSqls = buildStockAdjustmentSqls(
+            { id: f.id, name: f.name },
+            this.originalStock == null ? nextStock : this.originalStock,
+            nextStock,
+            now,
+            { reason: '商品编辑页修改库存' }
+          )
+          await transaction([updateSql, ...stockSqls])
+          this.originalStock = nextStock
         } else {
           await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, plu, spec, unit, image, expire_warn_days, is_quick, supplier, category, shelf_no, expire_date, created_at, updated_at)
             VALUES (${esc(f.barcode)}, ${esc(f.name)}, ${Number(f.price)}, ${Number(f.cost) || 0},

@@ -151,7 +151,7 @@
 import { showModal, showToast, showActionSheet } from '@/utils/feedback.js'
 import { select, esc, transaction } from '@/utils/db.js'
 import {
-  summarize, topSellers, rangeSince, avgTicket,
+  summarize, topSellers, rangeSince, avgTicket, netOrderItems,
   profitRanking, pickLossMakers, breakEvenSales, dayProgress, lowStockProducts
 } from '@/utils/stats.js'
 import { buildAdvice } from '@/utils/advice.js'
@@ -184,7 +184,7 @@ export default {
       return summarize(this.orders, this.refunds)
     },
     ticket() {
-      return avgTicket(this.orders)
+      return avgTicket(this.orders, this.refunds)
     },
     breakEven() {
       return breakEvenSales(this.fixedCost, this.summary.sales, this.summary.profit)
@@ -367,7 +367,12 @@ export default {
         // 窗口内订单 + 明细 + 退货 + 商品
         const orders = await select(`SELECT * FROM orders WHERE created_at >= ${since} AND status = 'ok' ORDER BY id DESC`)
         const items = await select(`SELECT * FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since} AND status = 'ok')`)
-        const refunds = await select(`SELECT amount, cost FROM refunds WHERE created_at >= ${since}`)
+        // 单商品退货冲减（refunds 表）：整单退/作废订单已整体排除，不能再二次冲减退款行
+        const refunds = await select(
+          `SELECT r.order_id, r.order_item_id, r.product_id, r.qty, r.amount, r.cost, o.pay_type
+           FROM refunds r JOIN orders o ON o.id = r.order_id
+           WHERE r.created_at >= ${since} AND o.status = 'ok'`
+        )
         const products = await select('SELECT * FROM products')
         // 对比数据：昨日、上周客单价、各商品最近销售时间（滞销口径改为超 5 天未动销）
         const yRows = await select(`SELECT COUNT(*) AS c, IFNULL(SUM(total), 0) AS s FROM orders WHERE status = 'ok' AND created_at >= ${yStart} AND created_at < ${todayStart}`)
@@ -399,7 +404,8 @@ export default {
           const last = lastMap[p.id]
           return !last || Date.now() - last > 5 * DAY
         })
-        this.profitRank = profitRanking(items).slice(0, 4)
+        // 毛利排行：按退款净明细计算，避免已退商品虚增毛利
+        this.profitRank = profitRanking(netOrderItems(items, refunds)).slice(0, 4)
       } catch (e) {
         console.error('经营数据加载失败', e)
       }

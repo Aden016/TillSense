@@ -31,6 +31,10 @@
       "style": { "navigationBarTitleText": "经营建议" }
     },
     {
+      "path": "pages/scan/scan",
+      "style": { "navigationBarTitleText": "扫码" }
+    },
+    {
       "path": "pages/orders/orders",
       "style": { "navigationBarTitleText": "订单记录" }
     },
@@ -53,6 +57,14 @@
     {
       "path": "pages/suppliers/suppliers",
       "style": { "navigationBarTitleText": "供应商" }
+    },
+    {
+      "path": "pages/stocktake/stocktake",
+      "style": { "navigationBarTitleText": "库存盘点" }
+    },
+    {
+      "path": "pages/logs/logs",
+      "style": { "navigationBarTitleText": "操作日志" }
     },
     {
       "path": "pages/more/more",

@@ -87,6 +87,7 @@ export async function initDB() {
   await exec(`CREATE TABLE IF NOT EXISTS refunds (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     order_id INTEGER NOT NULL,
+    order_item_id INTEGER,
     product_id INTEGER,
     name TEXT NOT NULL,
     qty REAL NOT NULL,
@@ -140,6 +141,8 @@ const MIGRATIONS = [
   { table: 'products', column: 'is_quick', ddl: 'ALTER TABLE products ADD COLUMN is_quick INTEGER DEFAULT 0' },
   { table: 'orders', column: 'discount_total', ddl: 'ALTER TABLE orders ADD COLUMN discount_total REAL DEFAULT 0' },
   { table: 'order_items', column: 'price_orig', ddl: 'ALTER TABLE order_items ADD COLUMN price_orig REAL DEFAULT 0' },
+  // 功能 7：退款精确关联订单明细，修复同商品多次部分退货的累计校验
+  { table: 'refunds', column: 'order_item_id', ddl: 'ALTER TABLE refunds ADD COLUMN order_item_id INTEGER' },
   // 批次 B：订单状态 ok|void（作废）|refunded（整单退），统计 SQL 过滤 status='ok'（功能 7）
   { table: 'orders', column: 'status', ddl: "ALTER TABLE orders ADD COLUMN status TEXT DEFAULT 'ok'" },
   // 批次 B/D：入库供应商（功能 30）

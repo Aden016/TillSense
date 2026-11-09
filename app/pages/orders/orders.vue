@@ -26,11 +26,16 @@
       <view v-if="expandedId === o.id" class="o-detail">
         <view v-if="!items.length" class="empty">加载中…</view>
         <view v-for="it in items" :key="it.id" class="item-row">
-          <text class="i-name">{{ it.name }}</text>
+          <view class="i-main">
+            <text class="i-name">{{ it.name }}</text>
+            <text v-if="it.refunded_qty > 0" class="i-refunded num">
+              已退 {{ fmtQty(it.refunded_qty) }} · 可退 {{ fmtQty(remainingOf(it)) }}
+            </text>
+          </view>
           <text class="i-qty num">×{{ it.qty }}</text>
           <text class="i-price num">¥{{ fmt(it.price) }}</text>
           <text
-            v-if="o.status === 'ok'"
+            v-if="o.status === 'ok' && remainingOf(it) > 0"
             class="i-refund"
             @click.stop="openItemRefund(it)"
           >退</text>
@@ -89,6 +94,12 @@ export default {
   },
   methods: {
     fmt,
+    fmtQty(v) {
+      return Number(v || 0).toFixed(3).replace(/\.?0+$/, '')
+    },
+    remainingOf(item) {
+      return Math.max(0, Math.round(((Number(item.qty) || 0) - (Number(item.refunded_qty) || 0)) * 1000) / 1000)
+    },
     payLabel(t) {
       return PAY_LABELS[t] || t || '现金'
     },
@@ -117,24 +128,33 @@ export default {
       this.expandedId = o.id
       this.items = []
       try {
-        // 明细带 unit_type：称重商品退货不回库存（refund.js 契约）
-        this.items = await select(
-          `SELECT oi.*, p.unit_type FROM order_items oi
-           LEFT JOIN products p ON p.id = oi.product_id
-           WHERE oi.order_id = ${o.id} ORDER BY oi.id`
-        )
+        this.items = await this.loadOrderItems(o.id)
       } catch (e) {
         console.error('加载明细失败', e)
       }
     },
+    async loadOrderItems(orderId) {
+      return select(
+        `SELECT oi.*, p.unit_type,
+           COALESCE((
+             SELECT SUM(r.qty) FROM refunds r
+             WHERE r.order_item_id = oi.id
+                OR (r.order_item_id IS NULL AND r.order_id = oi.order_id AND r.product_id = oi.product_id)
+           ), 0) AS refunded_qty
+         FROM order_items oi
+         LEFT JOIN products p ON p.id = oi.product_id
+         WHERE oi.order_id = ${orderId} ORDER BY oi.id`
+      )
+    },
     voidOrder(o) {
       showModal({
         title: '作废订单',
-        content: `订单 #${o.id} 将作废，商品回库存，报表不再计入`,
+        content: `订单 #${o.id} 将作废，未退商品回库存，报表不再计入`,
         success: async r => {
           if (!r.confirm) return
           try {
-            await transaction(buildVoidSqls(o, this.items, Date.now()))
+            const freshItems = await this.loadOrderItems(o.id)
+            await transaction(buildVoidSqls(o, freshItems, Date.now()))
             showToast({ title: '已作废', icon: 'success' })
             this.expandedId = null
             this.items = []
@@ -149,11 +169,12 @@ export default {
     refundOrder(o) {
       showModal({
         title: '整单退货',
-        content: `订单 #${o.id} 全部商品回库存，报表冲减 ¥${fmt(o.total)}`,
+        content: `订单 #${o.id} 未退商品回库存，整单冲减 ¥${fmt(o.total)}`,
         success: async r => {
           if (!r.confirm) return
           try {
-            await transaction(buildRefundOrderSqls(o, this.items, Date.now()))
+            const freshItems = await this.loadOrderItems(o.id)
+            await transaction(buildRefundOrderSqls(o, freshItems, Date.now()))
             showToast({ title: '已退货', icon: 'success' })
             this.expandedId = null
             this.items = []
@@ -175,6 +196,10 @@ export default {
         showToast({ title: '请输入退货数量', icon: 'none' })
         return
       }
+      if (qty > this.remainingOf(this.refundTarget)) {
+        showToast({ title: `最多还可退 ${this.fmtQty(this.remainingOf(this.refundTarget))}`, icon: 'none' })
+        return
+      }
       const order = this.orders.find(x => x.id === this.expandedId)
       const target = this.refundTarget
       showModal({
@@ -182,16 +207,42 @@ export default {
         content: `退 ${target.name} ×${qty}，冲减 ¥${fmt(this.refundAmount)}`,
         success: async r => {
           if (!r.confirm) return
+          if (this._refunding) return
+          this._refunding = true
           try {
-            await transaction(buildItemRefundSqls(order, target, qty, Date.now()))
+            const freshItems = await this.loadOrderItems(order.id)
+            const freshTarget = freshItems.find(it => it.id === target.id)
+            if (!freshTarget) throw new Error('订单明细不存在')
+            const remaining = this.remainingOf(freshTarget)
+            if (qty > remaining) {
+              throw new Error(`退货数量超过可退数量（剩余 ${this.fmtQty(remaining)}）`)
+            }
+            const willComplete = freshItems.every(it => {
+              const refunded = Number(it.refunded_qty) || 0
+              const thisRefund = it.id === freshTarget.id ? qty : 0
+              return refunded + thisRefund >= (Number(it.qty) || 0) - 0.0005
+            })
+            await transaction(buildItemRefundSqls(order, freshTarget, qty, Date.now(), {
+              refundedQty: Number(freshTarget.refunded_qty) || 0,
+              markOrderRefunded: willComplete
+            }))
             showToast({ title: '已退货', icon: 'success' })
             this.refundTarget = null
             // 重载明细与列表（库存/状态可能变化）
             await this.load()
-            await this.toggle(order)
+            const updated = this.orders.find(x => x.id === order.id)
+            if (updated && updated.status === 'ok') {
+              this.expandedId = null
+              await this.toggle(updated)
+            } else {
+              this.expandedId = null
+              this.items = []
+            }
           } catch (e) {
             console.error('单商品退货失败', e)
             showToast({ title: e.message || '退货失败', icon: 'none' })
+          } finally {
+            this._refunding = false
           }
         }
       })
@@ -219,6 +270,8 @@ export default {
 }
 .item-row + .item-row { border-top: 1rpx solid rgba(45, 45, 45, 0.06); }
 .i-name { flex: 1; }
+.i-main { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
+.i-refunded { font-size: 22rpx; color: rgba(45, 45, 45, 0.45); }
 .i-qty { color: rgba(45, 45, 45, 0.55); }
 .i-price { color: rgba(45, 45, 45, 0.75); }
 .i-refund {
