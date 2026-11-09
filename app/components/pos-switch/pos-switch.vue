@@ -39,7 +39,7 @@ export default {
   width: 44rpx; height: 44rpx;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 2rpx 6rpx rgba(22, 24, 29, 0.2);
+  box-shadow: 0 2rpx 6rpx rgba(22, 24, 29, 0.12); /* 开关滑块阴影收敛到 ≤12% */
   transform: translateX(0);
   transition: transform 0.2s $ease-spring;
 }

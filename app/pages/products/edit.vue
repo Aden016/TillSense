@@ -534,7 +534,7 @@ export default {
   display: flex; align-items: center; gap: 15rpx;
   padding: 15rpx 19rpx;
   background: var(--pos-card); border: 1rpx solid var(--pos-border);
-  border-radius: var(--pos-radius-large); box-shadow: var(--pos-shadow-card);
+  border-radius: var(--pos-radius-large); box-shadow: var(--pos-shadow-float); /* 固定操作条悬浮于内容之上 = Floating 层 */
   box-sizing: border-box;
 }
 .ed-foot__again { flex: 0 0 223rpx; height: 88rpx; font-size: 25rpx; }

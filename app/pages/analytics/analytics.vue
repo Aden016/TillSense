@@ -415,27 +415,28 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* 间距刻度（390px 稿 1px≈1.92rpx）：4/8/12/16/24px ≈ 8/15/23/31/46rpx，一律取刻度值 */
 .an-topbar { padding: 8rpx 31rpx 23rpx; }
-.an-body { padding: 0 31rpx 15rpx; gap: 15rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
+.an-body { padding: 0 31rpx 15rpx; gap: 31rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 15rpx); }
 .range-chip {
   display: flex; align-items: center; gap: 8rpx; flex-shrink: 0;
-  height: 65rpx; padding: 0 19rpx; border-radius: 999rpx;
+  height: 65rpx; padding: 0 15rpx; border-radius: 999rpx;
   background: var(--pos-card); border: 1rpx solid var(--pos-border);
 }
 .range-text { font-size: 23rpx; color: var(--pos-ink-700); }
 
-.hero { padding: 25rpx 27rpx 23rpx; }
+.hero { padding: 23rpx; }
 .hero__head { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; }
 .hero__label { font-size: 23rpx; letter-spacing: 0.04em; color: var(--pos-ink-500); }
 .hero__delta {
-  display: flex; align-items: center; gap: 6rpx;
-  height: 42rpx; padding: 0 13rpx; border-radius: 12rpx;
+  display: flex; align-items: center; gap: 8rpx;
+  height: 42rpx; padding: 0 15rpx; border-radius: var(--pos-radius-small);
   background: var(--pos-primary-50); color: var(--pos-primary-700);
   font-size: 21rpx; font-weight: 600;
 }
 .hero__delta--down { background: #FDECEC; color: var(--pos-state-error); }
 .hero__delta-note { color: var(--pos-ink-400); font-weight: 400; font-size: 19rpx; }
-.hero__amount { font-size: 73rpx; line-height: 1.08; color: var(--pos-ink-900); margin: 6rpx 0 23rpx; }
+.hero__amount { font-size: 73rpx; line-height: 1.08; color: var(--pos-ink-900); margin: 8rpx 0 23rpx; }
 .goal__track { position: relative; height: 15rpx; border-radius: 999rpx; background: var(--pos-line-soft); }
 .goal__fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-500); }
 .goal__mark {
@@ -444,14 +445,14 @@ export default {
 }
 .goal__labels {
   display: flex; justify-content: space-between; gap: 15rpx;
-  margin-top: 11rpx; font-size: 19rpx; color: var(--pos-ink-500);
+  margin-top: 8rpx; font-size: 19rpx; color: var(--pos-ink-500);
   font-variant-numeric: tabular-nums;
 }
-.hero__foot { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; margin-top: 17rpx; }
+.hero__foot { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; margin-top: 15rpx; }
 .hero__foot-note { font-size: 19rpx; color: var(--pos-ink-400); font-variant-numeric: tabular-nums; }
 
 .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15rpx; }
-.kpi { padding: 17rpx 23rpx 19rpx; }
+.kpi { padding: 23rpx; }
 .kpi__label { font-size: 19rpx; color: var(--pos-ink-400); letter-spacing: 0.04em; }
 .kpi__num { font-size: 36rpx; line-height: 1.2; color: var(--pos-ink-900); margin-top: 2rpx; }
 .kpi__num.is-neg { color: var(--pos-state-error); }
@@ -459,7 +460,7 @@ export default {
 .kpi__suffix { font-size: 19rpx; font-weight: 500; color: var(--pos-ink-500); margin-left: 4rpx; }
 .kpi__sub { font-size: 17rpx; color: var(--pos-ink-400); margin-top: 2rpx; }
 
-.rank { padding: 19rpx 27rpx; display: flex; flex-direction: column; gap: 17rpx; }
+.rank { padding: 23rpx; display: flex; flex-direction: column; gap: 15rpx; }
 .rank__row { display: flex; align-items: center; gap: 15rpx; }
 .rank__no { width: 29rpx; flex-shrink: 0; font-size: 19rpx; font-weight: 700; color: var(--pos-ink-300); }
 .rank__name { width: 81rpx; flex-shrink: 0; font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900); }
@@ -471,18 +472,18 @@ export default {
   font-variant-numeric: tabular-nums;
 }
 
-.cols { display: flex; padding: 19rpx 0; }
+.cols { display: flex; padding: 23rpx 0; }
 .cols__col { flex: 1 1 0; min-width: 0; padding: 0 23rpx; }
 .cols__divider { width: 1rpx; background: var(--pos-line-soft); flex-shrink: 0; }
 .cols__head {
   display: flex; align-items: center; gap: 8rpx;
   font-size: 21rpx; font-weight: 600; color: var(--pos-primary-600);
-  margin-bottom: 10rpx;
+  margin-bottom: 8rpx;
 }
 .cols__head--down { color: var(--pos-ink-500); }
 .cols__row {
   display: flex; align-items: baseline; justify-content: space-between;
-  gap: 12rpx; padding: 4rpx 0;
+  gap: 8rpx; padding: 4rpx 0;
 }
 .cols__name { font-size: 23rpx; color: var(--pos-ink-700); }
 .cols__val { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900); flex-shrink: 0; }
@@ -490,15 +491,17 @@ export default {
 
 .advice-list { display: flex; flex-direction: column; gap: 15rpx; }
 .advice-item {
-  display: flex; align-items: center; gap: 19rpx;
-  padding: 19rpx 23rpx;
+  display: flex; align-items: center; gap: 15rpx;
+  padding: 15rpx 23rpx;
   border: 1rpx solid var(--pos-border);
-  border-radius: var(--pos-radius-large);
+  border-radius: var(--pos-radius-medium); /* 列表卡片 = 卡片级 12px */
   background: var(--pos-card);
   box-shadow: var(--pos-shadow-card);
 }
 .advice-item__icon {
-  width: 61rpx; height: 61rpx; border-radius: 19rpx; flex-shrink: 0;
+  width: 61rpx; height: 61rpx;
+  border-radius: 8rpx; /* 嵌套圆角：外 23 - 内边距 15 ≈ 8 */
+  flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   background: var(--pos-primary-50); color: var(--pos-primary-600);
 }
@@ -506,12 +509,12 @@ export default {
 .advice-item__icon--success { background: #E8F7EE; color: var(--pos-state-success); }
 .advice-item__icon--info { background: var(--pos-primary-50); color: var(--pos-primary-600); }
 .advice-item__title { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.35; }
-.advice-item__desc { font-size: 19rpx; color: var(--pos-ink-400); margin-top: 4rpx; line-height: 1.4; }
+.advice-item__desc { font-size: 19rpx; color: var(--pos-ink-400); margin-top: 4rpx; line-height: 1.6; }
 
-.loss { padding: 19rpx 23rpx; border-color: #FBD5D5; background: #FFF8F8; }
+.loss { padding: 23rpx; border-color: #FBD5D5; background: #FFF8F8; }
 .loss__title { font-size: 21rpx; color: var(--pos-ink-500); }
-.loss__row { display: flex; align-items: center; gap: 15rpx; padding-top: 12rpx; font-size: 23rpx; color: var(--pos-ink-700); }
+.loss__row { display: flex; align-items: center; gap: 15rpx; padding-top: 15rpx; font-size: 23rpx; color: var(--pos-ink-700); }
 .loss__num { color: var(--pos-state-error); flex-shrink: 0; }
 
-.an-empty { padding: 48rpx 20rpx; text-align: center; color: var(--pos-ink-400); font-size: 23rpx; }
+.an-empty { padding: 46rpx 23rpx; text-align: center; color: var(--pos-ink-400); font-size: 23rpx; }
 </style>

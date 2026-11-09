@@ -27,15 +27,19 @@ $c-success: #16A34A;
 $c-warning: #D97706;
 $c-error: #E5484D;
 
-/* 圆角（设计稿最大 16px） */
-$r-sm: 16rpx;
-$r-md: 20rpx;
-$r-lg: 32rpx;
+/* 圆角：内小外大，同一界面不超过 3 种（按钮 6px / 卡片 12px / 弹窗 16px，390px 稿 1px≈1.92rpx） */
+$r-sm: 12rpx;
+$r-md: 23rpx;
+$r-lg: 31rpx;
 $r-full: 999rpx;
 
-/* 阴影：静态表面极轻，浮层才加深 */
-$shadow-card: 0 2rpx 4rpx rgba(22, 24, 29, 0.04);
-$shadow-float: 0 20rpx 48rpx rgba(22, 24, 29, 0.12);
+/* 阴影：宁淡勿重（黑色 6%~12%），多层淡阴影叠加，越往外偏移/模糊/浓度递增 */
+/* 微浮 Raised（卡片）：几乎不可见 */
+$shadow-card: 0 1rpx 2rpx rgba(22, 24, 29, 0.04), 0 2rpx 4rpx rgba(22, 24, 29, 0.05), 0 4rpx 12rpx rgba(22, 24, 29, 0.05);
+/* 浮起 Floating（下拉/气泡/固定操作条）：柔和散开 */
+$shadow-float: 0 2rpx 4rpx rgba(22, 24, 29, 0.05), 0 8rpx 16rpx rgba(22, 24, 29, 0.07), 0 20rpx 40rpx rgba(22, 24, 29, 0.09);
+/* 覆盖 Overlay（弹窗/半屏面板，配合遮罩）：最重但仍 ≤12% */
+$shadow-overlay: 0 4rpx 8rpx rgba(22, 24, 29, 0.06), 0 16rpx 32rpx rgba(22, 24, 29, 0.09), 0 32rpx 64rpx rgba(22, 24, 29, 0.12);
 
 /* 中文主字体：思源黑体（App.vue 内 @font-face 全局声明，静态资源随离线包内嵌） */
 $font-cn: 'Source Han Sans SC', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
@@ -50,7 +54,7 @@ $color-bone: $c-paper-soft;
 $color-ink: $c-ink-900;
 $color-coal: $c-primary-500;
 $radius: $r-md;
-$radius-btn: $r-md;
+$radius-btn: $r-sm;
 $line: 1rpx solid $c-line;
 $shadow: $shadow-card;
 $press-bg: rgba(37, 99, 235, 0.06);

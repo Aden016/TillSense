@@ -576,12 +576,12 @@ export default {
 .quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15rpx; }
 .quick-item {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2rpx; min-width: 0;
-  padding: 12rpx 15rpx 13rpx; border: 1rpx solid var(--pos-border); border-radius: 31rpx;
-  background: var(--pos-card); box-shadow: 0 2rpx 4rpx rgba(22, 24, 29, 0.05);
+  padding: 12rpx 15rpx 13rpx; border: 1rpx solid var(--pos-border); border-radius: var(--pos-radius-medium);
+  background: var(--pos-card); box-shadow: var(--pos-shadow-card);
   box-sizing: border-box;
 }
 .quick-img {
-  width: 100%; height: 77rpx; object-fit: contain; border-radius: 12rpx;
+  width: 100%; height: 77rpx; object-fit: contain; border-radius: 8rpx; /* 嵌套圆角：外 23 - 内边距 15 ≈ 8 */
   background: var(--pos-paper-soft); margin-bottom: 4rpx;
 }
 .quick-img--none { display: flex; align-items: center; justify-content: center; color: var(--pos-primary-400); }
@@ -596,13 +596,13 @@ export default {
   bottom: calc(108rpx + env(safe-area-inset-bottom) + 15rpx);
   display: flex; align-items: center; gap: 23rpx; padding: 15rpx 19rpx;
   border: 1rpx solid var(--pos-border); border-radius: 31rpx; background: var(--pos-card);
-  box-shadow: 0 20rpx 46rpx rgba(22, 24, 29, 0.12);
+  box-shadow: var(--pos-shadow-float); /* 固定结算条悬浮于内容之上 = Floating 层 */
   box-sizing: border-box;
 }
 .settle__sum { min-width: 0; flex: 1 1 auto; }
 .settle__label { font-size: 21rpx; color: var(--pos-ink-500); line-height: 1.2; }
 .settle__amount { font-size: 46rpx; line-height: 1.15; color: var(--pos-ink-900); }
-.settle__btn { height: 88rpx; min-width: 238rpx; border-radius: 19rpx; font-size: 31rpx; flex-shrink: 0; }
+.settle__btn { height: 88rpx; min-width: 238rpx; border-radius: var(--pos-radius-small); font-size: 31rpx; flex-shrink: 0; }
 
 .sheet-input {
   margin-top: 24rpx; height: 96rpx; background: $c-paper-soft; border-radius: $r-md;

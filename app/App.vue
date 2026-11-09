@@ -79,15 +79,19 @@ page,
   --pos-on-ink-muted: rgba(255, 255, 255, 0.66);
   --pos-on-ink-line: rgba(255, 255, 255, 0.18);
   --pos-radius-small: 12rpx;
-  --pos-radius-medium: 19rpx;
+  --pos-radius-medium: 23rpx;
   --pos-radius-large: 31rpx;
   --pos-radius-full: 999rpx;
+  /* 阴影分级（与 uni.scss $shadow-* 同源）：宁淡勿重，多层叠加 */
+  --pos-shadow-card: 0 1rpx 2rpx rgba(22, 24, 29, 0.04), 0 2rpx 4rpx rgba(22, 24, 29, 0.05), 0 4rpx 12rpx rgba(22, 24, 29, 0.05);
+  --pos-shadow-float: 0 2rpx 4rpx rgba(22, 24, 29, 0.05), 0 8rpx 16rpx rgba(22, 24, 29, 0.07), 0 20rpx 40rpx rgba(22, 24, 29, 0.09);
+  --pos-shadow-overlay: 0 4rpx 8rpx rgba(22, 24, 29, 0.06), 0 16rpx 32rpx rgba(22, 24, 29, 0.09), 0 32rpx 64rpx rgba(22, 24, 29, 0.12);
 
   background-color: $c-paper;
   color: $c-ink-900;
   font-family: $font-cn;
   font-size: 28rpx;
-  line-height: 1.45;
+  line-height: 1.6;
 }
 .num { font-variant-numeric: tabular-nums; }
 
@@ -165,7 +169,7 @@ page,
   height: 88rpx;
   padding: 0 32rpx;
   border: 1rpx solid transparent;
-  border-radius: $r-md;
+  border-radius: $r-sm;
   background: $c-primary-500;
   color: #fff;
   font-size: 30rpx;
@@ -188,7 +192,7 @@ page,
   justify-content: center;
   width: 80rpx;
   height: 80rpx;
-  border-radius: $r-md;
+  border-radius: $r-sm;
   border: 1rpx solid $c-line;
   background: #fff;
   color: $c-ink-700;
@@ -289,7 +293,7 @@ page,
   height: 88rpx;
   padding: 0 26rpx;
   border: 1rpx solid $c-line;
-  border-radius: $r-md;
+  border-radius: $r-sm;
   background: #fff;
   color: $c-ink-900;
   font-size: 28rpx;
@@ -357,7 +361,7 @@ page,
   to { opacity: 1; }
 }
 .sheet {
-  background: #fff; border-radius: 32rpx 32rpx 0 0;
+  background: #fff; border-radius: 31rpx 31rpx 0 0;
   padding: 40rpx;
   padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
   display: flex; flex-direction: column;
@@ -424,15 +428,15 @@ page,
   padding: 0 31rpx 31rpx;
   display: flex;
   flex-direction: column;
-  gap: 23rpx;
+  gap: 31rpx; /* 区块之间 16px，遵循 4px 间距刻度 */
   box-sizing: border-box;
 }
 
 .pos-card {
   background: var(--pos-card);
   border: 1rpx solid var(--pos-border);
-  border-radius: 31rpx;
-  box-shadow: 0 2rpx 4rpx rgba(22, 24, 29, 0.05);
+  border-radius: var(--pos-radius-medium); /* 卡片 12px，内小外大 */
+  box-shadow: var(--pos-shadow-card); /* 微浮 Raised：多层淡阴影 */
   color: var(--pos-card-foreground);
   box-sizing: border-box;
   overflow: hidden;
@@ -470,7 +474,7 @@ page,
   height: 96rpx;
   padding: 0 35rpx;
   border: 1rpx solid transparent;
-  border-radius: 19rpx;
+  border-radius: var(--pos-radius-small);
   background: var(--pos-primary);
   color: var(--pos-primary-foreground);
   font-size: 31rpx;
@@ -482,7 +486,7 @@ page,
 .pos-btn::after { border: none; }
 .pos-btn:active { transform: scale(0.985); }
 .pos-btn--block { width: 100%; }
-.pos-btn--lg { height: 108rpx; font-size: 33rpx; border-radius: 19rpx; }
+.pos-btn--lg { height: 108rpx; font-size: 33rpx; border-radius: var(--pos-radius-small); }
 .pos-btn--ghost { background: var(--pos-muted); color: var(--pos-ink-900); }
 .pos-btn--line { background: var(--pos-card); border-color: var(--pos-border); color: var(--pos-ink-900); }
 .pos-btn--soft { background: var(--pos-primary-50); color: var(--pos-primary-700); border-color: var(--pos-primary-100); }
@@ -493,7 +497,7 @@ page,
   justify-content: center;
   width: 77rpx;
   height: 77rpx;
-  border-radius: 19rpx;
+  border-radius: var(--pos-radius-small);
   border: 1rpx solid var(--pos-border);
   background: var(--pos-card);
   color: var(--pos-ink-700);
@@ -544,7 +548,7 @@ page,
 .pos-thumb {
   width: 84rpx;
   height: 84rpx;
-  border-radius: 19rpx;
+  border-radius: var(--pos-radius-small);
   background: var(--pos-paper-soft);
   border: 1rpx solid var(--pos-line-soft);
   object-fit: cover;
@@ -596,7 +600,7 @@ page,
   height: 92rpx;
   padding: 0 27rpx;
   border: 1rpx solid var(--pos-input);
-  border-radius: 19rpx;
+  border-radius: var(--pos-radius-small);
   background: var(--pos-card);
   color: var(--pos-ink-900);
   font-size: 29rpx;
@@ -665,7 +669,7 @@ page,
 }
 .ov-sheet {
   background: var(--pos-card);
-  border-radius: 32rpx 32rpx 0 0;
+  border-radius: 31rpx 31rpx 0 0;
   padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
   animation: sheetIn 0.26s $ease-standard both;
 }
@@ -674,7 +678,7 @@ page,
   max-width: 600rpx;
   background: var(--pos-card);
   border-radius: var(--pos-radius-large);
-  box-shadow: $shadow-float;
+  box-shadow: $shadow-overlay; /* 弹窗 = Overlay 层（配合 .ov-mask 遮罩） */
   padding: 40rpx 32rpx 32rpx;
   animation: dialogIn 0.24s $ease-spring both;
 }
@@ -694,7 +698,7 @@ page,
 }
 .ov-item:last-child { border-bottom: none; }
 /* 选择器变体：文案居左 + 选中态蓝底高亮 */
-.ov-item--left { justify-content: space-between; padding: 0 16rpx; border-radius: 15rpx; }
+.ov-item--left { justify-content: space-between; padding: 0 16rpx; border-radius: 8rpx; } /* 嵌套圆角：31 - 24 ≈ 8 */
 .ov-item.is-selected {
   background: var(--pos-primary-50);
   border-bottom-color: transparent;
@@ -704,7 +708,7 @@ page,
   flex: 1 1 0;
   height: 88rpx;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 19rpx; font-size: 30rpx; font-weight: 600;
+  border-radius: var(--pos-radius-small); font-size: 30rpx; font-weight: 600;
   transition: transform 0.12s ease;
 }
 .ov-btn:active { transform: scale(0.985); }
@@ -713,7 +717,7 @@ page,
 .ov-cancel {
   height: 108rpx; margin: 12rpx 24rpx 0;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 19rpx;
+  border-radius: var(--pos-radius-small);
   background: var(--pos-paper-soft);
   font-size: 30rpx; font-weight: 600; color: var(--pos-ink-700);
 }

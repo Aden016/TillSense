@@ -720,7 +720,7 @@ export default {
   display: flex; align-items: center; gap: 23rpx;
   padding: 15rpx 19rpx;
   background: var(--pos-card); border: 1rpx solid var(--pos-border);
-  border-radius: var(--pos-radius-large); box-shadow: var(--pos-shadow-card);
+  border-radius: var(--pos-radius-large); box-shadow: var(--pos-shadow-float); /* 固定结算条悬浮于内容之上 = Floating 层 */
   box-sizing: border-box;
 }
 .co-foot__sum { min-width: 0; flex: 1 1 auto; }
@@ -742,13 +742,13 @@ export default {
 .rp-card {
   width: 100%; max-width: 600rpx;
   background: var(--pos-card); border-radius: var(--pos-radius-large);
-  box-shadow: $shadow-float;
+  box-shadow: $shadow-overlay; /* 小票预览弹窗 = Overlay 层 */
   padding: 40rpx 32rpx 32rpx;
   animation: dialogIn 0.24s $ease-spring both;
 }
 .rp-img {
   width: 100%; height: 720rpx; margin-top: 24rpx;
-  border: 1rpx solid var(--pos-line); border-radius: 19rpx;
+  border: 1rpx solid var(--pos-line); border-radius: 8rpx; /* 嵌套圆角：外 31 - 内边距 32 → 取最小 8 */
   background: var(--pos-paper-soft);
 }
 .rp-btns { display: flex; gap: 20rpx; margin-top: 32rpx; }

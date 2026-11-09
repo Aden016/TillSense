@@ -19,15 +19,67 @@ async function run(name, fn) {
   catch (e) { failed++; console.error(`  FAIL - ${name}: ${e.message}`) }
 }
 
-await run('设计令牌：主色蓝、按压底色、动效曲线与两层阴影', () => {
+await run('设计令牌：主色蓝、按压底色、动效曲线与多层阴影', () => {
   const scss = read('uni.scss')
   assert.match(scss, /\$c-primary-500:\s*#2563EB/i, '缺少品牌主色 #2563EB')
   assert.match(scss, /\$press-bg:\s*rgba\(37,\s*99,\s*235,\s*0\.06\)/, '缺少 $press-bg 按压反馈色')
   assert.match(scss, /\$ease-standard:\s*cubic-bezier\(0\.2,\s*0,\s*0,\s*1\)/, '缺少 $ease-standard 曲线')
-  assert.match(scss, /\$shadow-card:[^;]*rgba\(/, '缺少 $shadow-card 定义')
-  assert.match(scss, /\$shadow-float:[^;]*rgba\(/, '缺少浮层阴影 $shadow-float')
+  // 圆角体系：内小外大，同一界面不超过 3 种（按钮 6px / 卡片 12px / 弹窗 16px）
+  assert.match(scss, /\$r-sm:\s*12rpx/, '$r-sm 应为 12rpx（按钮 6px）')
+  assert.match(scss, /\$r-md:\s*23rpx/, '$r-md 应为 23rpx（卡片 12px）')
+  assert.match(scss, /\$r-lg:\s*31rpx/, '$r-lg 应为 31rpx（弹窗 16px）')
+  // 阴影分级：宁淡勿重（≤12%），多层叠加（越往外偏移/模糊/浓度递增）
+  for (const [name, max] of [['$shadow-card', 0.05], ['$shadow-float', 0.09], ['$shadow-overlay', 0.12]]) {
+    const m = scss.match(new RegExp(`\\${name}:([^;]+);`))
+    assert.ok(m, `缺少 ${name} 定义`)
+    const layers = m[1].split(',').filter(s => s.trim())
+    assert.ok(layers.length >= 3, `${name} 应为多层阴影叠加`)
+    const opacities = m[1].match(/rgba\([^)]*,\s*([\d.]+)\)/g).map(s => parseFloat(s.match(/([\d.]+)\)$/)[1]))
+    assert.ok(opacities.every(o => o <= 0.12), `${name} 阴影浓度不得超过 12%`)
+    assert.ok(opacities.every(o => o <= max + 1e-9), `${name} 各层浓度应不超过 ${max}`)
+    assert.ok(opacities.every((o, i) => i === 0 || o >= opacities[i - 1]), `${name} 浓度应外层递增`)
+  }
   // 旧页面别名保留，保证未改版页面随令牌自动切换配色
   assert.match(scss, /\$color-coal:\s*\$c-primary-500/, '旧别名 $color-coal 应指向主色')
+})
+
+await run('层级体系：阴影走三级令牌，卡片微浮、固定条浮起、弹窗覆盖', () => {
+  const appVue = read('App.vue')
+  // CSS 侧三级阴影令牌与 SCSS 同源
+  for (const v of ['--pos-shadow-card', '--pos-shadow-float', '--pos-shadow-overlay']) {
+    assert.ok(appVue.includes(`${v}:`), `App.vue 缺少阴影令牌 ${v}`)
+  }
+  assert.match(appVue, /\.pos-card\s*\{[^}]*box-shadow:\s*var\(--pos-shadow-card\)/, '.pos-card 应使用微浮阴影令牌')
+  assert.match(appVue, /\.pos-card\s*\{[^}]*border-radius:\s*var\(--pos-radius-medium\)/, '.pos-card 圆角应为卡片级 12px')
+  assert.match(appVue, /\.pos-btn\s*\{[^}]*border-radius:\s*var\(--pos-radius-small\)/, '.pos-btn 圆角应为按钮级 6px')
+  assert.match(appVue, /\.ov-dialog\s*\{[^}]*box-shadow:\s*\$shadow-overlay/, '弹窗应使用 Overlay 层阴影')
+  // 页面不得再硬编码阴影，一律走令牌
+  for (const rel of ['pages/cashier/cashier.vue', 'pages/checkout/checkout.vue', 'pages/analytics/analytics.vue', 'pages/products/edit.vue']) {
+    const vue = read(rel)
+    assert.doesNotMatch(vue, /box-shadow:\s*\d/, `${rel} 仍硬编码 box-shadow，应使用 var(--pos-shadow-*)`)
+  }
+  assert.match(read('pages/cashier/cashier.vue'), /\.settle\s*\{[^}]*var\(--pos-shadow-float\)/, '固定结算条应为 Floating 层')
+  assert.match(read('pages/checkout/checkout.vue'), /\.co-foot\s*\{[^}]*var\(--pos-shadow-float\)/, '结算固定条应为 Floating 层')
+  assert.match(read('pages/products/edit.vue'), /\.ed-foot\s*\{[^}]*var\(--pos-shadow-float\)/, '编辑页固定操作条应为 Floating 层')
+})
+
+await run('间距刻度：经营页间距一律取 4px 刻度（8/15/23/31/46rpx）', () => {
+  const vue = read('pages/analytics/analytics.vue')
+  const style = vue.slice(vue.indexOf('<style'))
+  // 提取 padding/margin/gap 中的 rpx 数值，只允许刻度值与微间距 2/4rpx
+  const GRID = new Set([2, 4, 8, 15, 23, 31, 46, 61, 92, 108, 999])
+  const props = style.match(/(?:padding|margin|gap|top|bottom|left|right)[-a-z]*:\s*[^;]+/g) || []
+  const offenders = []
+  for (const decl of props) {
+    if (decl.includes('calc(') || decl.includes('-6rpx') || decl.includes('-2rpx')) continue
+    for (const num of decl.match(/-?\d+rpx/g) || []) {
+      const v = Math.abs(parseInt(num))
+      if (!GRID.has(v)) offenders.push(`${decl.trim()} 中的 ${num} 不在 4px 间距刻度上`)
+    }
+  }
+  assert.strictEqual(offenders.length, 0, `经营页存在偏离间距刻度的值：\n${offenders.join('\n')}`)
+  // 亲密性：区块间距 16px（31rpx），卡片内部贴紧
+  assert.match(style, /\.an-body\s*\{[^}]*gap:\s*31rpx/, '经营页区块间距应为 31rpx（16px）')
 })
 
 await run('全局样式：App.vue 收敛遮罩/面板骨架并带入场动画', () => {
