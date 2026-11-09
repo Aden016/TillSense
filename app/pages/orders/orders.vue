@@ -2,7 +2,6 @@
   <view class="page">
     <view class="masthead">
       <text class="masthead-title">订单记录</text>
-      <text class="masthead-sub">最近 {{ orders.length }} 单 · 点单展开明细</text>
     </view>
 
     <view v-if="!orders.length" class="empty">暂无订单</view>

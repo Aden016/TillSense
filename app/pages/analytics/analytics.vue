@@ -3,7 +3,6 @@
     <view class="pos-topbar an-topbar">
       <view class="pos-topbar__titles">
         <view class="pos-page-title">经营分析</view>
-        <view class="pos-page-sub">{{ dateLine }} · 数据截至 {{ clock }}</view>
       </view>
       <view class="range-chip" hover-class="card-press" :hover-stay-time="80" @click="pickRange">
         <pos-icon name="calendar" :size="16" color="#374151" />
@@ -35,15 +34,15 @@
           </view>
           <view class="goal__labels">
             <text v-if="breakEven != null">保本 ¥{{ fmt(breakEven) }}</text>
-            <text v-else>未设固定开支</text>
             <text>日目标 ¥{{ fmt(dailyTarget) }}</text>
           </view>
         </view>
 
         <view class="hero__foot">
           <text
+            v-if="breakEven != null"
             class="pos-tag"
-            :class="breakEven != null && summary.sales >= breakEven ? 'pos-tag--success' : 'pos-tag--warning'"
+            :class="summary.sales >= breakEven ? 'pos-tag--success' : 'pos-tag--warning'"
             @click="goal ? null : editDailyTarget()"
           >{{ breakEvenTag }}</text>
           <text class="hero__foot-note">
@@ -169,7 +168,7 @@ export default {
       orders: [], items: [], refunds: [], products: [], top: [], slow: [],
       productNames: {}, profitRank: [], fixedCost: 0, dailyTarget: 0,
       yesterdaySales: 0, yesterdayOrders: 0, lastWeekAvg: 0,
-      topCategory: '', dateLine: '', clock: '',
+      topCategory: '',
       weekTopQty: 0
     }
   },
@@ -178,10 +177,6 @@ export default {
   },
   onShow() {
     uni.hideTabBar({ animation: false })
-    const d = new Date()
-    const p = n => String(n).padStart(2, '0')
-    this.dateLine = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-    this.clock = `${p(d.getHours())}:${p(d.getMinutes())}`
     this.load()
   },
   computed: {
@@ -203,7 +198,6 @@ export default {
       return Math.min(100, Math.round((toCents(this.breakEven) / toCents(this.dailyTarget)) * 100))
     },
     breakEvenTag() {
-      if (this.breakEven == null) return '未设固定开支'
       const diff = this.summary.sales - this.breakEven
       return diff >= 0 ? `已超保本 ¥${fmt(diff)}` : `还差 ¥${fmt(Math.abs(diff))} 保本`
     },

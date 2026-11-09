@@ -2,7 +2,6 @@
   <view class="page advice-page">
     <view class="head">
       <view class="page-title">经营建议</view>
-      <view class="page-sub">{{ today }}</view>
     </view>
 
     <view class="ui-sect advice-sect">
@@ -46,11 +45,9 @@ import { shelfStatus } from '@/utils/shelflife.js'
 
 export default {
   data() {
-    return { lowStock: [], tips: [], restockQty: {}, today: '' }
+    return { lowStock: [], tips: [], restockQty: {} }
   },
   onShow() {
-    const d = new Date()
-    this.today = `${d.getMonth() + 1}月${d.getDate()}日`
     this.load()
   },
   methods: {

@@ -8,7 +8,6 @@
         </view>
         <view class="pos-topbar__titles">
           <view class="pos-page-title">确认收款</view>
-          <view class="pos-page-sub">单号 {{ orderNo }} · 收银员 {{ cashierName || '店主' }}</view>
         </view>
       </view>
       <view class="hold-btn" hover-class="card-press" @click="holdOrder">挂单</view>

@@ -13,8 +13,8 @@
     </view>
 
     <view class="pos-body cash-body pos-has-nav" :class="{ 'cash-body--settle': cart.length }">
-      <!-- 今日营业额 / 日目标（长按可改目标） -->
-      <view class="pos-card pos-card--ink rev" @longpress="editDailyTarget">
+      <!-- 今日营业额 / 日目标进度（目标在经营分析页设置） -->
+      <view class="pos-card pos-card--ink rev">
         <view class="rev__top">
           <view>
             <view class="rev__label">今日营业额</view>
@@ -24,7 +24,6 @@
             <view class="rev__goal-num pos-num">{{ progress ? progress.percent : 0 }}<text class="rev__goal-unit">%</text></view>
             <view class="rev__goal-label">日目标达成</view>
           </view>
-          <view v-else class="rev__set" @click.stop="editDailyTarget">设置日目标</view>
         </view>
         <template v-if="dailyTarget > 0">
           <view class="rev__bar">
@@ -37,11 +36,10 @@
         </template>
         <view v-else class="rev__foot">
           <text>已完成 {{ todayOrders }} 单</text>
-          <text class="rev__gap">长按设置日目标</text>
         </view>
       </view>
 
-      <!-- 扫码区：整块可点，补光为独立按钮 -->
+      <!-- 扫码区：整块可点 -->
       <view class="pos-card scan">
         <view class="scan__main" @click="scan">
           <view class="scan__icon">
@@ -49,10 +47,6 @@
           </view>
           <view class="pos-grow">
             <view class="scan__title">扫描商品条码</view>
-          </view>
-          <view class="scan__torch" @click.stop="toggleTorch">
-            <pos-icon name="flashlight" :size="16" />
-            <text>补光</text>
           </view>
         </view>
         <view class="scan__manual" @click="openInputCode">
@@ -180,7 +174,7 @@
 
 <script>
 import { showModal, showToast, showActionSheet } from '@/utils/feedback.js'
-import { select, esc, transaction } from '@/utils/db.js'
+import { select, esc } from '@/utils/db.js'
 import { fmt, toCents, fromCents } from '@/utils/money.js'
 import { lineCents } from '@/utils/checkout.js'
 import { parseScaleCode } from '@/utils/scalecode.js'
@@ -259,32 +253,6 @@ export default {
         console.error('加载日目标失败', e)
       }
     },
-    editDailyTarget() {
-      showModal({
-        title: '每日营业额目标',
-        content: '收银页顶部显示进度，设为 0 隐藏',
-        editable: true,
-        placeholderText: String(this.dailyTarget || ''),
-        success: async r => {
-          if (!r.confirm) return
-          const v = Number(r.content)
-          if (!(v >= 0)) {
-            showToast({ title: '请输入有效金额', icon: 'none' })
-            return
-          }
-          try {
-            await transaction([
-              `INSERT OR REPLACE INTO settings (key, value) VALUES ('daily_target', ${esc(String(v))})`
-            ])
-            this.dailyTarget = v
-            showToast({ title: '已保存', icon: 'success' })
-          } catch (e) {
-            console.error('保存日目标失败', e)
-            showToast({ title: '保存失败', icon: 'none' })
-          }
-        }
-      })
-    },
     lineTotal(item) {
       return fromCents(lineCents(item))
     },
@@ -297,10 +265,6 @@ export default {
       } catch (e) {
         console.error('快捷商品加载失败', e)
       }
-    },
-    /** 补光：uni.scanCode 未开放手电筒开关，明确提示而不是假按钮 */
-    toggleTorch() {
-      showToast({ title: '当前扫码组件不支持补光，可在系统相机中开启', icon: 'none', duration: 2200 })
     },
     scan() {
       uni.scanCode({
@@ -477,10 +441,6 @@ export default {
 .rev__goal-num { font-size: 40rpx; font-weight: 700; line-height: 1.1; color: var(--pos-primary-200); }
 .rev__goal-unit { font-size: 23rpx; margin-left: 2rpx; }
 .rev__goal-label { font-size: 19rpx; color: var(--pos-on-ink-muted); letter-spacing: 0.04em; }
-.rev__set {
-  flex-shrink: 0; padding: 10rpx 20rpx; border-radius: 999rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.28); color: #fff; font-size: 21rpx;
-}
 .rev__bar { height: 10rpx; border-radius: 999rpx; background: var(--pos-on-ink-line); margin-top: 19rpx; overflow: hidden; }
 .rev__bar-fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-400); transition: width 0.3s ease; }
 .rev__foot {
@@ -498,12 +458,6 @@ export default {
   background: var(--pos-primary); color: var(--pos-primary-foreground);
 }
 .scan__title { font-size: 27rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.25; }
-.scan__torch {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4rpx;
-  width: 88rpx; height: 84rpx; border-radius: 19rpx;
-  border: 1rpx solid var(--pos-border); background: var(--pos-paper-soft);
-  color: var(--pos-ink-700); font-size: 19rpx; flex-shrink: 0;
-}
 .scan__manual {
   display: flex; align-items: center; gap: 15rpx; width: 100%; height: 73rpx; padding: 0 23rpx;
   border-top: 1rpx solid var(--pos-line-soft);

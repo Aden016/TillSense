@@ -135,8 +135,8 @@ await run('收银页布局守护：扫码/手输双入口，无独立称重按�
   assert.ok(!template.includes('>称重<'), '不允许恢复被回退的独立「称重」按钮（ccff647 已否决）')
   assert.ok(!template.includes('Counter'), '不允许恢复被回退的仿 Counter 布局（1197a41 已否决）')
   assert.ok(!template.includes('收 银'), '标题手动空格应移除，改用 letter-spacing')
-  // 设计稿元素：补光、快捷商品、固定结算条、底部导航
-  for (const t of ['补光', '快捷商品', '去结算', 'pos-nav']) {
+  // 设计稿元素：快捷商品、固定结算条、底部导航（补光按钮已按需求移除）
+  for (const t of ['快捷商品', '去结算', 'pos-nav']) {
     assert.ok(template.includes(t), `收银页缺少设计稿元素「${t}」`)
   }
 })
@@ -165,7 +165,7 @@ await run('商品页：新建/搜索/预警/规格单位入口齐全', () => {
   assert.ok(list.includes('goAdvice'), '商品页缺少补货预警入口')
   assert.ok(list.includes('specOf'), '商品页缺少规格展示')
   const edit = read('pages/products/edit.vue')
-  for (const t of ['秤码编码', '保存并继续', '商品分类', '临期提醒', '拍摄商品照片', 'unit-picker']) {
+  for (const t of ['秤码编码', '商品分类', '临期提醒', 'unit-picker']) {
     assert.ok(edit.includes(t), `编辑页缺少「${t}」`)
   }
 })

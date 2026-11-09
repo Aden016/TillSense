@@ -3,7 +3,6 @@
     <view class="pos-topbar pd-topbar">
       <view class="pos-topbar__titles">
         <view class="pos-page-title">商品</view>
-        <view class="pos-page-sub">{{ products.length }} 种商品 · {{ lowCount }} 个低库存 · {{ expiringCount }} 个临期</view>
       </view>
       <view class="pd-actions">
         <view class="pos-iconbtn" hover-class="card-press" :hover-stay-time="80" @click="toggleSearch">
@@ -126,9 +125,6 @@ export default {
     lowSummary() {
       const items = this.lowList.slice(0, 2).map(p => `${p.name}只剩 ${p.stock} ${p.unit_type === 'weight' ? '斤' : (p.unit || '个')}`)
       return items.length ? items.join('，') : '有商品库存偏低'
-    },
-    expiringCount() {
-      return this.products.filter(p => shelfStatus(p)).length
     }
   },
   methods: {

@@ -154,10 +154,7 @@ await run('浮层组件：自绘组件齐备且统一引用 .ov-* 浮层基件',
   assert.ok(ps.includes('is-on'), '自绘开关应含选中态样式')
 })
 
-await run('系统弹窗替代：拍照来源选择与小票预览不再弹原生白色 UI', () => {
-  const edit = read('pages/products/edit.vue')
-  assert.ok(!edit.includes("sourceType: ['camera', 'album']"), 'chooseImage 双来源会弹系统选择框，应先弹自绘菜单再单来源调起')
-  assert.ok(edit.includes("'拍摄照片', '从相册选择'"), '拍照来源应走自绘 action sheet')
+await run('系统弹窗替代：小票预览不再弹原生白色 UI', () => {
   const checkout = read('pages/checkout/checkout.vue')
   assert.ok(!checkout.includes('uni.previewImage'), '小票预览不应使用原生图片查看器')
   assert.ok(checkout.includes('receiptPreview'), '小票预览应使用自绘浮层')

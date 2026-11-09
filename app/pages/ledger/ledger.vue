@@ -2,7 +2,6 @@
   <view class="page">
     <view class="masthead">
       <text class="masthead-title">赊账本</text>
-      <text class="masthead-sub">未还 {{ openTotal ? '共 ¥' + fmt(openTotal) : '无' }}</text>
     </view>
 
     <!-- 按客户聚合 -->
@@ -63,11 +62,6 @@ export default {
     return {
       rows: [], byCustomer: [],
       showAdd: false, addName: '', addAmount: '', addNote: ''
-    }
-  },
-  computed: {
-    openTotal() {
-      return this.rows.reduce((s, r) => s + r.amount, 0)
     }
   },
   onShow() {

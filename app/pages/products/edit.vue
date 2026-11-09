@@ -9,28 +9,9 @@
           <view class="pos-page-title">{{ form.id ? '编辑商品' : '新建商品' }}</view>
         </view>
       </view>
-      <view class="ed-save-top" hover-class="card-press" @click="save(false)">保存</view>
     </view>
 
     <view class="pos-body ed-body">
-      <!-- 商品照片（设计稿虚线蓝框卡） -->
-      <view class="pos-card photo-card">
-        <image
-          v-if="form.image" class="photo__img" :src="form.image" mode="aspectFill"
-          @click="pickPhoto"
-        />
-        <view v-else class="photo__slot" hover-class="card-press" :hover-stay-time="80" @click="pickPhoto">
-          <view class="photo__icon">
-            <pos-icon name="camera" :size="22" color="#2563EB" />
-          </view>
-          <view class="pos-grow">
-            <view class="photo__title">拍摄商品照片</view>
-            <text class="photo__pick" @click.stop="chooseGallery">从图库选择</text>
-          </view>
-          <text class="pos-tag pos-tag--neutral">选填</text>
-        </view>
-      </view>
-
       <!-- 条码 -->
       <view class="pos-card ed-card">
         <view class="pos-label">商品条码</view>
@@ -74,7 +55,7 @@
           </view>
           <view class="price-cell">
             <text class="pos-label">售价</text>
-            <view class="price-box price-box--main">
+            <view class="price-box">
               <text class="price-pre pos-num">¥</text>
               <input class="price-input pos-num" type="digit" v-model="form.price" placeholder="0.00" placeholder-class="pos-ph" />
             </view>
@@ -160,7 +141,6 @@
 
     <!-- 吸底操作 -->
     <view class="ed-foot">
-      <view v-if="!form.id" class="pos-btn pos-btn--line ed-foot__again" @click="save(true)">保存并继续</view>
       <view class="pos-btn pos-btn--lg ed-foot__save" @click="save(false)">
         <pos-icon name="check" :size="18" color="#FFFFFF" />
         保存商品
@@ -176,23 +156,12 @@
 </template>
 
 <script>
-import { showModal, showToast, showActionSheet } from '@/utils/feedback.js'
+import { showModal, showToast } from '@/utils/feedback.js'
 import { select, exec, esc } from '@/utils/db.js'
 import { fmt } from '@/utils/money.js'
-import { persistImage } from '@/utils/photo.js'
 
 const DEFAULT_CATEGORIES = ['饮料', '零食', '日用', '烟酒']
 const UNITS = ['件', '瓶', '包', '袋', '盒', '罐', '个', '斤']
-/* 设计稿自带商品实拍图，作为内置图库供直接选用（避免用占位符凑图） */
-const GALLERY = [
-  { label: '矿泉水', path: '/static/products/product-water.jpg' },
-  { label: '抽纸', path: '/static/products/product-tissue.jpg' },
-  { label: '泡面', path: '/static/products/product-noodles.jpg' },
-  { label: '火腿肠', path: '/static/products/product-sausage.jpg' },
-  { label: '香烟', path: '/static/products/product-cigarette.jpg' },
-  { label: '购物袋', path: '/static/products/product-bag.jpg' },
-  { label: '打火机', path: '/static/products/product-lighter.jpg' }
-]
 
 const EMPTY_FORM = () => ({
   id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '',
@@ -208,8 +177,6 @@ export default {
       categories: [],
       keepExpire: false,
       units: UNITS,
-      gallery: GALLERY,
-      uploading: false,
       unitPickerShow: false,
       datePickerShow: false
     }
@@ -278,48 +245,6 @@ export default {
       } catch (e) {
         console.error('加载进货记录失败', e)
       }
-    },
-    /** 拍摄/选择商品照片：先弹自绘菜单选来源（替代系统相机/相册二选一原生弹窗） */
-    pickPhoto() {
-      if (this.uploading) return
-      showActionSheet({
-        itemList: ['拍摄照片', '从相册选择'],
-        success: res => {
-          this.chooseImage(res.tapIndex === 0 ? ['camera'] : ['album'])
-        }
-      })
-    },
-    /** 按单一来源调起系统相机/相册，选图后持久化到应用私有目录 */
-    chooseImage(sourceType) {
-      uni.chooseImage({
-        count: 1,
-        sizeType: ['compressed'],
-        sourceType,
-        success: async res => {
-          const path = res.tempFilePaths && res.tempFilePaths[0]
-          if (!path) return
-          this.uploading = true
-          try {
-            this.form.image = await persistImage(path)
-          } catch (e) {
-            console.error('保存商品照片失败', e)
-            showToast({ title: '照片保存失败', icon: 'none' })
-          } finally {
-            this.uploading = false
-          }
-        },
-        fail: () => {}
-      })
-    },
-    /** 从设计稿内置图库选图 */
-    chooseGallery() {
-      showActionSheet({
-        itemList: this.gallery.map(g => g.label),
-        success: res => {
-          const g = this.gallery[res.tapIndex]
-          if (g) this.form.image = g.path
-        }
-      })
     },
     addCategory() {
       showModal({
@@ -445,28 +370,6 @@ export default {
 <style lang="scss" scoped>
 .ed-topbar { padding: 31rpx 27rpx 15rpx; }
 .ed-body { padding: 0 27rpx 15rpx; gap: 15rpx; padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
-.ed-save-top {
-  height: 64rpx; padding: 0 24rpx; border-radius: 999rpx;
-  border: 1rpx solid var(--pos-border); background: var(--pos-card);
-  color: var(--pos-ink-700); font-size: 23rpx; font-weight: 600;
-  display: flex; align-items: center; flex-shrink: 0;
-}
-
-/* 照片卡：虚线蓝框 */
-.photo-card { padding: 19rpx; }
-.photo__slot {
-  display: flex; align-items: center; gap: 23rpx;
-  padding: 27rpx 23rpx;
-  border: 1rpx dashed var(--pos-primary-200); border-radius: var(--pos-radius-medium);
-  background: var(--pos-primary-50);
-}
-.photo__icon {
-  width: 84rpx; height: 84rpx; flex-shrink: 0; border-radius: 19rpx;
-  background: var(--pos-card); display: flex; align-items: center; justify-content: center;
-}
-.photo__title { font-size: 27rpx; font-weight: 600; color: var(--pos-primary-700); }
-.photo__pick { display: inline-block; margin-top: 6rpx; font-size: 19rpx; color: var(--pos-primary-700); text-decoration: underline; }
-.photo__img { width: 100%; height: 260rpx; display: block; border-radius: var(--pos-radius-medium); }
 
 .ed-card { padding: 19rpx 23rpx 21rpx; display: flex; flex-direction: column; gap: 19rpx; }
 .code-row { display: flex; align-items: center; gap: 12rpx; }
@@ -490,10 +393,8 @@ export default {
   border: 1rpx solid var(--pos-input); border-radius: 19rpx; background: var(--pos-card);
   box-sizing: border-box;
 }
-.price-box--main { border-color: var(--pos-primary-200); background: var(--pos-primary-50); }
 .price-pre { font-size: 25rpx; color: var(--pos-ink-400); }
 .price-input { flex: 1 1 auto; height: 100%; font-size: 34rpx; font-weight: 700; color: var(--pos-ink-900); }
-.price-box--main .price-input { color: var(--pos-primary-600); }
 .margin-line { padding-top: 4rpx; }
 .margin-num { font-size: 21rpx; font-weight: 600; color: var(--pos-state-success); }
 .margin-num.is-bad { color: var(--pos-state-error); }
@@ -537,6 +438,5 @@ export default {
   border-radius: var(--pos-radius-large); box-shadow: var(--pos-shadow-float); /* 固定操作条悬浮于内容之上 = Floating 层 */
   box-sizing: border-box;
 }
-.ed-foot__again { flex: 0 0 223rpx; height: 88rpx; font-size: 25rpx; }
 .ed-foot__save { flex: 1 1 auto; height: 88rpx; }
 </style>
