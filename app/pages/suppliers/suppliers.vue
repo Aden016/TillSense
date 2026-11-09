@@ -2,7 +2,6 @@
   <view class="page">
     <view class="masthead">
       <text class="masthead-title">供应商</text>
-      <text class="masthead-sub">按进货记录自动汇总</text>
     </view>
 
     <view v-if="rows.length" class="card list-card">
@@ -22,7 +21,7 @@
         </view>
       </view>
     </view>
-    <text v-else class="empty">还没有进货记录，在商品卡「入库」时填供应商即可</text>
+    <text v-else class="empty">暂无进货记录 · 商品入库时填供应商</text>
   </view>
 </template>
 

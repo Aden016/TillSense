@@ -7,7 +7,6 @@
         </view>
         <view class="pos-topbar__titles">
           <view class="pos-page-title">{{ form.id ? '编辑商品' : '新建商品' }}</view>
-          <view class="pos-page-sub">录入后即可在收银台扫码售卖</view>
         </view>
       </view>
       <view class="ed-save-top" hover-class="card-press" @click="save(false)">保存</view>
@@ -26,7 +25,6 @@
           </view>
           <view class="pos-grow">
             <view class="photo__title">拍摄商品照片</view>
-            <view class="photo__sub">正面清晰照，收银时更容易找货</view>
             <text class="photo__pick" @click.stop="chooseGallery">从图库选择</text>
           </view>
           <text class="pos-tag pos-tag--neutral">选填</text>
@@ -106,7 +104,6 @@
         <view class="switch-row">
           <view class="pos-grow">
             <view class="switch-title">临期提醒</view>
-            <view class="switch-sub">到期前 {{ form.expire_warn_days || 30 }} 天在商品列表标黄</view>
           </view>
           <pos-switch :checked="keepExpire" @change="onExpireToggle" />
         </view>
@@ -128,7 +125,6 @@
         <view class="switch-row">
           <view class="pos-grow">
             <view class="switch-title">显示在收银台快捷键</view>
-            <view class="switch-sub">常卖商品建议打开</view>
           </view>
           <pos-switch :checked="form.is_quick == 1" @change="onQuickChange" />
         </view>
@@ -159,7 +155,7 @@
         </view>
       </view>
 
-      <view v-if="form.id" class="remove" @click="remove">删除（停售，保留历史销售记录）</view>
+      <view v-if="form.id" class="remove" @click="remove">删除商品</view>
     </view>
 
     <!-- 吸底操作 -->
@@ -469,7 +465,6 @@ export default {
   background: var(--pos-card); display: flex; align-items: center; justify-content: center;
 }
 .photo__title { font-size: 27rpx; font-weight: 600; color: var(--pos-primary-700); }
-.photo__sub { font-size: 19rpx; color: var(--pos-primary-700); opacity: 0.75; margin-top: 4rpx; }
 .photo__pick { display: inline-block; margin-top: 6rpx; font-size: 19rpx; color: var(--pos-primary-700); text-decoration: underline; }
 .photo__img { width: 100%; height: 260rpx; display: block; border-radius: var(--pos-radius-medium); }
 
@@ -514,7 +509,6 @@ export default {
 
 .switch-row { display: flex; align-items: center; gap: 15rpx; }
 .switch-title { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); }
-.switch-sub { font-size: 21rpx; color: var(--pos-ink-400); margin-top: 2rpx; }
 .expire-row { display: flex; align-items: center; gap: 15rpx; }
 .date-value {
   height: 80rpx; line-height: 80rpx; padding: 0 23rpx; border: 1rpx solid var(--pos-border);

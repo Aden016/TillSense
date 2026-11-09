@@ -2,7 +2,7 @@
   <view class="page advice-page">
     <view class="head">
       <view class="page-title">经营建议</view>
-      <view class="page-sub">{{ today }} · 按当前数据自动生成</view>
+      <view class="page-sub">{{ today }}</view>
     </view>
 
     <view class="ui-sect advice-sect">

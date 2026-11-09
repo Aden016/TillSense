@@ -2,7 +2,6 @@
   <view class="page">
     <view class="masthead">
       <text class="masthead-title">导入导出</text>
-      <text class="masthead-sub">CSV 文件 · 可用电脑 Excel 打开</text>
     </view>
 
     <view class="section">
@@ -10,21 +9,18 @@
       <view class="card exp" hover-class="card-press" :hover-stay-time="80" @click="exportProducts">
         <view class="e-left">
           <text class="e-name">导出商品</text>
-          <text class="e-sub">条码、价格、进价、库存全字段</text>
         </view>
         <text class="e-arrow">›</text>
       </view>
       <view class="card exp" hover-class="card-press" :hover-stay-time="80" @click="exportStock">
         <view class="e-left">
           <text class="e-name">导出库存</text>
-          <text class="e-sub">盘点用：名称、条码、当前库存</text>
         </view>
         <text class="e-arrow">›</text>
       </view>
       <view class="card exp" hover-class="card-press" :hover-stay-time="80" @click="exportOrders">
         <view class="e-left">
           <text class="e-name">导出订单</text>
-          <text class="e-sub">最近 5000 单明细，可对账</text>
         </view>
         <text class="e-arrow">›</text>
       </view>
@@ -35,7 +31,7 @@
       <view class="card exp" hover-class="card-press" :hover-stay-time="80" @click="importProducts">
         <view class="e-left">
           <text class="e-name">导入商品</text>
-          <text class="e-sub">按条码：新条码建档，已有条码只更新名称/价格/进价（不动库存）</text>
+          <text class="e-sub">按条码匹配，不动库存</text>
         </view>
         <text class="e-arrow">›</text>
       </view>

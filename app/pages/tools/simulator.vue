@@ -2,7 +2,6 @@
   <view class="page">
     <view class="masthead">
       <text class="masthead-title">利润计算器</text>
-      <text class="masthead-sub">输入售价与进价，算毛利率和保本销量</text>
     </view>
 
     <view class="card form">
@@ -18,7 +17,7 @@
         <text class="f-label">每月固定开支（元）</text>
         <input class="f-input num" type="digit" v-model="fixed" placeholder="如房租水电分摊到该商品" />
       </view>
-      <text class="f-hint">固定开支填“每月摊到这个商品多少钱”，例如主推商品可多摊一些</text>
+      <text class="f-hint">填每月分摊到该商品的金额</text>
     </view>
 
     <view v-if="result" class="card result">
@@ -34,7 +33,6 @@
         <text class="r-label">保本销量（件/月）</text>
         <text class="r-num num">{{ result.breakEvenQty }}</text>
       </view>
-      <text class="r-hint">每月卖够 {{ result.breakEvenQty }} 件，这个商品才覆盖分摊的固定开支</text>
     </view>
 
     <view v-if="error" class="card"><text class="err">{{ error }}</text></view>
@@ -91,6 +89,5 @@ export default {
 .r-row + .r-row { margin-top: 20rpx; padding-top: 20rpx; border-top: $line; }
 .r-label { font-size: 28rpx; color: rgba(45, 45, 45, 0.6); }
 .r-num { font-size: 36rpx; font-weight: 700; color: $color-coal; }
-.r-hint { display: block; margin-top: 20rpx; font-size: 24rpx; color: rgba(45, 45, 45, 0.45); }
 .err { font-size: 28rpx; color: rgba(45, 45, 45, 0.7); }
 </style>

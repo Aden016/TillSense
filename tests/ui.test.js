@@ -101,7 +101,7 @@ await run('结算页：折扣/抹零/找零/赊账/挂单/小票能力齐全', (
 
 await run('经营页：营业额/毛利/排行/建议/对比能力齐全', () => {
   const vue = read('pages/analytics/analytics.vue')
-  for (const t of ['经营分析', '毛利排行', '经营建议', '保本', '客单价', '连带率', '较昨日', '滞销', '均超 5 天未动销']) {
+  for (const t of ['经营分析', '毛利排行', '经营建议', '保本', '客单价', '连带率', '较昨日', '滞销']) {
     assert.ok(vue.includes(t), `经营页缺少「${t}」`)
   }
   assert.ok(vue.includes('buildAdvice'), '经营页建议必须复用 buildAdvice 规则函数')

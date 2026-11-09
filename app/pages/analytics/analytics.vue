@@ -81,7 +81,6 @@
       <!-- 畅销 / 滞销 -->
       <view class="pos-sect-head">
         <text class="pos-sect-title">畅销与滞销</text>
-        <text class="pos-sect-meta">按{{ range }}动销</text>
       </view>
       <view class="pos-card cols">
         <view class="cols__col">
@@ -108,7 +107,6 @@
               <text class="pos-grow pos-truncate cols__name">{{ p.name }}</text>
               <text class="cols__val pos-num">{{ p.stock }}{{ unitOf(p.id) }}</text>
             </view>
-            <view class="cols__note">均超 5 天未动销</view>
           </view>
           <view v-else class="cols__empty">全部有销量</view>
         </view>
@@ -117,7 +115,6 @@
       <!-- 经营建议 -->
       <view class="pos-sect-head">
         <text class="pos-sect-title">经营建议</text>
-        <text class="pos-sect-meta">按{{ range }}数据生成</text>
       </view>
       <view v-if="tips.length" class="advice-list">
         <view
@@ -134,7 +131,7 @@
           <pos-icon name="chevron-right" :size="16" color="#CBD2DA" />
         </view>
       </view>
-      <view v-else class="pos-card an-empty">数据还不够，多卖几单再来看建议</view>
+      <view v-else class="pos-card an-empty">暂无经营建议</view>
 
       <!-- 卖得多但不赚钱 -->
       <view v-if="lossMakers.length" class="pos-card loss">
@@ -490,7 +487,6 @@ export default {
 .cols__name { font-size: 23rpx; color: var(--pos-ink-700); }
 .cols__val { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900); flex-shrink: 0; }
 .cols__empty { font-size: 19rpx; color: var(--pos-ink-300); padding: 4rpx 0; }
-.cols__note { font-size: 17rpx; color: var(--pos-ink-400); margin-top: 10rpx; }
 
 .advice-list { display: flex; flex-direction: column; gap: 15rpx; }
 .advice-item {

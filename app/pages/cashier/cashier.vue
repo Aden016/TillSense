@@ -53,7 +53,6 @@
           </view>
           <view class="pos-grow">
             <view class="scan__title">扫描商品条码</view>
-            <view class="scan__sub">对准条码即可加入购物车</view>
           </view>
           <view class="scan__torch" @click.stop="toggleTorch">
             <pos-icon name="flashlight" :size="16" />
@@ -63,7 +62,6 @@
         <view class="scan__manual" @click="openInputCode">
           <pos-icon name="keyboard" :size="16" />
           <text class="pos-grow scan__manual-label">手动输入条码</text>
-          <text class="scan__hint">12 位条码</text>
           <pos-icon name="chevron-right" :size="16" />
         </view>
       </view>
@@ -74,7 +72,7 @@
       </view>
 
       <view v-if="!cart.length" class="pos-card pos-card--flat cart-empty">
-        扫码 / 输码 / 点快捷商品加入购物车
+        购物车为空
       </view>
 
       <view v-else class="pos-card pos-card--flat cart">
@@ -112,7 +110,6 @@
       <template v-if="quickProducts.length">
         <view class="pos-sect-head">
           <text class="pos-sect-title">快捷商品</text>
-          <text class="pos-sect-meta">常卖 · 一点即加</text>
         </view>
         <view class="quick-grid">
           <view
@@ -173,7 +170,7 @@
     <view v-if="priceTarget" class="mask" @click="priceTarget = null">
       <view class="sheet" @click.stop>
         <text class="sheet-title">{{ priceTarget.name }} · 本单改价</text>
-        <text class="sheet-sub pos-num">原价 ¥{{ fmt(priceTarget.priceOrig) }}（仅影响本单）</text>
+        <text class="sheet-sub pos-num">原价 ¥{{ fmt(priceTarget.priceOrig) }}</text>
         <input class="sheet-input pos-num" type="digit" focus v-model="priceInput" placeholder="0.00" placeholder-class="ui-ph" />
         <view class="sheet-btns">
           <view class="btn-bone" @click="priceTarget = null">取消</view>
@@ -541,7 +538,6 @@ export default {
   background: var(--pos-primary); color: var(--pos-primary-foreground);
 }
 .scan__title { font-size: 27rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.25; }
-.scan__sub { font-size: 21rpx; color: var(--pos-ink-500); margin-top: 2rpx; }
 .scan__torch {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4rpx;
   width: 88rpx; height: 84rpx; border-radius: 19rpx;
@@ -555,7 +551,6 @@ export default {
   box-sizing: border-box;
 }
 .scan__manual-label { text-align: left; font-weight: 500; }
-.scan__hint { font-size: 21rpx; color: var(--pos-ink-400); letter-spacing: 0.1em; }
 
 .cart-empty {
   padding: 60rpx 20rpx; text-align: center;

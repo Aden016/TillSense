@@ -2,11 +2,10 @@
   <view class="page">
     <view class="masthead">
       <text class="masthead-title">挂 单</text>
-      <text class="masthead-sub">暂存未结账的购物车 · 点击取回结算</text>
     </view>
 
     <view v-if="!holds.length" class="empty card">
-      暂无挂单。结算页点“挂单”可把当前购物车暂存到这里。
+      暂无挂单
     </view>
 
     <view v-else class="card list">

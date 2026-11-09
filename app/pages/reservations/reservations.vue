@@ -2,7 +2,6 @@
   <view class="page">
     <view class="masthead">
       <text class="masthead-title">预约订货</text>
-      <text class="masthead-sub">顾客要的商品没货，登记到货提醒</text>
     </view>
 
     <!-- 登记 -->

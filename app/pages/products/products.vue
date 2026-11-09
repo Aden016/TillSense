@@ -41,7 +41,7 @@
       </view>
 
       <view v-if="!filtered.length" class="pos-card pos-card--flat pd-empty">
-        {{ keyword || category ? '没有匹配的商品' : '还没有商品，点右上角新建' }}
+        {{ keyword || category ? '没有匹配的商品' : '还没有商品' }}
       </view>
 
       <view v-else class="pos-card pos-card--flat list">

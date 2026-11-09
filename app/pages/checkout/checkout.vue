@@ -68,7 +68,6 @@
 
       <view class="pos-sect-head">
         <text class="pos-sect-title">支付方式</text>
-        <text class="pos-sect-meta">选现金后自动算找零</text>
       </view>
 
       <view class="pay-grid">
@@ -100,10 +99,6 @@
               <text class="pos-currency">¥</text>{{ cashInput === '' ? '0.00' : fmt(Number(cashInput)) }}
             </view>
           </view>
-          <view class="cash__keys">
-            <text class="cash__hint">点数字可改</text>
-            <pos-icon name="pencil" :size="14" color="#9CA3AF" />
-          </view>
         </view>
         <view class="cash__change" :class="{ 'cash__change--short': cashShort }">
           <text class="cash__change-label">{{ cashShort ? '还差' : '应找零' }}</text>
@@ -119,7 +114,7 @@
 
       <!-- 赊账客户 -->
       <view v-if="payType === 'credit'" class="pos-card credit">
-        <text class="pos-label">客户名（必填，结算后记入赊账本）</text>
+        <text class="pos-label">客户名（必填）</text>
         <input class="pos-input credit__input" v-model="creditName" placeholder="谁欠的" placeholder-class="pos-ph" />
       </view>
 
@@ -142,7 +137,6 @@
         </view>
         <view class="ticket__side">
           <view class="ticket__title">小票图片已生成</view>
-          <view class="ticket__sub">可发给顾客，或存到相册留底</view>
           <view class="ticket__actions">
             <view class="ticket__share" hover-class="card-press" @click="shareReceipt">
               <pos-icon name="share-2" :size="16" />
@@ -174,7 +168,6 @@
         <view class="ok-icon"><pos-icon name="check" :size="28" color="#FFFFFF" /></view>
         <text class="ok-title">已收款</text>
         <text class="ok-amount pos-amount">¥{{ lastReceipt ? lastReceipt.total.replace('¥', '') : '' }}</text>
-        <text class="sheet-sub center">小票为图片，可保存到相册或转发给顾客</text>
         <view class="sheet-btns col">
           <view class="btn-ink" @click="generateReceipt">生成小票</view>
           <view class="btn-bone" @click="saveReceipt">保存到相册</view>
@@ -675,8 +668,6 @@ export default {
 .cash__field { display: flex; flex-direction: column; gap: 2rpx; min-width: 0; }
 .cash__label { font-size: 21rpx; color: var(--pos-ink-400); }
 .cash__value { font-size: 50rpx; line-height: 1.1; color: var(--pos-ink-900); }
-.cash__keys { display: flex; align-items: center; gap: 8rpx; color: var(--pos-ink-400); }
-.cash__hint { font-size: 19rpx; }
 .cash__change {
   display: flex; align-items: center; justify-content: space-between; gap: 19rpx;
   margin-top: 19rpx; padding: 19rpx 23rpx;
@@ -715,7 +706,6 @@ export default {
 }
 .ticket__side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .ticket__title { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); }
-.ticket__sub { font-size: 19rpx; color: var(--pos-ink-400); margin-top: 4rpx; line-height: 1.4; }
 .ticket__actions { display: flex; align-items: center; gap: 13rpx; margin-top: 15rpx; }
 .ticket__share {
   flex: 1 1 auto; height: 64rpx; border-radius: 19rpx; background: var(--pos-primary-50);
@@ -746,7 +736,6 @@ export default {
 .ok-title { font-size: 34rpx; font-weight: 600; color: $c-ink-900; text-align: center; display: block; }
 .ok-amount { font-size: 56rpx; color: $c-ink-900; text-align: center; display: block; margin: 8rpx 0 12rpx; }
 .ok-done { text-align: center; font-size: 26rpx; color: $c-ink-500; padding: 20rpx 0; }
-.center { text-align: center; display: block; }
 .receipt-canvas { position: fixed; left: -9999px; top: 0; }
 
 /* 小票预览浮层（遮罩/按钮走全局 .ov-* 基件） */
