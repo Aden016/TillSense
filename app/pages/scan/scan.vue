@@ -2,14 +2,24 @@
   <view class="page">
     <view class="masthead">
       <text class="masthead-title">扫 码</text>
-      <text class="masthead-sub">对准商品条形码即可</text>
+      <text class="masthead-sub">选择扫码方向，点击后直接进入扫码</text>
     </view>
 
     <view class="scan-body">
       <view class="card actions">
-        <view v-if="!scanning" class="rescan-btn" @click="rescan">重新扫码</view>
+        <view class="scan-option portrait" @click="startScan('portrait')">
+          <text class="option-title">竖屏扫码</text>
+          <text class="option-sub">点击后立即进入竖屏扫码</text>
+        </view>
+        <view class="scan-option landscape" @click="startScan('landscape')">
+          <text class="option-title">横屏扫码</text>
+          <text class="option-sub">点击后立即进入横屏扫码</text>
+        </view>
         <view class="manual-link" @click="openManual">扫码失败？手动输入条码</view>
         <text v-if="scanning" class="scanning-tip">正在准备扫码…</text>
+        <text class="mode-note">
+          横屏仅在本次扫码过程中生效；取消或完成后自动恢复竖屏。
+        </text>
       </view>
     </view>
 
@@ -42,12 +52,14 @@ export default {
   },
   onLoad(query) {
     this._unloaded = false
-    this._mode = query && query.auto === 'landscape' ? 'landscape' : 'portrait'
     const plusScreen = typeof plus !== 'undefined' && plus ? plus.screen : null
     this.canLockOrientation = !!(plusScreen && typeof plusScreen.lockOrientation === 'function')
     this.restorePortrait()
-    // 进页即扫：收银页默认竖屏，功能中心入口可带 ?auto=landscape
-    this.$nextTick(() => this.startScan(this._mode))
+    // 带直扫参数时跳过选择页：收银页默认竖屏直扫，功能中心横屏直扫
+    const auto = query && query.auto
+    if (auto === 'portrait' || auto === 'landscape') {
+      this.$nextTick(() => this.startScan(auto))
+    }
   },
   onUnload() {
     this._unloaded = true
@@ -64,10 +76,10 @@ export default {
     },
     startScan(mode) {
       if (this.scanning) return
-      const landscape = mode === 'landscape' && this.canLockOrientation
-      if (mode === 'landscape' && !this.canLockOrientation) {
-        // 设备不支持横屏时自动降级为竖屏，不让扫码功能不可用
-        showToast({ title: '当前设备不支持横屏，已用竖屏扫码', icon: 'none' })
+      const landscape = mode === 'landscape'
+      if (landscape && !this.canLockOrientation) {
+        showToast({ title: '当前设备不支持横屏扫码', icon: 'none' })
+        return
       }
       this.scanning = true
       if (this.canLockOrientation) {
@@ -75,9 +87,6 @@ export default {
       }
       // 给系统完成方向切换后再打开原生扫码界面
       setTimeout(() => this.openScanner(landscape), landscape ? 250 : 0)
-    },
-    rescan() {
-      this.startScan(this._mode || 'portrait')
     },
     openScanner(landscape) {
       if (this._unloaded) return
@@ -129,21 +138,26 @@ export default {
 
 <style lang="scss" scoped>
 .scan-body { margin-top: 28rpx; }
-.actions { padding: 40rpx 32rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
-.rescan-btn {
-  width: 100%;
-  height: 92rpx;
-  line-height: 92rpx;
-  text-align: center;
-  border-radius: $radius;
-  background: $color-coal;
-  color: #fff;
-  font-size: 30rpx;
-  font-weight: 600;
+.actions { padding: 28rpx 24rpx; }
+.scan-option {
+  min-height: 180rpx;
+  border-radius: 24rpx;
+  padding: 32rpx 28rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10rpx;
+  transition: transform 120ms ease;
 }
-.rescan-btn:active { opacity: 0.88; }
+.scan-option:active { transform: scale(0.98); }
+.scan-option + .scan-option { margin-top: 22rpx; }
+.scan-option.portrait { background: $color-coal; color: #fff; }
+.scan-option.landscape { background: $color-bone; color: $color-coal; }
+.option-title { font-size: 40rpx; font-weight: 700; }
+.option-sub { font-size: 25rpx; opacity: 0.66; }
 .manual-link {
-  padding: 12rpx;
+  margin-top: 28rpx;
+  padding: 22rpx;
   text-align: center;
   font-size: 27rpx;
   font-weight: 600;
@@ -151,9 +165,18 @@ export default {
 }
 .scanning-tip {
   display: block;
+  margin-top: 12rpx;
   text-align: center;
   font-size: 24rpx;
   color: $color-coal;
+}
+.mode-note {
+  display: block;
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 23rpx;
+  line-height: 1.6;
+  color: rgba(45, 45, 45, 0.45);
 }
 .mask {
   position: fixed;
