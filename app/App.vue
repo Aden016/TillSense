@@ -390,10 +390,13 @@ page,
   display: flex;
   flex-direction: column;
   font-size: 28rpx;
-  line-height: 1.45;
+  line-height: 1.6;
   box-sizing: border-box;
 }
-.pos-app--safe { padding-top: var(--status-bar-height); }
+.pos-app--safe {
+  /* 安全区兜底：--status-bar-height 取不到时退回系统安全区，二者取较大值避免 iOS 双重叠加 */
+  padding-top: max(var(--status-bar-height, 0px), env(safe-area-inset-top, 0px));
+}
 
 .pos-topbar {
   display: flex;
