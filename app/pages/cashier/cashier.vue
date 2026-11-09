@@ -275,7 +275,7 @@ export default {
     },
     scan() {
       uni.navigateTo({
-        url: '/pages/scan/scan',
+        url: '/pages/scan/scan?auto=portrait',
         events: {
           scanResult: code => this.handleBarcode(code)
         }
