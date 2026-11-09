@@ -403,7 +403,7 @@ page,
   align-items: center;
   justify-content: space-between;
   gap: 23rpx;
-  padding: 8rpx 31rpx 23rpx;
+  padding: 31rpx 31rpx 23rpx; /* 顶部 16px：状态栏之下留呼吸空间 */
   flex-shrink: 0;
   box-sizing: border-box;
 }

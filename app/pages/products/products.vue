@@ -187,7 +187,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.pd-topbar { padding: 8rpx 31rpx 23rpx; }
+.pd-topbar { padding: 31rpx 31rpx 23rpx; }
 .pd-body { padding: 0 31rpx 15rpx; gap: 15rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
 .pd-actions { display: flex; align-items: center; gap: 12rpx; flex-shrink: 0; }
 .pd-new {

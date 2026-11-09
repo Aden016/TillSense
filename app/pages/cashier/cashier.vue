@@ -492,7 +492,7 @@ export default {
 
 <style lang="scss" scoped>
 /* 收银台首屏布局：紧凑卡片、可一眼扫读的金额层级（与设计稿一致） */
-.cash-topbar { padding: 4rpx 27rpx 15rpx; }
+.cash-topbar { padding: 31rpx 27rpx 15rpx; }
 .cash-body { padding: 0 27rpx 15rpx; gap: 15rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
 .cash-body--settle { padding-bottom: 280rpx; }
 

@@ -607,7 +607,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.co-topbar { padding: 4rpx 27rpx 15rpx; }
+.co-topbar { padding: 31rpx 27rpx 15rpx; }
 .co-body { padding: 0 27rpx 15rpx; gap: 15rpx; padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
 
 .hold-btn {

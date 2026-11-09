@@ -443,7 +443,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.ed-topbar { padding: 4rpx 27rpx 15rpx; }
+.ed-topbar { padding: 31rpx 27rpx 15rpx; }
 .ed-body { padding: 0 27rpx 15rpx; gap: 15rpx; padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
 .ed-save-top {
   height: 64rpx; padding: 0 24rpx; border-radius: 999rpx;
