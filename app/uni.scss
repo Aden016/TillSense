@@ -37,7 +37,10 @@ $r-full: 999rpx;
 $shadow-card: 0 2rpx 4rpx rgba(22, 24, 29, 0.04);
 $shadow-float: 0 20rpx 48rpx rgba(22, 24, 29, 0.12);
 
-$font-number: 'SF Pro Display', 'DIN Alternate', 'Bahnschrift', 'PingFang SC', 'Noto Sans SC', sans-serif;
+/* 中文主字体：思源黑体（App.vue 内 @font-face 全局声明，静态资源随离线包内嵌） */
+$font-cn: 'Source Han Sans SC', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+/* 数字专用字体：Barlow（DIN 类开源字体），金额/订单号等数字更硬朗，回退链保留系统 DIN 字体 */
+$font-number: 'Barlow', 'SF Pro Display', 'DIN Alternate', 'Bahnschrift', 'Source Han Sans SC', 'PingFang SC', 'Noto Sans SC', sans-serif;
 $ease-standard: cubic-bezier(0.2, 0, 0, 1);    // Material 标准曲线（微交互/入场）
 $ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); // 弹性曲线（强调反馈）
 

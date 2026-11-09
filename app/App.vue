@@ -16,6 +16,28 @@ export default {
 </script>
 
 <style lang="scss">
+/* ===================== 内嵌字体（正式风格，随离线包发布，OFL 免费商用） ===================== */
+@font-face {
+  font-family: 'Source Han Sans SC';
+  src: url('/static/fonts/SourceHanSansSC-Regular.otf');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Source Han Sans SC';
+  src: url('/static/fonts/SourceHanSansSC-Bold.otf');
+  font-weight: 700;
+}
+@font-face {
+  font-family: 'Barlow';
+  src: url('/static/fonts/Barlow-Regular.ttf');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Barlow';
+  src: url('/static/fonts/Barlow-Bold.ttf');
+  font-weight: 700;
+}
+
 /* ===================== 基础版面 ===================== */
 page,
 .pos-app {
@@ -63,7 +85,7 @@ page,
 
   background-color: $c-paper;
   color: $c-ink-900;
-  font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  font-family: $font-cn;
   font-size: 28rpx;
   line-height: 1.45;
 }
