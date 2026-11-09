@@ -90,12 +90,10 @@
             <text class="pos-label">初始库存</text>
             <view class="stock-row">
               <input class="pos-input stock-input pos-num" type="digit" v-model="form.stock" placeholder="0" placeholder-class="pos-ph" />
-              <picker mode="selector" :range="units" :value="unitIndex" @change="onUnitChange">
-                <view class="unit-picker">
-                  <text>{{ form.unit_type === 'weight' ? '斤' : (form.unit || '件') }}</text>
-                  <pos-icon name="chevron-down" :size="12" />
-                </view>
-              </picker>
+              <view class="unit-picker" hover-class="card-press" :hover-stay-time="80" @click="unitPickerShow = true">
+                <text>{{ form.unit_type === 'weight' ? '斤' : (form.unit || '件') }}</text>
+                <pos-icon name="chevron-down" :size="12" />
+              </view>
             </view>
           </view>
 
@@ -110,12 +108,12 @@
             <view class="switch-title">临期提醒</view>
             <view class="switch-sub">到期前 {{ form.expire_warn_days || 30 }} 天在商品列表标黄</view>
           </view>
-          <switch :checked="keepExpire" color="#2563EB" style="transform: scale(0.8)" @change="onExpireToggle" />
+          <pos-switch :checked="keepExpire" @change="onExpireToggle" />
         </view>
         <view v-if="keepExpire" class="expire-row">
-          <picker mode="date" :value="form.expire_date || ''" @change="e => form.expire_date = e.detail.value">
-            <view class="date-value">{{ form.expire_date || '选择到期日期' }}</view>
-          </picker>
+          <view class="date-value" hover-class="card-press" :hover-stay-time="80" @click="datePickerShow = true">
+            {{ form.expire_date || '选择到期日期' }}
+          </view>
           <view class="warn-days">
             <text class="pos-label">提前</text>
             <input class="warn-input pos-num" type="number" v-model="form.expire_warn_days" placeholder="30" placeholder-class="pos-ph" />
@@ -132,7 +130,7 @@
             <view class="switch-title">显示在收银台快捷键</view>
             <view class="switch-sub">常卖商品建议打开</view>
           </view>
-          <switch :checked="form.is_quick == 1" color="#2563EB" style="transform: scale(0.8)" @change="onQuickChange" />
+          <pos-switch :checked="form.is_quick == 1" @change="onQuickChange" />
         </view>
 
         <view v-if="form.unit_type === 'weight'" class="pos-field">
@@ -172,10 +170,17 @@
         保存商品
       </view>
     </view>
+
+    <!-- 底部选择器：单位 / 到期日期（替代原生 picker，样式随设计稿） -->
+    <pos-picker v-model="unitPickerShow" title="选择单位" mode="selector" :range="units" :value="unitIndex" @confirm="onUnitPick" />
+    <pos-picker v-model="datePickerShow" title="选择到期日期" mode="date" :value="form.expire_date" @confirm="d => form.expire_date = d" />
+
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showModal, showToast, showActionSheet } from '@/utils/feedback.js'
 import { select, exec, esc } from '@/utils/db.js'
 import { fmt } from '@/utils/money.js'
 import { persistImage } from '@/utils/photo.js'
@@ -208,7 +213,9 @@ export default {
       keepExpire: false,
       units: UNITS,
       gallery: GALLERY,
-      uploading: false
+      uploading: false,
+      unitPickerShow: false,
+      datePickerShow: false
     }
   },
   onLoad(query) {
@@ -291,7 +298,7 @@ export default {
             this.form.image = await persistImage(path)
           } catch (e) {
             console.error('保存商品照片失败', e)
-            uni.showToast({ title: '照片保存失败', icon: 'none' })
+            showToast({ title: '照片保存失败', icon: 'none' })
           } finally {
             this.uploading = false
           }
@@ -301,7 +308,7 @@ export default {
     },
     /** 从设计稿内置图库选图 */
     chooseGallery() {
-      uni.showActionSheet({
+      showActionSheet({
         itemList: this.gallery.map(g => g.label),
         success: res => {
           const g = this.gallery[res.tapIndex]
@@ -310,7 +317,7 @@ export default {
       })
     },
     addCategory() {
-      uni.showModal({
+      showModal({
         title: '新增分类',
         editable: true,
         placeholderText: '如：生鲜',
@@ -329,17 +336,17 @@ export default {
         fail: () => {}
       })
     },
-    onUnitChange(e) {
-      const unit = this.units[Number(e.detail.value)] || '件'
+    /** 单位选择（底部半屏选择器 confirm 回传选中项文本） */
+    onUnitPick(unit) {
       this.form.unit = unit
       this.form.unit_type = unit === '斤' ? 'weight' : 'fixed'
     },
-    onQuickChange(e) {
-      this.form.is_quick = e.detail.value ? 1 : 0
+    onQuickChange(v) {
+      this.form.is_quick = v ? 1 : 0
     },
-    onExpireToggle(e) {
-      this.keepExpire = e.detail.value
-      if (!this.keepExpire) this.form.expire_date = ''
+    onExpireToggle(v) {
+      this.keepExpire = v
+      if (!v) this.form.expire_date = ''
     },
     /**
      * 保存商品（保持原逻辑：条码唯一、PLU 唯一、阈值兜底 5）
@@ -348,14 +355,14 @@ export default {
     async save(again) {
       const f = this.form
       if (!f.barcode || !f.name || !f.price) {
-        uni.showToast({ title: '条码/名称/售价必填', icon: 'none' })
+        showToast({ title: '条码/名称/售价必填', icon: 'none' })
         return
       }
       try {
         // 查重（排除自己）
         const dup = await select(`SELECT id FROM products WHERE barcode = ${esc(f.barcode)} AND id != ${f.id != null ? f.id : 0}`)
         if (dup.length) {
-          uni.showToast({ title: '条码已存在', icon: 'none' })
+          showToast({ title: '条码已存在', icon: 'none' })
           return
         }
         const now = Date.now()
@@ -367,7 +374,7 @@ export default {
         if (plu) {
           const dupPlu = await select(`SELECT id, name FROM products WHERE plu = ${esc(plu)} AND is_active = 1 AND id != ${f.id != null ? f.id : 0}`)
           if (dupPlu.length) {
-            uni.showToast({ title: `秤码编码已被「${dupPlu[0].name}」使用`, icon: 'none' })
+            showToast({ title: `秤码编码已被「${dupPlu[0].name}」使用`, icon: 'none' })
             return
           }
         }
@@ -392,7 +399,7 @@ export default {
             ${esc(f.spec || null)}, ${esc(unit)}, ${esc(f.image || null)}, ${expireWarn}, ${f.is_quick ? 1 : 0},
             ${esc(f.supplier || null)}, ${esc(f.category || null)}, ${esc(f.shelf_no || null)}, ${esc(f.expire_date || null)}, ${now}, ${now})`)
         }
-        uni.showToast({ title: '已保存', icon: 'success' })
+        showToast({ title: '已保存', icon: 'success' })
         if (again) {
           // 保留分类/计价方式，方便连续录同一类商品
           this.form = { ...EMPTY_FORM(), category: f.category, unit_type: f.unit_type, unit: unit, supplier: f.supplier }
@@ -402,12 +409,12 @@ export default {
         setTimeout(() => uni.navigateBack(), 600)
       } catch (e) {
         console.error('保存失败', e)
-        uni.showToast({ title: '保存失败', icon: 'none' })
+        showToast({ title: '保存失败', icon: 'none' })
       }
     },
     remove() {
       // 有销售记录的商品不做物理删除，仅停售（is_active=0）；先二次确认
-      uni.showModal({
+      showModal({
         title: '删除商品',
         content: '将停止售卖该商品（保留历史销售记录），确认？',
         success: res => {
@@ -419,11 +426,11 @@ export default {
     async doRemove() {
       try {
         await exec(`UPDATE products SET is_active = 0, updated_at = ${Date.now()} WHERE id = ${this.form.id}`)
-        uni.showToast({ title: '已停售', icon: 'success' })
+        showToast({ title: '已停售', icon: 'success' })
         setTimeout(() => uni.navigateBack(), 600)
       } catch (e) {
         console.error('删除失败', e)
-        uni.showToast({ title: '删除失败', icon: 'none' })
+        showToast({ title: '删除失败', icon: 'none' })
       }
     }
   }

@@ -25,10 +25,12 @@
         <text class="hold-amount">¥{{ fmt(h.total) }}</text>
       </view>
     </view>
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showModal, showToast } from '@/utils/feedback.js'
 import { select, exec } from '@/utils/db.js'
 import { fmt } from '@/utils/money.js'
 
@@ -72,7 +74,7 @@ export default {
     async resume(h) {
       const cart = this.cartOf(h)
       if (!cart.length) {
-        uni.showToast({ title: '挂单数据已损坏', icon: 'none' })
+        showToast({ title: '挂单数据已损坏', icon: 'none' })
         return
       }
       try {
@@ -81,11 +83,11 @@ export default {
         uni.redirectTo({ url: '/pages/checkout/checkout' })
       } catch (e) {
         console.error('取单失败', e)
-        uni.showToast({ title: '取单失败', icon: 'none' })
+        showToast({ title: '取单失败', icon: 'none' })
       }
     },
     remove(h) {
-      uni.showModal({
+      showModal({
         title: '删除挂单',
         content: '删除后购物车无法恢复，确认？',
         success: async r => {

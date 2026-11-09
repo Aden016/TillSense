@@ -181,10 +181,12 @@
         </view>
       </view>
     </view>
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showModal, showToast, showActionSheet } from '@/utils/feedback.js'
 import { select, esc, transaction } from '@/utils/db.js'
 import { fmt, toCents, fromCents } from '@/utils/money.js'
 import { lineCents } from '@/utils/checkout.js'
@@ -289,7 +291,7 @@ export default {
       }
     },
     editDailyTarget() {
-      uni.showModal({
+      showModal({
         title: '每日营业额目标',
         content: '收银页顶部显示进度，设为 0 隐藏',
         editable: true,
@@ -298,7 +300,7 @@ export default {
           if (!r.confirm) return
           const v = Number(r.content)
           if (!(v >= 0)) {
-            uni.showToast({ title: '请输入有效金额', icon: 'none' })
+            showToast({ title: '请输入有效金额', icon: 'none' })
             return
           }
           try {
@@ -306,10 +308,10 @@ export default {
               `INSERT OR REPLACE INTO settings (key, value) VALUES ('daily_target', ${esc(String(v))})`
             ])
             this.dailyTarget = v
-            uni.showToast({ title: '已保存', icon: 'success' })
+            showToast({ title: '已保存', icon: 'success' })
           } catch (e) {
             console.error('保存日目标失败', e)
-            uni.showToast({ title: '保存失败', icon: 'none' })
+            showToast({ title: '保存失败', icon: 'none' })
           }
         }
       })
@@ -329,7 +331,7 @@ export default {
     },
     /** 补光：uni.scanCode 未开放手电筒开关，明确提示而不是假按钮 */
     toggleTorch() {
-      uni.showToast({ title: '当前扫码组件不支持补光，可在系统相机中开启', icon: 'none', duration: 2200 })
+      showToast({ title: '当前扫码组件不支持补光，可在系统相机中开启', icon: 'none', duration: 2200 })
     },
     scan() {
       uni.scanCode({
@@ -354,7 +356,7 @@ export default {
         uni.navigateTo({ url: `/pages/products/edit?barcode=${encodeURIComponent(code)}` })
       } catch (e) {
         console.error('查商品失败', e)
-        uni.showToast({ title: '查询失败', icon: 'none' })
+        showToast({ title: '查询失败', icon: 'none' })
       }
     },
     /** 称重条码（功能 8）：解析出 PLU 候选逐个匹配，命中即带重量加购并提示；未命中返回 false 走建档 */
@@ -369,12 +371,12 @@ export default {
         const item = this.cart.find(i => i.barcode === p.barcode)
         if (item) item.qty = Math.round((item.qty + c.jin) * 100) / 100
         else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, cost: p.cost, stock: p.stock, unitType: 'weight', priceOrig: p.price, spec: p.spec, unit: p.unit, image: p.image, qty: c.jin })
-        uni.showToast({ title: `${p.name} ${c.jin}斤 已加入`, icon: 'none' })
+        showToast({ title: `${p.name} ${c.jin}斤 已加入`, icon: 'none' })
         return true
       }
       if (cands.length) {
         // 是秤码格式但没建档：提示去关联，不跳建档页（秤码是一次性打印码，不适合当商品条码存档）
-        uni.showToast({ title: '该秤码未关联商品，请在商品中填写秤码编码', icon: 'none', duration: 2500 })
+        showToast({ title: '该秤码未关联商品，请在商品中填写秤码编码', icon: 'none', duration: 2500 })
         return true
       }
       return false
@@ -386,7 +388,7 @@ export default {
     confirmInputCode() {
       const code = (this.inputCode || '').trim()
       if (!code) {
-        uni.showToast({ title: '请输入条码', icon: 'none' })
+        showToast({ title: '请输入条码', icon: 'none' })
         return
       }
       this.showInputCode = false
@@ -411,7 +413,7 @@ export default {
     confirmWeigh() {
       const jin = Number(this.weighInput)
       if (!jin || jin <= 0) {
-        uni.showToast({ title: '请输入大于 0 的重量（斤）', icon: 'none' })
+        showToast({ title: '请输入大于 0 的重量（斤）', icon: 'none' })
         return
       }
       const p = this.weighTarget
@@ -423,7 +425,7 @@ export default {
     /** 点购物车行：按商品类型给出可用操作，保持行内简洁 */
     openRowMenu(item) {
       const actions = item.unitType === 'weight' ? ['改重', '改价', '删除'] : ['改价', '删除']
-      uni.showActionSheet({
+      showActionSheet({
         itemList: actions,
         success: res => {
           const act = actions[res.tapIndex]
@@ -440,7 +442,7 @@ export default {
     confirmPrice() {
       const n = Number(this.priceInput)
       if (!n || n <= 0) {
-        uni.showToast({ title: '请输入大于 0 的价格', icon: 'none' })
+        showToast({ title: '请输入大于 0 的价格', icon: 'none' })
         return
       }
       this.priceTarget.price = n // priceOrig 保持不变，结算后留快照对比
@@ -466,14 +468,14 @@ export default {
           this.cart.forEach(i => { if (i.unitType !== 'weight') i.stock = stockOf[i.id] !== undefined ? stockOf[i.id] : 0 })
         } catch (e) {
           console.error('重查库存失败', e)
-          uni.showToast({ title: '库存查询失败', icon: 'none' })
+          showToast({ title: '库存查询失败', icon: 'none' })
           this._navigating = false
           return
         }
       }
       const shortage = this.cart.filter(i => i.unitType !== 'weight' && i.qty > i.stock)
       if (shortage.length) {
-        uni.showModal({
+        showModal({
           title: '库存不足',
           content: shortage.map(i => `${i.name} 需${i.qty} 仅${i.stock}`).join('；'),
           showCancel: false

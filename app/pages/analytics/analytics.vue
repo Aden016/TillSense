@@ -147,10 +147,12 @@
     </view>
 
     <pos-nav active="analytics" />
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showModal, showToast, showActionSheet } from '@/utils/feedback.js'
 import { select, esc, transaction } from '@/utils/db.js'
 import {
   summarize, topSellers, rangeSince, avgTicket,
@@ -260,7 +262,7 @@ export default {
       return `${n < 0 ? '-' : ''}¥${fmt(Math.abs(n))}`
     },
     pickRange() {
-      uni.showActionSheet({
+      showActionSheet({
         itemList: this.tabs,
         success: res => { this.range = this.tabs[res.tapIndex] }
       })
@@ -306,7 +308,7 @@ export default {
       uni.navigateTo({ url: '/pages/advice/advice' })
     },
     editFixedCost() {
-      uni.showModal({
+      showModal({
         title: '每日固定开支',
         content: '房租/水电等摊到每天的总和（元）',
         editable: true,
@@ -315,7 +317,7 @@ export default {
           if (!r.confirm) return
           const v = Number(r.content)
           if (!(v >= 0)) {
-            uni.showToast({ title: '请输入有效金额', icon: 'none' })
+            showToast({ title: '请输入有效金额', icon: 'none' })
             return
           }
           try {
@@ -323,16 +325,16 @@ export default {
               `INSERT OR REPLACE INTO settings (key, value) VALUES ('fixed_cost', ${esc(String(v))})`
             ])
             this.fixedCost = v
-            uni.showToast({ title: '已保存', icon: 'success' })
+            showToast({ title: '已保存', icon: 'success' })
           } catch (e) {
             console.error('保存固定开支失败', e)
-            uni.showToast({ title: '保存失败', icon: 'none' })
+            showToast({ title: '保存失败', icon: 'none' })
           }
         }
       })
     },
     editDailyTarget() {
-      uni.showModal({
+      showModal({
         title: '每日营业额目标',
         editable: true,
         placeholderText: String(this.dailyTarget || ''),
@@ -345,7 +347,7 @@ export default {
               `INSERT OR REPLACE INTO settings (key, value) VALUES ('daily_target', ${esc(String(v))})`
             ])
             this.dailyTarget = v
-            uni.showToast({ title: '已保存', icon: 'success' })
+            showToast({ title: '已保存', icon: 'success' })
           } catch (e) {
             console.error('保存日目标失败', e)
           }

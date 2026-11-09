@@ -48,10 +48,12 @@
         </view>
       </view>
     </view>
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showModal, showToast } from '@/utils/feedback.js'
 import { select, transaction } from '@/utils/db.js'
 import { buildCreditCreateSqls, buildCreditSettleSqls } from '@/utils/credit.js'
 import { fmt } from '@/utils/money.js'
@@ -103,27 +105,27 @@ export default {
       try {
         const amount = Number(this.addAmount)
         await transaction(buildCreditCreateSqls(this.addName, amount, this.addNote, null, Date.now()))
-        uni.showToast({ title: '已登记', icon: 'success' })
+        showToast({ title: '已登记', icon: 'success' })
         this.showAdd = false
         this.load()
       } catch (e) {
         console.error('登记失败', e)
-        uni.showToast({ title: e.message || '登记失败', icon: 'none' })
+        showToast({ title: e.message || '登记失败', icon: 'none' })
       }
     },
     settle(r) {
-      uni.showModal({
+      showModal({
         title: '确认收款',
         content: `${r.customer} 还款 ¥${fmt(r.amount)}`,
         success: async m => {
           if (!m.confirm) return
           try {
             await transaction(buildCreditSettleSqls(r.id, r.amount, Date.now()))
-            uni.showToast({ title: '已收款', icon: 'success' })
+            showToast({ title: '已收款', icon: 'success' })
             this.load()
           } catch (e) {
             console.error('收款失败', e)
-            uni.showToast({ title: e.message || '收款失败', icon: 'none' })
+            showToast({ title: e.message || '收款失败', icon: 'none' })
           }
         }
       })

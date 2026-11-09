@@ -28,10 +28,12 @@
         </view>
       </view>
     </view>
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showModal, showToast } from '@/utils/feedback.js'
 import { select, esc, transaction } from '@/utils/db.js'
 
 /** 功能中心：全 App 次要功能的唯一入口，从收银台右上角“更多”进入 */
@@ -79,14 +81,14 @@ export default {
       } catch (e) {
         console.error('读取店铺信息失败', e)
       }
-      uni.showModal({
+      showModal({
         title: '店铺名称',
         editable: true,
         placeholderText: current.store_name || '我的小店',
         success: r1 => {
           if (!r1.confirm) return
           const store = String(r1.content || '').trim()
-          uni.showModal({
+          showModal({
             title: '收银员姓名',
             editable: true,
             placeholderText: current.cashier_name || '店主',
@@ -98,10 +100,10 @@ export default {
                   `INSERT OR REPLACE INTO settings (key, value) VALUES ('store_name', ${esc(store)})`,
                   `INSERT OR REPLACE INTO settings (key, value) VALUES ('cashier_name', ${esc(who)})`
                 ])
-                uni.showToast({ title: '已保存', icon: 'success' })
+                showToast({ title: '已保存', icon: 'success' })
               } catch (e) {
                 console.error('保存店铺信息失败', e)
-                uni.showToast({ title: '保存失败', icon: 'none' })
+                showToast({ title: '保存失败', icon: 'none' })
               }
             }
           })

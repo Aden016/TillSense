@@ -57,10 +57,12 @@
         </view>
       </view>
     </view>
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showModal, showToast } from '@/utils/feedback.js'
 import { select, transaction } from '@/utils/db.js'
 import { buildVoidSqls, buildRefundOrderSqls, buildItemRefundSqls } from '@/utils/refund.js'
 import { fmt } from '@/utils/money.js'
@@ -127,39 +129,39 @@ export default {
       }
     },
     voidOrder(o) {
-      uni.showModal({
+      showModal({
         title: '作废订单',
         content: `订单 #${o.id} 将作废，商品回库存，报表不再计入`,
         success: async r => {
           if (!r.confirm) return
           try {
             await transaction(buildVoidSqls(o, this.items, Date.now()))
-            uni.showToast({ title: '已作废', icon: 'success' })
+            showToast({ title: '已作废', icon: 'success' })
             this.expandedId = null
             this.items = []
             this.load()
           } catch (e) {
             console.error('作废失败', e)
-            uni.showToast({ title: '作废失败', icon: 'none' })
+            showToast({ title: '作废失败', icon: 'none' })
           }
         }
       })
     },
     refundOrder(o) {
-      uni.showModal({
+      showModal({
         title: '整单退货',
         content: `订单 #${o.id} 全部商品回库存，报表冲减 ¥${fmt(o.total)}`,
         success: async r => {
           if (!r.confirm) return
           try {
             await transaction(buildRefundOrderSqls(o, this.items, Date.now()))
-            uni.showToast({ title: '已退货', icon: 'success' })
+            showToast({ title: '已退货', icon: 'success' })
             this.expandedId = null
             this.items = []
             this.load()
           } catch (e) {
             console.error('退货失败', e)
-            uni.showToast({ title: '退货失败', icon: 'none' })
+            showToast({ title: '退货失败', icon: 'none' })
           }
         }
       })
@@ -171,26 +173,26 @@ export default {
     confirmItemRefund() {
       const qty = Number(this.refundQty)
       if (!(qty > 0)) {
-        uni.showToast({ title: '请输入退货数量', icon: 'none' })
+        showToast({ title: '请输入退货数量', icon: 'none' })
         return
       }
       const order = this.orders.find(x => x.id === this.expandedId)
       const target = this.refundTarget
-      uni.showModal({
+      showModal({
         title: '确认退货',
         content: `退 ${target.name} ×${qty}，冲减 ¥${fmt(this.refundAmount)}`,
         success: async r => {
           if (!r.confirm) return
           try {
             await transaction(buildItemRefundSqls(order, target, qty, Date.now()))
-            uni.showToast({ title: '已退货', icon: 'success' })
+            showToast({ title: '已退货', icon: 'success' })
             this.refundTarget = null
             // 重载明细与列表（库存/状态可能变化）
             await this.load()
             await this.toggle(order)
           } catch (e) {
             console.error('单商品退货失败', e)
-            uni.showToast({ title: e.message || '退货失败', icon: 'none' })
+            showToast({ title: e.message || '退货失败', icon: 'none' })
           }
         }
       })

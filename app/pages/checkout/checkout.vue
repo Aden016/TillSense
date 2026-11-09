@@ -185,10 +185,12 @@
 
     <!-- 隐藏小票画布：离屏绘制 -->
     <canvas canvas-id="receiptCanvas" class="receipt-canvas" :style="{ width: '300px', height: receiptH + 'px' }" />
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showModal, showToast, showActionSheet, showLoading, hideLoading } from '@/utils/feedback.js'
 import { select, exec, esc, transaction } from '@/utils/db.js'
 import { fmt, toCents, fromCents } from '@/utils/money.js'
 import { buildSettleSqls, lineCents } from '@/utils/checkout.js'
@@ -229,7 +231,7 @@ export default {
       console.error('结算数据解析失败', e)
     }
     if (!payload || !Array.isArray(payload.cart) || !payload.cart.length) {
-      uni.showToast({ title: '购物车为空，请先选商品', icon: 'none' })
+      showToast({ title: '购物车为空，请先选商品', icon: 'none' })
       setTimeout(() => uni.navigateBack(), 600)
       return
     }
@@ -353,18 +355,18 @@ export default {
     /** 整单折扣：设计稿的“9.5 折 + 修改” */
     chooseDiscount() {
       const opts = ['不打折', '9.5 折', '9 折', '8.5 折', '8 折', '直减…']
-      uni.showActionSheet({
+      showActionSheet({
         itemList: opts,
         success: res => {
           const idx = res.tapIndex
           if (idx === 0) { this.discountMode = 'none'; this.cutInput = ''; return }
           if (idx === 5) {
-            uni.showModal({
+            showModal({
               title: '直减金额', editable: true, placeholderText: '0.00',
               success: r => {
                 if (!r.confirm) return
                 const v = Number(r.content)
-                if (!(v > 0)) { uni.showToast({ title: '请输入大于 0 的金额', icon: 'none' }); return }
+                if (!(v > 0)) { showToast({ title: '请输入大于 0 的金额', icon: 'none' }); return }
                 this.discountMode = 'cut'
                 this.cutInput = String(v)
               }
@@ -379,7 +381,7 @@ export default {
     },
     chooseRound() {
       const opts = ['不抹零', '抹到角', '抹到元']
-      uni.showActionSheet({
+      showActionSheet({
         itemList: opts,
         success: res => {
           this.roundMode = ['none', 'jiao', 'yuan'][res.tapIndex]
@@ -389,18 +391,18 @@ export default {
     /** 单品改价：选择商品后输入新价（仅本单有效，结算留痕） */
     chooseItemPrice() {
       if (!this.cart.length) return
-      uni.showActionSheet({
+      showActionSheet({
         itemList: this.cart.map(i => `${i.name}（现 ¥${this.fmt(i.price)}）`),
         success: res => {
           const item = this.cart[res.tapIndex]
-          uni.showModal({
+          showModal({
             title: `${item.name} 改价`,
             editable: true,
             placeholderText: String(item.price),
             success: r => {
               if (!r.confirm) return
               const v = Number(r.content)
-              if (!(v > 0)) { uni.showToast({ title: '请输入大于 0 的价格', icon: 'none' }); return }
+              if (!(v > 0)) { showToast({ title: '请输入大于 0 的价格', icon: 'none' }); return }
               item.price = v
             }
           })
@@ -408,7 +410,7 @@ export default {
       })
     },
     editCash() {
-      uni.showModal({
+      showModal({
         title: '收到现金',
         editable: true,
         placeholderText: this.cashInput || '0.00',
@@ -429,30 +431,30 @@ export default {
         await exec(`INSERT INTO holds (cart, total, created_at) VALUES (${esc(JSON.stringify(this.cart))}, ${fromCents(this.subtotalCents)}, ${Date.now()})`)
         uni.setStorageSync(DONE_KEY, Date.now())
         uni.removeStorageSync(CART_KEY)
-        uni.showToast({ title: '已挂单，可在“更多-挂单”取回', icon: 'none' })
+        showToast({ title: '已挂单，可在“更多-挂单”取回', icon: 'none' })
         setTimeout(() => uni.navigateBack(), 500)
       } catch (e) {
         console.error('挂单失败', e)
-        uni.showToast({ title: '挂单失败', icon: 'none' })
+        showToast({ title: '挂单失败', icon: 'none' })
       }
     },
     async confirmSettle() {
       if (!this.cart.length) return
       if (this.payableCents <= 0) {
-        uni.showToast({ title: '应付金额为 0，请检查优惠设置', icon: 'none' })
+        showToast({ title: '应付金额为 0，请检查优惠设置', icon: 'none' })
         return
       }
       if (this.payType === 'cash' && this.cashShort) {
-        uni.showToast({ title: '实收金额不足', icon: 'none' })
+        showToast({ title: '实收金额不足', icon: 'none' })
         return
       }
       if (this.payType === 'credit' && !this.creditName.trim()) {
-        uni.showToast({ title: '请填写赊账客户名', icon: 'none' })
+        showToast({ title: '请填写赊账客户名', icon: 'none' })
         return
       }
       if (this.settling) return
       this.settling = true
-      uni.showLoading({ title: '结算中', mask: true })
+      showLoading({ title: '结算中', mask: true })
       try {
         const now = Date.now()
         const snapshot = this.cart.map(i => ({ ...i }))
@@ -471,7 +473,7 @@ export default {
             await transaction(buildCreditCreateSqls(this.creditName, rows[0].total, `订单#${rows[0].id}`, rows[0].id, now))
           } catch (e2) {
             console.error('赊账记账失败', e2)
-            uni.showToast({ title: '赊账记账失败，请到赊账本手工登记', icon: 'none' })
+            showToast({ title: '赊账记账失败，请到赊账本手工登记', icon: 'none' })
           }
         }
         this.lastReceipt = buildReceiptData(rows[0], snapshot)
@@ -482,10 +484,10 @@ export default {
         this.showSuccess = true
       } catch (e) {
         console.error('结算失败', e)
-        uni.showToast({ title: '结算失败', icon: 'none' })
+        showToast({ title: '结算失败', icon: 'none' })
       } finally {
         this.settling = false
-        uni.hideLoading()
+        hideLoading()
       }
     },
     closeSuccess() {
@@ -555,7 +557,7 @@ export default {
         success: res => success(res.tempFilePath),
         fail: e => {
           console.error('小票生成失败', e)
-          uni.showToast({ title: '小票生成失败', icon: 'none' })
+          showToast({ title: '小票生成失败', icon: 'none' })
         }
       }, this)
     },
@@ -568,17 +570,17 @@ export default {
     },
     /** 分享小票：离线包未接微信 SDK，降级为“生成图片→预览/保存”，由用户自行转发 */
     shareReceipt() {
-      uni.showToast({ title: '离线包未接微信 SDK，已改为保存图片后手动发送', icon: 'none', duration: 2200 })
+      showToast({ title: '离线包未接微信 SDK，已改为保存图片后手动发送', icon: 'none', duration: 2200 })
       setTimeout(() => this.saveReceipt(), 600)
     },
     /** 保存到相册（已生成则直接存，否则先绘制） */
     saveReceipt() {
       const save = path => uni.saveImageToPhotosAlbum({
         filePath: path,
-        success: () => uni.showToast({ title: '已保存到相册', icon: 'success' }),
+        success: () => showToast({ title: '已保存到相册', icon: 'success' }),
         fail: e => {
           console.error('保存相册失败', e)
-          uni.showToast({ title: '保存失败，请检查相册权限', icon: 'none' })
+          showToast({ title: '保存失败，请检查相册权限', icon: 'none' })
         }
       })
       if (this.receiptTempPath) {
@@ -586,7 +588,7 @@ export default {
         return
       }
       if (!this.lastReceipt) {
-        uni.showToast({ title: '请先完成收款', icon: 'none' })
+        showToast({ title: '请先完成收款', icon: 'none' })
         return
       }
       this.drawReceipt(() => this.toReceiptImage(path => {

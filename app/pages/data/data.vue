@@ -40,10 +40,12 @@
         <text class="e-arrow">›</text>
       </view>
     </view>
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showModal, showToast, showLoading, hideLoading } from '@/utils/feedback.js'
 import { select, transaction } from '@/utils/db.js'
 import { toCSV, parseCSV, buildProductUpsertSqls } from '@/utils/csv.js'
 import { buildOpLogSql } from '@/utils/oplog.js'
@@ -131,7 +133,7 @@ export default {
   methods: {
     async doExport(type, columns, rows) {
       if (!rows.length) {
-        uni.showToast({ title: '暂无数据可导出', icon: 'none' })
+        showToast({ title: '暂无数据可导出', icon: 'none' })
         return
       }
       try {
@@ -139,11 +141,11 @@ export default {
         const csv = '\uFEFF' + toCSV(rows, columns)
         const filePath = await writeCSV(`${type}-${stamp()}.csv`, csv)
         uni.shareWithSystem({ filePath, success: () => {}, fail: () => {
-          uni.showToast({ title: '已写入 _doc/export/', icon: 'none' })
+          showToast({ title: '已写入 _doc/export/', icon: 'none' })
         } })
       } catch (e) {
         console.error('导出失败', e)
-        uni.showToast({ title: '导出失败', icon: 'none' })
+        showToast({ title: '导出失败', icon: 'none' })
       }
     },
     async exportProducts() {
@@ -184,7 +186,7 @@ export default {
           try {
             const path = r.tempFilePaths && r.tempFilePaths[0]
             if (!path) return
-            uni.showLoading({ title: '导入中', mask: true })
+            showLoading({ title: '导入中', mask: true })
             const text = await readText(path)
             // 中文表头 → 纯函数英文 key
             const rows = parseCSV(text).map(x => ({
@@ -199,16 +201,16 @@ export default {
               sqls.push(buildOpLogSql('导入', '商品', `新增 ${inserted} / 更新 ${updated} / 跳过 ${skipped}`, Date.now()))
               await transaction(sqls)
             }
-            uni.hideLoading()
-            uni.showModal({
+            hideLoading()
+            showModal({
               title: '导入完成',
               content: `新增 ${inserted}，更新 ${updated}，跳过 ${skipped}`,
               showCancel: false
             })
           } catch (e) {
-            uni.hideLoading()
+            hideLoading()
             console.error('导入失败', e)
-            uni.showToast({ title: e.message || '导入失败', icon: 'none' })
+            showToast({ title: e.message || '导入失败', icon: 'none' })
           }
         },
         fail: () => {}

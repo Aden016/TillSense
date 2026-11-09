@@ -33,10 +33,12 @@
       </view>
     </view>
     <view v-else class="empty">一切正常，暂无建议</view>
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showToast } from '@/utils/feedback.js'
 import { select, exec } from '@/utils/db.js'
 import { lowStockProducts, topSellers, slowMovers, rangeSince, summarize, profitRanking, pickLossMakers, breakEvenSales } from '@/utils/stats.js'
 import { buildAdvice } from '@/utils/advice.js'
@@ -95,19 +97,19 @@ export default {
       const raw = Number(this.restockQty[p.id])
       const n = Number.isFinite(raw) ? Math.floor(raw) : 0
       if (n <= 0) {
-        uni.showToast({ title: '请输入补货数量', icon: 'none' })
+        showToast({ title: '请输入补货数量', icon: 'none' })
         return
       }
       this._restocking = true
       try {
         await exec(`UPDATE products SET stock = stock + ${n}, updated_at = ${Date.now()} WHERE id = ${p.id}`)
-        uni.showToast({ title: `已补货 ${n} 件`, icon: 'success' })
+        showToast({ title: `已补货 ${n} 件`, icon: 'success' })
         // 成功后清零该商品输入框
         this.restockQty = { ...this.restockQty, [p.id]: '' }
         this.load()
       } catch (e) {
         console.error('补货失败', e)
-        uni.showToast({ title: '补货失败', icon: 'none' })
+        showToast({ title: '补货失败', icon: 'none' })
       } finally {
         this._restocking = false
       }

@@ -47,10 +47,12 @@
       </view>
       <text v-else class="empty">暂无预约</text>
     </view>
+    <pos-feedback />
   </view>
 </template>
 
 <script>
+import { showModal, showToast } from '@/utils/feedback.js'
 import { select, transaction } from '@/utils/db.js'
 import { buildReservationCreateSqls, buildReservationDoneSqls } from '@/utils/reservation.js'
 
@@ -84,27 +86,27 @@ export default {
     async submit() {
       try {
         await transaction(buildReservationCreateSqls(this.form, Date.now()))
-        uni.showToast({ title: '已登记', icon: 'success' })
+        showToast({ title: '已登记', icon: 'success' })
         this.form = { productName: '', customer: '', phone: '', qty: '', note: '' }
         this.load()
       } catch (e) {
         console.error('登记预约失败', e)
-        uni.showToast({ title: e.message || '登记失败', icon: 'none' })
+        showToast({ title: e.message || '登记失败', icon: 'none' })
       }
     },
     markDone(r) {
-      uni.showModal({
+      showModal({
         title: '到货确认',
         content: `${r.product_name} ×${r.qty} 已到货？`,
         success: async m => {
           if (!m.confirm) return
           try {
             await transaction(buildReservationDoneSqls(r.id, Date.now()))
-            uni.showToast({ title: '已完成', icon: 'success' })
+            showToast({ title: '已完成', icon: 'success' })
             this.load()
           } catch (e) {
             console.error('到货标记失败', e)
-            uni.showToast({ title: '操作失败', icon: 'none' })
+            showToast({ title: '操作失败', icon: 'none' })
           }
         }
       })
