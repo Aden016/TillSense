@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
-// 功能中心改版（UI 重构）：pages.json 是全部页面的唯一注册源，
+// 前端整体替换为 shop-pos-blue 设计稿后：pages.json 仍是全部页面的唯一注册源，
 // 结构错误会导致 HBuilderX 编译失败或 tab 丢失，这里做静态完整性校验
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const appDir = join(root, 'app')
@@ -23,33 +23,40 @@ await run('pages：路径合法且对应 .vue 文件存在', () => {
   }
 })
 
-await run('tabBar：数量 2~5 且每项都已在 pages 注册', () => {
+await run('tabBar：三 tab（收银台 / 商品 / 经营），每项都已在 pages 注册', () => {
   const { tabBar } = pagesJson
-  assert.ok(tabBar.list.length >= 2 && tabBar.list.length <= 5, `tab 数量超限: ${tabBar.list.length}`)
+  assert.equal(tabBar.list.length, 3, `tab 数量应为 3，实际 ${tabBar.list.length}`)
   const registered = new Set(pagesJson.pages.map(p => p.path))
   for (const t of tabBar.list) {
     assert.ok(registered.has(t.pagePath), `tab 页未注册: ${t.pagePath}`)
   }
+  const paths = tabBar.list.map(t => t.pagePath)
+  assert.deepEqual(paths, [
+    'pages/cashier/cashier',
+    'pages/products/products',
+    'pages/analytics/analytics'
+  ], 'tab 顺序应为 收银台 → 商品 → 经营')
 })
 
-await run('tabBar：收银为首页，功能中心在建议页之前', () => {
-  const paths = pagesJson.tabBar.list.map(t => t.pagePath)
-  assert.equal(paths[0], 'pages/cashier/cashier')
-  const moreIdx = paths.indexOf('pages/more/more')
-  const adviceIdx = paths.indexOf('pages/advice/advice')
-  assert.ok(moreIdx > -1, '功能中心 tab 缺失')
-  assert.ok(adviceIdx > -1, '建议 tab 缺失')
-  assert.ok(moreIdx < adviceIdx, '功能中心应排在建议之前')
+await run('页面：结算页与经营分析页已注册，旧统计页已下线', () => {
+  const registered = new Set(pagesJson.pages.map(p => p.path))
+  assert.ok(registered.has('pages/checkout/checkout'), '结算收款页未注册')
+  assert.ok(registered.has('pages/analytics/analytics'), '经营分析页未注册')
+  assert.ok(!registered.has('pages/stats/stats'), '旧统计页应已下线')
 })
 
-await run('功能中心：6 个次要功能页面均已注册', () => {
+await run('功能中心：次要功能页面均已注册，入口不在 tabBar', () => {
   const registered = new Set(pagesJson.pages.map(p => p.path))
   for (const p of [
     'pages/ledger/ledger', 'pages/reservations/reservations', 'pages/orders/orders',
-    'pages/suppliers/suppliers', 'pages/data/data', 'pages/tools/simulator'
+    'pages/suppliers/suppliers', 'pages/data/data', 'pages/tools/simulator',
+    'pages/more/more', 'pages/advice/advice'
   ]) {
     assert.ok(registered.has(p), `页面未注册: ${p}`)
   }
+  const tabPaths = pagesJson.tabBar.list.map(t => t.pagePath)
+  assert.ok(!tabPaths.includes('pages/more/more'), '功能中心不应占用 tab')
+  assert.ok(!tabPaths.includes('pages/advice/advice'), '经营建议不应占用 tab')
 })
 
 await run('easycom：uni-icons 映射目标文件存在', () => {

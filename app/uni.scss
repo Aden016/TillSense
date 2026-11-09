@@ -1,13 +1,53 @@
-/* TillSense 设计令牌 —— 简约风（见 spec 4.0） */
-$color-paper: #F5F3EE;             // 底色：页面背景
-$color-bone:  #E8E4DD;             // 浅块：次级按钮/输入框底
-$color-ink:   #2D2D2D;             // 主文字
-$color-coal:  #0D0D0D;             // 主按钮底、强调金额
+/* TillSense 设计令牌 —— 蓝白变体（对齐 09_/shop-pos-blue 设计稿） */
 
-$radius: 16rpx;                    // 统一圆角
-$radius-btn: 24rpx;                // 主按钮圆角（spec 4.0：主按钮圆角 24rpx）
-$line: 1rpx solid rgba(45, 45, 45, 0.08);      // 极淡分隔线
-$shadow: 0 1rpx 3rpx rgba(13, 13, 13, 0.04), 0 8rpx 24rpx rgba(13, 13, 13, 0.06);  // 卡片双层轻投影（近贴+远散）
-$press-bg: rgba(45, 45, 45, 0.05);             // 行卡按压反馈底色（墨色 5%）
+/* 品牌主色（唯一主色系，蓝） */
+$c-primary-50:  #EFF4FF;
+$c-primary-100: #DCE7FF;
+$c-primary-200: #BBD0FF;
+$c-primary-300: #93B4FF;
+$c-primary-400: #5B8DEF;
+$c-primary-500: #2563EB;
+$c-primary-600: #1D4ED8;
+$c-primary-700: #1E40AF;
+
+/* 中性色（冷灰） */
+$c-ink-900: #16181D;
+$c-ink-800: #262A33;
+$c-ink-700: #374151;
+$c-ink-500: #6B7280;
+$c-ink-400: #9CA3AF;
+$c-ink-300: #CBD2DA;
+$c-paper: #FFFFFF;
+$c-paper-soft: #F7F8FA;
+$c-line: #EDEFF2;
+$c-line-soft: #F1F2F4;
+
+/* 语义状态色 */
+$c-success: #16A34A;
+$c-warning: #D97706;
+$c-error: #E5484D;
+
+/* 圆角（设计稿最大 16px） */
+$r-sm: 16rpx;
+$r-md: 20rpx;
+$r-lg: 32rpx;
+$r-full: 999rpx;
+
+/* 阴影：静态表面极轻，浮层才加深 */
+$shadow-card: 0 2rpx 4rpx rgba(22, 24, 29, 0.04);
+$shadow-float: 0 20rpx 48rpx rgba(22, 24, 29, 0.12);
+
+$font-number: 'SF Pro Display', 'DIN Alternate', 'Bahnschrift', 'PingFang SC', 'Noto Sans SC', sans-serif;
 $ease-standard: cubic-bezier(0.2, 0, 0, 1);    // Material 标准曲线（微交互/入场）
 $ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); // 弹性曲线（强调反馈）
+
+/* —— 兼容旧页面别名：旧页面无需改动即自动切换到蓝白主题 —— */
+$color-paper: $c-paper;
+$color-bone: $c-paper-soft;
+$color-ink: $c-ink-900;
+$color-coal: $c-primary-500;
+$radius: $r-md;
+$radius-btn: $r-md;
+$line: 1rpx solid $c-line;
+$shadow: $shadow-card;
+$press-bg: rgba(37, 99, 235, 0.06);

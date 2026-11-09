@@ -1,91 +1,148 @@
 <template>
-  <view class="page">
-    <view class="masthead">
-      <text class="masthead-title">收银</text>
-      <text class="masthead-sub">{{ today }}</text>
-    </view>
-
-    <!-- 日目标进度条（功能 21）：设了目标才显示，长按改目标 -->
-    <view v-if="dailyTarget > 0 && progress" class="target-card" @longpress="editDailyTarget">
-      <view class="t-head">
-        <text class="t-label">今日目标 ¥{{ fmt(dailyTarget) }}</text>
-        <text class="t-state num" :class="{ ok: progress.reached }">
-          {{ progress.reached ? '已达成 ✓' : `¥${fmt(todaySales)} · ${progress.percent}%` }}
-        </text>
-      </view>
-      <view class="t-bar">
-        <view class="t-fill" :style="{ width: `${progress.percent}%` }"></view>
-      </view>
-    </view>
-
-    <view class="scan-row">
-      <button class="btn-ink scan-btn" @click="scan">扫条码</button>
-      <button class="btn-bone manual-btn" @click="openInputCode">输码</button>
-    </view>
-
-    <!-- 快捷商品区：横向滑动，称重商品点选弹重量面板 -->
-    <scroll-view v-if="quickProducts.length" scroll-x class="quick-bar">
-      <view
-        v-for="p in quickProducts" :key="p.id"
-        class="quick-chip btn-bone"
-        @click="addProduct(p)"
-      >
-        <text class="quick-name">{{ p.name }}</text>
-        <text class="quick-price num">¥{{ fmt(p.price) }}{{ p.unit_type === 'weight' ? '/斤' : '' }}</text>
-      </view>
-    </scroll-view>
-
-    <view v-if="!cart.length" class="empty">扫码 / 输码 / 点快捷键加入商品</view>
-
-    <view v-if="cart.length" class="cart-list">
-      <view
-        v-for="(item, idx) in cart" :key="item.barcode"
-        class="cart-row fade-up" :class="{ over: isOver(item) }"
-        :style="{ animationDelay: `${idx * 30}ms` }"
-        @longpress="openPriceEdit(item)"
-      >
-        <view class="info">
-          <text class="name">
-            {{ item.name }}
-            <text v-if="item.price !== item.priceOrig" class="mod-tag">改价</text>
-          </text>
-          <text class="sub num">
-            <template v-if="item.unitType === 'weight'">¥{{ fmt(item.price) }}/斤 × {{ item.qty }}斤 = </template>
-            <template v-else>¥{{ fmt(item.price) }} × {{ item.qty }} = </template>
-            ¥{{ fmt(lineTotal(item)) }}
-          </text>
-          <text v-if="isOver(item)" class="warn">库存仅 {{ item.stock }}</text>
+  <view class="screen">
+    <!-- 顶栏：店铺标识 + 页面标题 + 更多入口 -->
+    <view class="topbar cash-topbar">
+      <view class="topbar-left">
+        <view class="store">
+          <uni-icons type="shop" size="18" color="#2563EB" />
         </view>
-        <view class="ops">
-          <template v-if="item.unitType === 'weight'">
-            <view class="op btn-bone" @click="openWeigh(item, true)">改重</view>
-          </template>
-          <template v-else>
-            <view class="op btn-bone" @click="changeQty(item, -1)">−</view>
-            <view class="op btn-bone" @click="changeQty(item, 1)">＋</view>
-          </template>
-          <view class="op del" @click="removeItem(item)">删</view>
+        <view class="topbar-titles">
+          <view class="page-title">收银台</view>
+          <view class="page-sub page-sub--truncate">{{ today }} · 本地离线收银</view>
         </view>
       </view>
+      <view class="ui-iconbtn" hover-class="card-press" :hover-stay-time="80" @click="goMore">
+        <uni-icons type="more-filled" size="20" color="#374151" />
+      </view>
     </view>
 
-    <view class="ledger">
-      <text class="ledger-label">合计</text>
-      <text class="ledger-num num">¥{{ fmt(totalYuan) }}</text>
+    <view class="screen-body cash-body">
+      <!-- 今日营业额 / 日目标（功能 21）：未设目标时显示设置入口 -->
+      <view class="ui-card ui-card--ink rev" @longpress="editDailyTarget">
+        <view class="rev-top">
+          <view>
+            <view class="rev-label">今日营业额</view>
+            <view class="rev-amount ui-amount"><text class="ui-cur">¥</text>{{ fmt(todaySales) }}</view>
+          </view>
+          <view v-if="dailyTarget > 0" class="rev-goal">
+            <view class="rev-goal-num ui-num">{{ progress ? progress.percent : 0 }}<text class="rev-goal-unit">%</text></view>
+            <view class="rev-goal-label">日目标达成</view>
+          </view>
+          <view v-else class="rev-set" @click.stop="editDailyTarget">设置日目标</view>
+        </view>
+        <template v-if="dailyTarget > 0">
+          <view class="rev-bar">
+            <view class="rev-bar-fill" :style="{ width: `${progress ? progress.percent : 0}%` }"></view>
+          </view>
+          <view class="rev-foot">
+            <text>目标 ¥{{ fmt(dailyTarget) }} · 已完成 {{ todayOrders }} 单</text>
+            <text class="rev-gap">{{ progress && progress.reached ? '已达成 ✓' : `还差 ¥${fmt(todayTargetGap)}` }}</text>
+          </view>
+        </template>
+        <view v-else class="rev-foot">
+          <text>已完成 {{ todayOrders }} 单</text>
+          <text class="rev-gap">长按可设日目标</text>
+        </view>
+      </view>
+
+      <!-- 扫码区：整块可点，扫码是主动作 -->
+      <view class="ui-card scan">
+        <view class="scan-main" @click="scan">
+          <view class="scan-icon">
+            <uni-icons type="scan" size="22" color="#FFFFFF" />
+          </view>
+          <view class="ui-grow">
+            <view class="scan-title">扫描商品条码</view>
+            <view class="scan-sub">对准条码即可加入购物车</view>
+          </view>
+          <view class="scan-go">扫码</view>
+        </view>
+        <view class="scan-manual" @click="openInputCode">
+          <uni-icons type="bars" size="14" color="#374151" />
+          <text class="ui-grow scan-manual-label">手动输入条码</text>
+          <text class="scan-hint">扫不出时手输</text>
+          <uni-icons type="right" size="12" color="#9CA3AF" />
+        </view>
+      </view>
+
+      <view class="ui-sect">
+        <text class="ui-sect-title">购物车</text>
+        <view v-if="cart.length" class="ui-row cart-head-right">
+          <text class="ui-sect-meta">{{ cartQty }} 件 · 共 {{ cart.length }} 种</text>
+          <text class="cart-clear" @click="clearCart">清空</text>
+        </view>
+      </view>
+
+      <view v-if="!cart.length" class="empty cart-empty">扫码 / 输码 / 点快捷键加入商品</view>
+
+      <view v-else class="ui-card ui-card--flat cart">
+        <template v-for="(item, idx) in cart" :key="item.barcode">
+          <view class="ui-divider" v-if="idx > 0"></view>
+          <view class="cart-item" hover-class="row-hover" :hover-stay-time="80" @click="openRowMenu(item)">
+            <view class="ui-thumb ui-thumb--sm cart-thumb">{{ item.name.slice(0, 1) }}</view>
+            <view class="ui-grow">
+              <view class="cart-name">
+                {{ item.name }}
+                <text v-if="item.price !== item.priceOrig" class="ui-tag ui-tag--neutral cart-mod">改价</text>
+              </view>
+              <view class="cart-spec ui-num">
+                <template v-if="item.unitType === 'weight'">¥{{ fmt(item.price) }}/斤 × {{ item.qty }}斤</template>
+                <template v-else>¥{{ fmt(item.price) }} × {{ item.qty }}</template>
+                <text v-if="isOver(item)" class="cart-warn"> · 库存仅 {{ item.stock }}</text>
+              </view>
+            </view>
+            <view class="cart-right">
+              <view class="cart-sub ui-amount">¥{{ fmt(lineTotal(item)) }}</view>
+              <view v-if="item.unitType === 'weight'" class="cart-weigh" @click.stop="openWeigh(item, true)">改重</view>
+              <view v-else class="ui-step cart-step">
+                <view class="ui-step__btn" @click.stop="changeQty(item, -1)"><uni-icons type="minus" size="12" color="#374151" /></view>
+                <text class="ui-step__value">{{ item.qty }}</text>
+                <view class="ui-step__btn ui-step__btn--plus" @click.stop="changeQty(item, 1)"><uni-icons type="plus" size="12" color="#1D4ED8" /></view>
+              </view>
+            </view>
+          </view>
+        </template>
+      </view>
+      <view v-if="cart.length" class="cart-hint">点商品行可改价或删除，按斤商品可改重</view>
+
+      <template v-if="quickProducts.length">
+        <view class="ui-sect">
+          <text class="ui-sect-title">快捷商品</text>
+          <text class="ui-sect-meta">常卖 · 一点即加</text>
+        </view>
+        <view class="quick-grid">
+          <view
+            v-for="p in quickProducts" :key="p.id"
+            class="quick-item" hover-class="card-press" :hover-stay-time="80"
+            @click="addProduct(p)"
+          >
+            <view class="quick-img">{{ p.name.slice(0, 1) }}</view>
+            <view class="quick-name">{{ p.name }}</view>
+            <view class="quick-price ui-num">¥{{ fmt(p.price) }}{{ p.unit_type === 'weight' ? '/斤' : '' }}</view>
+          </view>
+        </view>
+      </template>
+
+      <!-- 结算条：固定内容底部吸底，收银主动作一眼可见 -->
+      <view class="settle">
+        <view class="settle-sum">
+          <view class="settle-label">合计 <text class="ui-num">{{ cartQty }}</text> 件</view>
+          <view class="settle-amount ui-amount"><text class="ui-cur">¥</text>{{ fmt(totalYuan) }}</view>
+        </view>
+        <view class="ui-btn settle-btn" :class="{ 'is-off': !cart.length }" @click="settle">
+          去结算
+          <uni-icons type="right" size="14" color="#FFFFFF" />
+        </view>
+      </view>
     </view>
 
-    <view class="footer-btns">
-      <view class="btn-bone clear" @click="clearCart">清空</view>
-      <view class="btn-ink settle" @click="settle">去结算</view>
-    </view>
-
-    <!-- 称重面板：底部半屏，确认后立即回购物车 -->
+    <!-- 称重面板：按斤商品点选/扫码命中后输入重量 -->
     <view v-if="weighTarget" class="mask" @click="weighTarget = null">
       <view class="sheet" @click.stop>
         <text class="sheet-title">{{ weighTarget.name }} · 输入重量</text>
-        <text class="sheet-sub num">¥{{ fmt(weighTarget.price) }}/斤</text>
-        <input class="sheet-input num" type="digit" focus v-model="weighInput" placeholder="0.00" />
-        <text class="sheet-amount num">金额 ¥{{ fmt(weighAmount) }}</text>
+        <text class="sheet-sub ui-num">¥{{ fmt(weighTarget.price) }}/斤</text>
+        <input class="sheet-input ui-num" type="digit" focus v-model="weighInput" placeholder="0.00" placeholder-class="ui-ph" />
+        <text class="sheet-amount ui-num">金额 ¥{{ fmt(weighAmount) }}</text>
         <view class="sheet-btns">
           <view class="btn-bone" @click="weighTarget = null">取消</view>
           <view class="btn-ink" @click="confirmWeigh">确认加入</view>
@@ -97,7 +154,7 @@
     <view v-if="showInputCode" class="mask" @click="showInputCode = false">
       <view class="sheet" @click.stop>
         <text class="sheet-title">手动输入条码</text>
-        <input class="sheet-input" focus v-model="inputCode" placeholder="条形码" />
+        <input class="sheet-input" focus v-model="inputCode" placeholder="条形码 / 秤码" placeholder-class="ui-ph" />
         <view class="sheet-btns">
           <view class="btn-bone" @click="showInputCode = false">取消</view>
           <view class="btn-ink" @click="confirmInputCode">查商品</view>
@@ -105,199 +162,91 @@
       </view>
     </view>
 
-    <!-- 改价面板（长按购物车行触发，仅影响本单） -->
+    <!-- 改价面板：仅影响本单，结算后留痕 -->
     <view v-if="priceTarget" class="mask" @click="priceTarget = null">
       <view class="sheet" @click.stop>
         <text class="sheet-title">{{ priceTarget.name }} · 本单改价</text>
-        <text class="sheet-sub num">原价 ¥{{ fmt(priceTarget.priceOrig) }}（仅影响本单）</text>
-        <input class="sheet-input num" type="digit" focus v-model="priceInput" placeholder="0.00" />
+        <text class="sheet-sub ui-num">原价 ¥{{ fmt(priceTarget.priceOrig) }}（仅影响本单）</text>
+        <input class="sheet-input ui-num" type="digit" focus v-model="priceInput" placeholder="0.00" placeholder-class="ui-ph" />
         <view class="sheet-btns">
           <view class="btn-bone" @click="priceTarget = null">取消</view>
           <view class="btn-ink" @click="confirmPrice">确认</view>
         </view>
       </view>
     </view>
-
-    <!-- 结算面板：优惠/抹零/四支付/找零 -->
-    <view v-if="showSettle" class="mask" @click="showSettle = false">
-      <view class="sheet" @click.stop>
-        <text class="sheet-title">结算</text>
-        <view class="settle-row">
-          <text>原价合计</text>
-          <text class="num">¥{{ fmt(fromCents(subtotalCents)) }}</text>
-        </view>
-        <view class="settle-row">
-          <text>整单优惠</text>
-          <view class="seg">
-            <view class="seg-item" :class="{ on: discountMode === 'none' }" @click="discountMode = 'none'">无</view>
-            <view class="seg-item" :class="{ on: discountMode === 'rate' }" @click="discountMode = 'rate'">打折</view>
-            <view class="seg-item" :class="{ on: discountMode === 'cut' }" @click="discountMode = 'cut'">直减</view>
-          </view>
-        </view>
-        <view v-if="discountMode === 'rate'" class="settle-row">
-          <text>折扣率%（90 = 9 折）</text>
-          <input type="number" v-model="rateInput" />
-        </view>
-        <view v-if="discountMode === 'cut'" class="settle-row">
-          <text>直减金额 ¥</text>
-          <input type="digit" v-model="cutInput" placeholder="0.00" />
-        </view>
-        <view class="settle-row">
-          <text>抹零（去尾到角）</text>
-          <switch :checked="roundOffOn" style="transform: scale(0.8)" @change="e => roundOffOn = e.detail.value" />
-        </view>
-        <view class="pay-row">
-          <view
-            v-for="p in payOptions" :key="p.key"
-            class="pay-chip" :class="{ on: payType === p.key }"
-            @click="payType = p.key"
-          >{{ p.name }}</view>
-        </view>
-        <view v-if="payType === 'cash'" class="cash-area">
-          <view class="settle-row">
-            <text>实收金额 ¥</text>
-            <input type="digit" v-model="cashInput" placeholder="选填" />
-          </view>
-          <text v-if="cashShort" class="cash-warn num">实收不足，还差 ¥{{ fmt(changeOwe) }}</text>
-          <text v-else-if="cashInput !== ''" class="cash-change num">找零 ¥{{ fmt(changeYuan) }}</text>
-        </view>
-        <!-- 赊账（功能 29）：必填客户名，结算后记入赊账本 -->
-        <view v-if="payType === 'credit'" class="cash-area">
-          <view class="settle-row">
-            <text>客户名</text>
-            <input type="text" v-model="creditName" placeholder="谁欠的，必填" />
-          </view>
-        </view>
-        <view class="ledger-line">
-          <text>应付</text>
-          <text class="payable num">¥{{ fmt(fromCents(payableCents)) }}</text>
-        </view>
-        <view class="sheet-btns">
-          <view class="btn-bone" @click="showSettle = false">取消</view>
-          <view class="btn-ink" @click="confirmSettle">确认结算</view>
-        </view>
-      </view>
-    </view>
-
-    <!-- 结算成功面板 -->
-    <view v-if="showSuccess" class="mask">
-      <view class="sheet" @click.stop>
-        <text class="sheet-title">已结算</text>
-        <text class="success-amount num">{{ lastReceipt ? lastReceipt.total : '' }}</text>
-        <text class="sheet-sub center">小票为图片，可长按保存或转发微信</text>
-        <view class="sheet-btns col">
-          <view class="btn-ink" @click="generateReceipt">生成小票</view>
-          <view class="btn-bone" @click="saveReceipt">保存到相册</view>
-          <view class="sheet-cancel-text" @click="closeSuccess">完成</view>
-        </view>
-      </view>
-    </view>
-
-    <!-- 隐藏小票画布：离屏绘制 -->
-    <canvas canvas-id="receiptCanvas" class="receipt-canvas" :style="{ width: '300px', height: receiptH + 'px' }" />
   </view>
 </template>
 
 <script>
 import { select, esc, transaction } from '@/utils/db.js'
 import { fmt, toCents, fromCents } from '@/utils/money.js'
-import { findShortage, buildSettleSqls, lineCents } from '@/utils/checkout.js'
-import { roundOffToJiao, applyOrderDiscount } from '@/utils/discount.js'
-import { buildReceiptData } from '@/utils/receipt.js'
-import { buildOpLogSql } from '@/utils/oplog.js'
-import { buildCreditCreateSqls } from '@/utils/credit.js'
+import { lineCents } from '@/utils/checkout.js'
 import { parseScaleCode } from '@/utils/scalecode.js'
 import { dayProgress, rangeSince } from '@/utils/stats.js'
 
-const PAY_OPTIONS = [
-  { key: 'cash', name: '现金' },
-  { key: 'wechat', name: '微信' },
-  { key: 'alipay', name: '支付宝' },
-  { key: 'credit', name: '赊账' }
-]
+/** 购物车跨页传递：结算页读取后负责写入订单，返回时由 done 标记清空 */
+const CHECKOUT_CART_KEY = 'ts_checkout_cart'
+const CHECKOUT_DONE_KEY = 'ts_checkout_done'
 
 export default {
   data() {
     return {
-      cart: [], quickProducts: [], settling: false, today: '',
-      creditName: '',
-      // 日目标（功能 21）：settings 表 daily_target + 今日销售额
-      dailyTarget: 0, todaySales: 0,
-      // 加购侧面板
+      cart: [], quickProducts: [], today: '',
+      dailyTarget: 0, todaySales: 0, todayOrders: 0,
       weighTarget: null, weighInput: '', weighReplace: false,
       showInputCode: false, inputCode: '',
-      priceTarget: null, priceInput: '',
-      // 结算面板
-      showSettle: false, discountMode: 'none', rateInput: '90', cutInput: '',
-      roundOffOn: true, payType: 'cash', cashInput: '', payOptions: PAY_OPTIONS,
-      // 成功面板与小票
-      showSuccess: false, lastReceipt: null, receiptTempPath: '', receiptH: 400
+      priceTarget: null, priceInput: ''
     }
   },
   onShow() {
     const d = new Date()
     this.today = `${d.getMonth() + 1}月${d.getDate()}日`
+    this._navigating = false // 从结算页返回后可再次结算
+    // 结算页确认收款后写入完成标记：回到收银台清空购物车，避免重复结算
+    if (uni.getStorageSync(CHECKOUT_DONE_KEY)) {
+      uni.removeStorageSync(CHECKOUT_DONE_KEY)
+      this.cart = []
+    }
     this.loadQuick()
     this.loadTarget()
   },
   computed: {
+    cartQty() {
+      return this.cart.reduce((s, i) => s + i.qty, 0)
+    },
     subtotalCents() {
       return this.cart.reduce((s, i) => s + lineCents(i), 0)
     },
     totalYuan() {
       return fromCents(this.subtotalCents)
     },
-    /** 应付（分）：优惠 + 抹零；输入非法时为 0 并由 confirmSettle 拦截 */
-    payableCents() {
-      try {
-        let final = applyOrderDiscount({
-          subtotalCents: this.subtotalCents,
-          discountRate: this.discountMode === 'rate' ? (Number(this.rateInput) || null) : null,
-          directCut: this.discountMode === 'cut' && this.cutInput !== '' ? Number(this.cutInput) : null
-        }).finalCents
-        if (this.roundOffOn) final = roundOffToJiao(final)
-        return final
-      } catch (e) {
-        return 0
-      }
-    },
-    discountCents() {
-      return this.subtotalCents - this.payableCents
-    },
-    cashCents() {
-      return this.cashInput === '' ? null : toCents(Number(this.cashInput))
-    },
-    cashShort() {
-      return this.cashCents !== null && this.cashCents < this.payableCents
-    },
-    changeYuan() {
-      return this.cashCents !== null && !this.cashShort ? fromCents(this.cashCents - this.payableCents) : 0
-    },
-    changeOwe() {
-      return this.cashShort ? fromCents(this.payableCents - this.cashCents) : 0
+    todayTargetGap() {
+      return Math.max(0, this.dailyTarget - this.todaySales)
     },
     weighAmount() {
       if (!this.weighTarget) return 0
       const jin = Number(this.weighInput) || 0
       return fromCents(Math.round(toCents(this.weighTarget.price) * jin))
     },
-    /** 日目标进度（未设目标时 null，进度条隐藏） */
     progress() {
       return dayProgress(this.todaySales, this.dailyTarget)
     }
   },
   methods: {
     fmt,
-    fromCents,
-    /** 今日销售额 + 日目标（功能 21）。口径：status='ok' 订单合计（不含单商品退冲减，进度条够用） */
+    goMore() {
+      uni.navigateTo({ url: '/pages/more/more' })
+    },
+    /** 今日销售额、订单数与日目标（功能 21） */
     async loadTarget() {
       try {
         const since = rangeSince('今日')
         const [rows, setting] = await Promise.all([
-          select(`SELECT IFNULL(SUM(total), 0) AS s FROM orders WHERE created_at >= ${since} AND status = 'ok'`),
+          select(`SELECT COUNT(*) AS c, IFNULL(SUM(total), 0) AS s FROM orders WHERE created_at >= ${since} AND status = 'ok'`),
           select(`SELECT value FROM settings WHERE key = 'daily_target'`)
         ])
         this.todaySales = Number(rows[0] && rows[0].s) || 0
+        this.todayOrders = Number(rows[0] && rows[0].c) || 0
         const t = Number(setting.length && setting[0].value)
         this.dailyTarget = Number.isFinite(t) && t > 0 ? t : 0
       } catch (e) {
@@ -432,6 +381,19 @@ export default {
       else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, cost: p.cost, stock: p.stock, unitType: 'weight', priceOrig: p.price, qty: jin })
       this.weighTarget = null
     },
+    /** 点购物车行：按商品类型给出可用操作，保持行内简洁 */
+    openRowMenu(item) {
+      const actions = item.unitType === 'weight' ? ['改重', '改价', '删除'] : ['改价', '删除']
+      uni.showActionSheet({
+        itemList: actions,
+        success: res => {
+          const act = actions[res.tapIndex]
+          if (act === '改重') this.openWeigh(item, true)
+          else if (act === '改价') this.openPriceEdit(item)
+          else this.removeItem(item)
+        }
+      })
+    },
     openPriceEdit(item) {
       this.priceTarget = item
       this.priceInput = String(item.price)
@@ -453,11 +415,16 @@ export default {
       this.cart = this.cart.filter(i => i.barcode !== item.barcode)
     },
     clearCart() {
-      this.cart = []
+      uni.showModal({
+        title: '清空购物车',
+        content: `将移除 ${this.cart.length} 种商品，确认？`,
+        success: r => { if (r.confirm) this.cart = [] }
+      })
     },
+    /** 结算前重查实时库存，通过后携带购物车进入独立结算页 */
     async settle() {
-      if (!this.cart.length) return
-      // 结算时刻重查实时库存（称重商品不参与库存管理）
+      if (!this.cart.length || this._navigating) return
+      this._navigating = true
       const ids = this.cart.filter(i => i.unitType !== 'weight').map(i => i.id).join(',')
       if (ids) {
         try {
@@ -468,282 +435,137 @@ export default {
         } catch (e) {
           console.error('重查库存失败', e)
           uni.showToast({ title: '库存查询失败', icon: 'none' })
+          this._navigating = false
           return
         }
       }
-      const shortage = findShortage(this.cart)
+      const shortage = this.cart.filter(i => i.unitType !== 'weight' && i.qty > i.stock)
       if (shortage.length) {
         uni.showModal({
           title: '库存不足',
           content: shortage.map(i => `${i.name} 需${i.qty} 仅${i.stock}`).join('；'),
           showCancel: false
         })
+        this._navigating = false
         return
       }
-      this.showSettle = true
-    },
-    async confirmSettle() {
-      if (this.payableCents <= 0) {
-        uni.showToast({ title: '应付金额为 0，请检查优惠设置', icon: 'none' })
-        return
-      }
-      if (this.payType === 'cash' && this.cashShort) {
-        uni.showToast({ title: '实收金额不足', icon: 'none' })
-        return
-      }
-      if (this.payType === 'credit' && !this.creditName.trim()) {
-        uni.showToast({ title: '请填写赊账客户名', icon: 'none' })
-        return
-      }
-      if (this.settling) return
-      this.settling = true
-      uni.showLoading({ title: '结算中', mask: true })
-      try {
-        const now = Date.now()
-        const snapshot = this.cart.map(i => ({ ...i }))
-        const sqls = buildSettleSqls(this.cart, this.payType, now, { discountCents: this.discountCents })
-        // 改价行留痕（功能 25，功能 4 尾巴）：price 与 priceOrig 不一致即视为本单改价
-        for (const i of snapshot) {
-          if (i.price !== i.priceOrig) {
-            sqls.push(buildOpLogSql('改价', i.name, `¥${i.priceOrig} → ¥${i.price}`, now))
-          }
-        }
-        await transaction(sqls) // 失败整体回滚，购物车保留
-        const rows = await select('SELECT * FROM orders ORDER BY id DESC LIMIT 1')
-        // 赊账记账（功能 29）：结算成功后单独事务，失败提示手工补记（订单已成立，不回滚）
-        if (this.payType === 'credit') {
-          try {
-            await transaction(buildCreditCreateSqls(this.creditName, rows[0].total, `订单#${rows[0].id}`, rows[0].id, now))
-          } catch (e2) {
-            console.error('赊账记账失败', e2)
-            uni.showToast({ title: '赊账记账失败，请到赊账本手工登记', icon: 'none' })
-          }
-        }
-        this.lastReceipt = buildReceiptData(rows[0], snapshot)
-        this.receiptTempPath = ''
-        this.showSettle = false
-        this.showSuccess = true
-        this.cart = []
-        this.loadTarget()   // 刷新今日目标进度
-      } catch (e) {
-        console.error('结算失败', e)
-        uni.showToast({ title: '结算失败', icon: 'none' })
-      } finally {
-        this.settling = false
-        uni.hideLoading()
-      }
-    },
-    closeSuccess() {
-      this.showSuccess = false
-      this.lastReceipt = null
-      this.receiptTempPath = ''
-      this.discountMode = 'none'
-      this.rateInput = '90'
-      this.cutInput = ''
-      this.cashInput = ''
-      this.creditName = ''
-      this.payType = 'cash'
-      this.roundOffOn = true
-    },
-    /** 离屏绘制小票后回调 done */
-    drawReceipt(done) {
-      const d = this.lastReceipt
-      if (!d) return
-      const W = 300, pad = 16, LH = 20
-      const rows = 3 + d.lines.length + (d.discount ? 1 : 0) + 4
-      this.receiptH = rows * LH + 30
-      this.$nextTick(() => {
-        // App-plus webview 内 canvas 尺寸变更是异步的，$nextTick 不够，再延迟 200ms 确保换高生效
-        setTimeout(() => {
-          const ctx = uni.createCanvasContext('receiptCanvas', this)
-          ctx.setFillStyle('#ffffff')
-          ctx.fillRect(0, 0, W, this.receiptH)
-          ctx.setFillStyle('#111111')
-          ctx.setFontSize(16)
-          ctx.setTextAlign('center')
-          ctx.fillText(d.title, W / 2, 30)
-          ctx.setFontSize(11)
-          ctx.setTextAlign('left')
-          ctx.fillText(d.orderNo, pad, 54)
-          ctx.fillText(d.time, pad, 54 + LH)
-          let y = 54 + LH * 2
-          ctx.fillText('------------------------------', pad, y)
-          y += LH
-          d.lines.forEach(l => {
-            const name = l.name.length > 10 ? l.name.slice(0, 10) + '…' : l.name
-            ctx.fillText(`${name}${l.changed ? '（改价）' : ''} ${l.qty}`, pad, y)
-            ctx.setTextAlign('right')
-            ctx.fillText(l.amount, W - pad, y)
-            ctx.setTextAlign('left')
-            y += LH
-          })
-          if (d.discount) {
-            ctx.setTextAlign('right')
-            ctx.fillText(d.discount, W - pad, y)
-            ctx.setTextAlign('left')
-            y += LH
-          }
-          ctx.fillText('------------------------------', pad, y)
-          y += LH
-          ctx.setFontSize(14)
-          ctx.fillText('合计', pad, y)
-          ctx.setTextAlign('right')
-          ctx.fillText(d.total, W - pad, y)
-          ctx.setTextAlign('left')
-          ctx.setFontSize(11)
-          y += LH
-          ctx.fillText(`支付方式：${d.pay}`, pad, y)
-          y += LH
-          ctx.setTextAlign('center')
-          ctx.fillText('谢谢惠顾', W / 2, y + 6)
-          ctx.draw(false, () => done && done())
-        }, 200)
-      })
-    },
-    toReceiptImage(success) {
-      uni.canvasToTempFilePath({
-        canvasId: 'receiptCanvas',
-        success: res => success(res.tempFilePath),
-        fail: e => {
-          console.error('小票生成失败', e)
-          uni.showToast({ title: '小票生成失败', icon: 'none' })
-        }
-      }, this)
-    },
-    /** 生成小票：绘制 → 出图 → 预览（预览中长按可保存/转发） */
-    generateReceipt() {
-      this.drawReceipt(() => this.toReceiptImage(path => {
-        this.receiptTempPath = path
-        uni.previewImage({ urls: [path] })
+      uni.setStorageSync(CHECKOUT_CART_KEY, JSON.stringify({
+        cart: this.cart,
+        createdAt: Date.now()
       }))
-    },
-    /** 保存到相册（已生成则直接存，否则先绘制） */
-    saveReceipt() {
-      const save = path => uni.saveImageToPhotosAlbum({
-        filePath: path,
-        success: () => uni.showToast({ title: '已保存到相册', icon: 'success' }),
-        fail: e => {
-          console.error('保存相册失败', e)
-          uni.showToast({ title: '保存失败，请检查相册权限', icon: 'none' })
-        }
-      })
-      if (this.receiptTempPath) {
-        save(this.receiptTempPath)
-        return
-      }
-      this.drawReceipt(() => this.toReceiptImage(path => {
-        this.receiptTempPath = path
-        save(path)
-      }))
+      uni.navigateTo({ url: '/pages/checkout/checkout' })
     }
   }
 }
 </script>
 
 <style lang="scss" scoped>
-/* 日目标进度条（功能 21）：细条 + 骨色底，达成后文案标记 */
-.target-card { margin-top: 16rpx; }
-.t-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10rpx; }
-.t-label { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); }
-.t-state { font-size: 24rpx; font-weight: 600; color: rgba(45, 45, 45, 0.7); }
-.t-state.ok { color: $color-coal; }
-.t-bar { height: 12rpx; border-radius: 999rpx; background: $color-bone; overflow: hidden; }
-.t-fill { height: 100%; border-radius: 999rpx; background: $color-coal; transition: width 0.3s ease; }
+.cash-topbar { padding: 10rpx 28rpx 16rpx; }
+.cash-body { padding: 0 28rpx 16rpx; gap: 16rpx; padding-bottom: 152rpx; }
+.store {
+  width: 68rpx; height: 68rpx; border-radius: $r-md; flex-shrink: 0;
+  background: $c-primary-50; border: 1rpx solid $c-primary-100;
+  display: flex; align-items: center; justify-content: center;
+}
 
-.scan-row { display: flex; gap: 20rpx; margin-top: 24rpx; }
-.scan-btn {
-  flex: 2; height: 104rpx; line-height: 104rpx;
-  font-size: 32rpx; border-radius: 24rpx; margin-top: 0;
+/* 营业额卡 */
+.rev { padding: 22rpx 28rpx 24rpx; }
+.rev-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24rpx; }
+.rev-label { font-size: 22rpx; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.66); margin-bottom: 6rpx; }
+.rev-amount { font-size: 58rpx; line-height: 1.05; color: #fff; white-space: nowrap; }
+.rev-goal { text-align: right; flex-shrink: 0; padding-top: 4rpx; }
+.rev-goal-num { font-size: 42rpx; font-weight: 700; line-height: 1.1; color: $c-primary-200; }
+.rev-goal-unit { font-size: 24rpx; margin-left: 2rpx; }
+.rev-goal-label { font-size: 20rpx; color: rgba(255, 255, 255, 0.66); letter-spacing: 0.04em; }
+.rev-set {
+  flex-shrink: 0; padding: 10rpx 20rpx; border-radius: $r-full;
+  border: 1rpx solid rgba(255, 255, 255, 0.28); color: #fff; font-size: 22rpx;
 }
-.manual-btn {
-  flex: 1; height: 104rpx; line-height: 104rpx;
-  font-size: 30rpx; border-radius: 24rpx; margin-top: 0;
+.rev-bar { height: 10rpx; border-radius: $r-full; background: rgba(255, 255, 255, 0.18); margin-top: 20rpx; overflow: hidden; }
+.rev-bar-fill { height: 100%; border-radius: $r-full; background: $c-primary-400; transition: width 0.3s ease; }
+.rev-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 16rpx;
+  margin-top: 14rpx; font-size: 20rpx; color: rgba(255, 255, 255, 0.66);
+  font-variant-numeric: tabular-nums;
 }
-/* 快捷商品区 */
-.quick-bar { white-space: nowrap; margin-top: 24rpx; }
-.quick-chip {
-  display: inline-flex; flex-direction: column; align-items: center;
-  padding: 16rpx 28rpx; margin-right: 16rpx; border-radius: $radius;
-  transition: transform 120ms $ease-standard, background-color 120ms ease;
+.rev-gap { color: $c-primary-300; font-size: 22rpx; font-weight: 700; }
+
+/* 扫码卡 */
+.scan { overflow: hidden; background: $c-paper-soft; }
+.scan-main { display: flex; align-items: center; gap: 20rpx; padding: 18rpx 24rpx 18rpx 20rpx; min-height: 112rpx; }
+.scan-icon {
+  width: 80rpx; height: 80rpx; border-radius: $r-md; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: $c-primary-500; color: #fff;
 }
-.quick-chip:active { transform: scale(0.95); background: $press-bg; }
-.quick-name { font-size: 28rpx; font-weight: 600; color: $color-ink; }
-.quick-price { font-size: 22rpx; color: rgba(45, 45, 45, 0.55); margin-top: 4rpx; }
-.cart-list {
-  background: #fff; border-radius: $radius; box-shadow: $shadow;
-  padding: 8rpx 24rpx; margin-top: 24rpx;
+.scan-title { font-size: 28rpx; font-weight: 600; color: $c-ink-900; line-height: 1.25; }
+.scan-sub { font-size: 22rpx; color: $c-ink-500; margin-top: 2rpx; }
+.scan-go {
+  flex-shrink: 0; height: 60rpx; padding: 0 26rpx; border-radius: $r-full;
+  background: $c-primary-500; color: #fff; font-size: 24rpx; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
 }
-.cart-row {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 24rpx 0; border-bottom: $line;
+.scan-manual {
+  display: flex; align-items: center; gap: 16rpx; height: 76rpx; padding: 0 24rpx;
+  border-top: 1rpx solid $c-line-soft; background: $c-paper-soft; color: $c-ink-700; font-size: 24rpx;
 }
-.cart-row:last-child { border-bottom: none; }
-.cart-row.over .name { text-decoration: underline; text-underline-offset: 6rpx; }
-.info { display: flex; flex-direction: column; gap: 8rpx; }
-.name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
-.mod-tag {
-  font-size: 20rpx; color: rgba(45, 45, 45, 0.5);
-  border: $line; border-radius: 6rpx; padding: 0 8rpx; margin-left: 8rpx;
+.scan-manual-label { text-align: left; font-weight: 500; }
+.scan-hint { font-size: 22rpx; color: $c-ink-400; }
+
+/* 购物车 */
+.cart-empty { padding: 60rpx 0; }
+.cart-head-right { gap: 16rpx; }
+.cart-clear { font-size: 22rpx; font-weight: 600; color: $c-error; }
+.cart-hint { font-size: 20rpx; color: $c-ink-400; padding: 0 4rpx; margin-top: -6rpx; }
+.cart { overflow: hidden; }
+.cart-item { display: flex; align-items: center; gap: 18rpx; padding: 10rpx 24rpx; min-height: 104rpx; }
+.cart-name { font-size: 28rpx; font-weight: 600; color: $c-ink-900; line-height: 1.3; display: flex; align-items: center; gap: 10rpx; }
+.cart-mod { height: 30rpx; font-size: 18rpx; padding: 0 8rpx; }
+.cart-spec { font-size: 20rpx; color: $c-ink-400; line-height: 1.3; margin-top: 4rpx; }
+.cart-warn { color: $c-error; font-weight: 600; }
+.cart-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8rpx; flex-shrink: 0; }
+.cart-sub { font-size: 28rpx; font-weight: 600; color: $c-ink-900; line-height: 1.1; }
+.cart-weigh {
+  height: 44rpx; padding: 0 18rpx; border-radius: $r-sm; background: $c-primary-50;
+  border: 1rpx solid $c-primary-100; color: $c-primary-700; font-size: 22rpx; font-weight: 600;
+  display: flex; align-items: center;
 }
-.sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.55); }
-.warn { font-size: 24rpx; color: $color-ink; text-decoration: underline; }
-.ops { display: flex; gap: 12rpx; }
-.op {
-  width: 64rpx; height: 64rpx; line-height: 64rpx; text-align: center;
-  font-size: 32rpx; border-radius: $radius;
+.cart-step { height: 44rpx; }
+.cart-step .ui-step__btn { width: 44rpx; height: 44rpx; }
+.cart-step .ui-step__value { min-width: 36rpx; font-size: 22rpx; }
+
+/* 快捷商品 */
+.quick-grid { display: flex; gap: 16rpx; }
+.quick-item {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2rpx;
+  padding: 12rpx 16rpx 14rpx; border: 1rpx solid $c-line; border-radius: $r-lg;
+  background: #fff; box-shadow: $shadow-card;
+  transition: transform 120ms ease;
 }
-.op.del { background: transparent; border: $line; color: rgba(45, 45, 45, 0.5); }
-.ledger {
-  margin-top: 24rpx; background: #fff; border-radius: $radius; box-shadow: $shadow;
-  padding: 28rpx 24rpx;
-  display: flex; justify-content: space-between; align-items: center;
+.quick-img {
+  width: 100%; height: 76rpx; border-radius: $r-sm; background: $c-paper-soft;
+  color: $c-primary-500; font-size: 30rpx; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 4rpx;
 }
-.ledger-label { font-size: 28rpx; color: rgba(45, 45, 45, 0.55); }
-.ledger-num { font-size: 48rpx; font-weight: 700; color: $color-coal; }
-.footer-btns { display: flex; gap: 20rpx; margin-top: 24rpx; }
-.clear { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
-.settle { flex: 2; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 32rpx; }
-/* 底部半屏面板：遮罩/面板骨架样式已收敛到 App.vue 全局，此处仅保留页面特有 */
+.quick-name { font-size: 24rpx; font-weight: 600; color: $c-ink-900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+.quick-price { font-size: 24rpx; font-weight: 700; color: $c-primary-600; line-height: 1.2; }
+
+/* 结算条：固定在页面底部（原生 tabBar 之上），收银主动作始终可见 */
+.settle {
+  position: fixed; left: 28rpx; right: 28rpx; bottom: 16rpx; z-index: 20;
+  display: flex; align-items: center; gap: 24rpx; padding: 16rpx 20rpx;
+  border: 1rpx solid $c-line; border-radius: $r-lg; background: #fff; box-shadow: $shadow-float;
+}
+.settle-sum { min-width: 0; flex: 1 1 auto; }
+.settle-label { font-size: 22rpx; color: $c-ink-500; line-height: 1.2; }
+.settle-amount { font-size: 48rpx; line-height: 1.15; color: $c-ink-900; }
+.settle-btn { height: 92rpx; min-width: 248rpx; font-size: 32rpx; flex-shrink: 0; }
+.settle-btn.is-off { opacity: 0.45; }
+
+/* 页内 sheet 输入（骨架在 App.vue 全局） */
 .sheet-input {
-  margin-top: 24rpx; height: 96rpx; background: $color-bone; border-radius: $radius;
-  padding: 0 24rpx; font-size: 40rpx; color: $color-ink; text-align: center;
+  margin-top: 24rpx; height: 96rpx; background: $c-paper-soft; border-radius: $r-md;
+  padding: 0 24rpx; font-size: 40rpx; color: $c-ink-900; text-align: center;
 }
-.sheet-amount { font-size: 40rpx; font-weight: 700; color: $color-coal; text-align: center; margin-top: 20rpx; }
-.sheet-cancel-text { text-align: center; padding-top: 24rpx; font-size: 28rpx; color: rgba(45, 45, 45, 0.5); }
-/* 结算面板 */
-.settle-row { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 0; }
-.settle-row > text { font-size: 28rpx; color: rgba(45, 45, 45, 0.6); }
-.settle-row input {
-  flex: 0 0 200rpx; height: 72rpx; background: $color-bone; border-radius: 8rpx;
-  text-align: center; font-size: 30rpx; color: $color-ink;
-}
-.seg { display: flex; gap: 12rpx; }
-.seg-item {
-  padding: 12rpx 32rpx; border-radius: 999rpx; background: $color-bone;
-  font-size: 26rpx; color: rgba(45, 45, 45, 0.6); transition: transform 120ms ease;
-}
-.seg-item:active { transform: scale(0.97); }
-.seg-item.on { background: $color-coal; color: #fff; font-weight: 600; }
-.pay-row { display: flex; flex-wrap: wrap; gap: 16rpx; padding: 20rpx 0; }
-.pay-chip {
-  flex: 1 1 calc(50% - 16rpx); box-sizing: border-box; text-align: center;
-  height: 80rpx; line-height: 80rpx; background: $color-bone; border-radius: $radius;
-  font-size: 28rpx; color: rgba(45, 45, 45, 0.65); transition: transform 120ms ease;
-}
-.pay-chip:active { transform: scale(0.97); }
-.pay-chip.on { background: $color-coal; color: #fff; font-weight: 600; }
-.cash-area { border-top: $line; padding-top: 8rpx; }
-.cash-change { font-size: 44rpx; font-weight: 700; color: $color-coal; text-align: center; padding: 16rpx 0; }
-.cash-warn { font-size: 30rpx; font-weight: 600; text-decoration: underline; color: $color-ink; text-align: center; padding: 16rpx 0; }
-.ledger-line {
-  display: flex; justify-content: space-between; align-items: baseline;
-  border-top: $line; padding-top: 24rpx; margin-top: 8rpx;
-}
-.ledger-line > text:first-child { font-size: 28rpx; color: rgba(45, 45, 45, 0.6); }
-.payable { font-size: 52rpx; font-weight: 700; color: $color-coal; }
-.success-amount { font-size: 56rpx; font-weight: 700; color: $color-coal; text-align: center; margin-top: 24rpx; }
-/* 隐藏小票画布：离屏 */
-.receipt-canvas { position: fixed; left: 9999px; top: 0; }
-.op, .clear, .settle { transition: transform 120ms ease; }
-.op:active, .clear:active, .settle:active { transform: scale(0.97); }
+.sheet-amount { font-size: 40rpx; font-weight: 700; color: $c-primary-600; text-align: center; margin-top: 20rpx; }
 </style>

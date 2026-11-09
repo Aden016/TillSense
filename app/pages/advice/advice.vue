@@ -1,36 +1,38 @@
 <template>
-  <view class="page">
-    <view class="masthead">
-      <text class="masthead-title">经营建议</text>
-      <text class="masthead-sub">{{ today }}</text>
+  <view class="page advice-page">
+    <view class="head">
+      <view class="page-title">经营建议</view>
+      <view class="page-sub">{{ today }} · 按当前数据自动生成</view>
     </view>
 
-    <view class="section">
-      <text class="sec-title">低库存补货</text>
-      <!-- 每条低库存商品一张独立补货卡（核心范式：卡片式） -->
-      <view v-for="(p, i) in lowStock" :key="p.id" class="card restock-card fade-up" :style="{ animationDelay: `${i * 30}ms` }">
-        <view class="info">
-          <text class="name">{{ p.name }}</text>
-          <text class="sub num warn">库存 {{ p.stock }} · 阈值 {{ p.low_stock_threshold }}</text>
-        </view>
-        <view class="restock">
-          <input class="qty num" type="number" v-model="restockQty[p.id]" placeholder="0" placeholder-class="ph" />
-          <view class="btn-ink go" @click="restock(p)">补货</view>
-        </view>
-      </view>
-      <text v-if="!lowStock.length" class="empty">暂无低库存商品</text>
+    <view class="ui-sect advice-sect">
+      <text class="ui-sect-title">低库存补货</text>
+      <text class="ui-sect-meta">{{ lowStock.length }} 个</text>
     </view>
+    <!-- 每条低库存商品一张独立补货卡（核心范式：卡片式） -->
+    <view v-for="(p, i) in lowStock" :key="p.id" class="ui-card restock-card fade-up" :style="{ animationDelay: `${i * 30}ms` }">
+      <view class="ui-grow info">
+        <text class="name ui-truncate">{{ p.name }}</text>
+        <text class="sub ui-num">库存 {{ p.stock }} · 阈值 {{ p.low_stock_threshold != null ? p.low_stock_threshold : 5 }}</text>
+      </view>
+      <view class="restock">
+        <input class="qty ui-num" type="number" v-model="restockQty[p.id]" placeholder="0" placeholder-class="ui-ph" />
+        <view class="ui-btn ui-btn--sm go" @click="restock(p)">补货</view>
+      </view>
+    </view>
+    <view v-if="!lowStock.length" class="empty">暂无低库存商品</view>
 
-    <view class="section">
-      <text class="sec-title">经营建议</text>
-      <view v-if="tips.length" class="card tip-card">
-        <view v-for="(t, i) in tips" :key="t" class="tip fade-up" :style="{ animationDelay: `${i * 30}ms` }">
-          <text class="tip-dot">·</text>
-          <text class="tip-text">{{ t }}</text>
-        </view>
-      </view>
-      <text v-if="!tips.length" class="empty">一切正常，暂无建议</text>
+    <view class="ui-sect advice-sect">
+      <text class="ui-sect-title">经营建议</text>
+      <text class="ui-sect-meta">{{ tips.length }} 条</text>
     </view>
+    <view v-if="tips.length" class="ui-card tip-card">
+      <view v-for="(t, i) in tips" :key="t" class="tip fade-up" :style="{ animationDelay: `${i * 30}ms` }">
+        <view class="tip-icon"><uni-icons type="flag" size="13" color="#1D4ED8" /></view>
+        <text class="ui-grow tip-text">{{ t }}</text>
+      </view>
+    </view>
+    <view v-else class="empty">一切正常，暂无建议</view>
   </view>
 </template>
 
@@ -115,28 +117,29 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.section { margin-top: 40rpx; }
-.sec-title { display: block; margin-bottom: 16rpx; font-size: 28rpx; font-weight: 600; color: $color-ink; }
+.advice-page { padding: 28rpx; }
+.head { margin-bottom: 8rpx; }
+.advice-sect { margin: 28rpx 4rpx 12rpx; }
 
 /* 补货卡：左信息右操作，垂直居中 */
-.restock-card { display: flex; justify-content: space-between; align-items: center; }
-.info { display: flex; flex-direction: column; gap: 8rpx; }
-.name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
-.sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.6); }
-/* 低库存警示：加粗 + 下划线强调，不引入红色（spec 4.0 配色规则） */
-.warn { font-weight: 600; text-decoration: underline; color: $color-ink; }
-.restock { display: flex; align-items: center; gap: 16rpx; }
+.restock-card { display: flex; align-items: center; gap: 16rpx; padding: 22rpx 24rpx; margin-bottom: 16rpx; }
+.info { display: flex; flex-direction: column; gap: 6rpx; }
+.name { font-size: 28rpx; font-weight: 600; color: $c-ink-900; }
+.sub { font-size: 22rpx; color: $c-ink-500; }
+.restock { display: flex; align-items: center; gap: 12rpx; flex-shrink: 0; }
 .qty {
-  width: 120rpx; height: 64rpx; background: $color-bone; border-radius: 8rpx;
-  text-align: center; font-size: 28rpx; color: $color-ink;
+  width: 108rpx; height: 64rpx; background: $c-paper-soft; border: 1rpx solid $c-line;
+  border-radius: $r-sm; text-align: center; font-size: 26rpx; color: $c-ink-900;
 }
-.ph { color: rgba(45, 45, 45, 0.4); }
-.go { width: 120rpx; height: 64rpx; line-height: 64rpx; text-align: center; font-size: 26rpx; }
+.go { height: 64rpx; padding: 0 24rpx; }
 
-/* 建议卡：卡内条目用极淡分隔线 */
-.tip-card { padding: 8rpx 24rpx; }
-.tip { display: flex; gap: 16rpx; padding: 24rpx 0; align-items: baseline; font-size: 28rpx; }
-.tip + .tip { border-top: 1rpx solid rgba(45, 45, 45, 0.08); }
-.tip-dot { color: $color-coal; font-weight: 700; }
-.tip-text { color: $color-ink; line-height: 1.6; }
+/* 建议卡 */
+.tip-card { padding: 6rpx 24rpx; }
+.tip { display: flex; align-items: center; gap: 16rpx; padding: 20rpx 0; }
+.tip + .tip { border-top: 1rpx solid $c-line-soft; }
+.tip-icon {
+  width: 44rpx; height: 44rpx; flex-shrink: 0; border-radius: $r-sm;
+  background: $c-primary-50; display: flex; align-items: center; justify-content: center;
+}
+.tip-text { font-size: 26rpx; color: $c-ink-700; line-height: 1.55; }
 </style>

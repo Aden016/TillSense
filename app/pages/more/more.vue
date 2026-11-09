@@ -18,13 +18,13 @@
           @click="go(item.url)"
         >
           <view class="nav-icon">
-            <uni-icons :type="item.icon" size="20" color="#0D0D0D" />
+            <uni-icons :type="item.icon" size="20" color="#1D4ED8" />
           </view>
           <view class="nav-text">
             <text class="nav-name">{{ item.name }}</text>
             <text class="nav-desc">{{ item.desc }}</text>
           </view>
-          <uni-icons type="right" size="16" color="rgba(45, 45, 45, 0.3)" />
+          <uni-icons type="right" size="16" color="rgba(107, 114, 128, 0.5)" />
         </view>
       </view>
     </view>
@@ -32,7 +32,7 @@
 </template>
 
 <script>
-/** 功能中心：全 App 次要功能的唯一入口，按场景分组（tab 第 5 位） */
+/** 功能中心：全 App 次要功能的唯一入口，从收银台右上角“更多”进入 */
 export default {
   data() {
     return {
@@ -70,7 +70,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.sec-title { display: block; margin: 28rpx 4rpx 0; font-size: 26rpx; font-weight: 600; color: rgba(45, 45, 45, 0.5); }
+.sec-title { display: block; margin: 28rpx 4rpx 0; font-size: 26rpx; font-weight: 600; color: $c-ink-500; }
 .group-card { padding: 8rpx 24rpx; }
 
 /* 功能行卡：图标块 + 名称/描述 + 箭头，按压态整行变色反馈（hover-class 用全局 row-hover） */
@@ -84,10 +84,10 @@ export default {
 
 .nav-icon {
   width: 72rpx; height: 72rpx; flex: 0 0 72rpx;
-  background: $color-bone; border-radius: $radius;
+  background: $c-primary-50; border: 1rpx solid $c-primary-100; border-radius: $radius;
   display: flex; align-items: center; justify-content: center;
 }
 .nav-text { flex: 1; display: flex; flex-direction: column; gap: 6rpx; min-width: 0; }
 .nav-name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
-.nav-desc { font-size: 24rpx; color: rgba(45, 45, 45, 0.5); }
+.nav-desc { font-size: 24rpx; color: $c-ink-500; }
 </style>
