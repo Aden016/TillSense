@@ -1,22 +1,23 @@
 <template>
-  <view v-if="modelValue" class="pp-mask" @touchmove.stop.prevent @click="cancel">
-    <view class="pp-sheet" @click.stop>
-      <!-- 头部：取消 / 标题 / 确定 -->
+  <view v-if="modelValue" class="ov-mask" @touchmove.stop.prevent @click="cancel">
+    <view class="ov-sheet" @click.stop>
+      <!-- 头部：取消 / 标题 / 确定（仅 date 滚轮模式需要确定键） -->
       <view class="pp-head">
         <text class="pp-head__btn pp-head__cancel" @click="cancel">取消</text>
-        <text class="pp-head__title">{{ title }}</text>
-        <text class="pp-head__btn pp-head__confirm" @click="confirm">确定</text>
+        <text class="ov-title">{{ title }}</text>
+        <text v-if="mode === 'date'" class="pp-head__btn pp-head__confirm" @click="confirm">确定</text>
+        <text v-else class="pp-head__btn"></text>
       </view>
 
-      <!-- selector：选项列表，选中项高亮 + 对勾 -->
+      <!-- selector：选项列表，点选即确认；选中项蓝底高亮 + 对勾 -->
       <scroll-view v-if="mode === 'selector'" scroll-y class="pp-list">
         <view
           v-for="(opt, i) in range" :key="i"
-          class="pp-list__item" :class="{ 'is-selected': i === selIndex }"
+          class="ov-item ov-item--left" :class="{ 'is-selected': i === selIndex }"
           hover-class="row-hover" :hover-stay-time="80"
-          @click="selIndex = i"
+          @click="pick(i)"
         >
-          <text class="pp-list__label">{{ opt }}</text>
+          <text>{{ opt }}</text>
           <pos-icon v-if="i === selIndex" name="check" :size="18" color="#2563EB" />
         </view>
       </scroll-view>
@@ -36,9 +37,10 @@
 <script>
 /**
  * 底部半屏选择器：替代原生 <picker>（系统弹窗样式无法定制）
- * - mode="selector"：选项列表（单列 range），confirm 回传选中项文本
+ * - mode="selector"：选项列表（单列 range），点选即确认，confirm 回传选中项文本
  * - mode="date"：年/月/日滚轮，confirm 回传 'YYYY-MM-DD'
  * v-model 控制显隐；@confirm(value) / @cancel
+ * 视觉规格走 App.vue 全局 .ov-* 浮层基件
  */
 export default {
   name: 'pos-picker',
@@ -109,6 +111,11 @@ export default {
         this.$nextTick(() => { this.wheelIndex = [this.wheelIndex[0], this.wheelIndex[1], day - 1] })
       }
     },
+    /** selector 点选即确认（收银场景效率优先，无需再按确定） */
+    pick(i) {
+      this.selIndex = i
+      this.confirm()
+    },
     confirm() {
       if (this.mode === 'selector') {
         const val = this.range[this.selIndex]
@@ -131,52 +138,17 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.pp-mask {
-  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
-  z-index: 999;
-  background: rgba(22, 24, 29, 0.45);
-  display: flex; flex-direction: column; justify-content: flex-end;
-  animation: ppMaskIn 0.2s ease both;
-}
-@keyframes ppMaskIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.pp-sheet {
-  background: var(--pos-card, #fff);
-  border-radius: 32rpx 32rpx 0 0;
-  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
-  animation: ppSheetIn 0.26s $ease-standard both;
-}
-@keyframes ppSheetIn {
-  from { opacity: 0; transform: translateY(120rpx); }
-  to { opacity: 1; transform: translateY(0); }
-}
+/* 遮罩 / 面板 / 选项行样式来自 App.vue 全局 .ov-* 浮层基件；
+   此处只保留头部与滚轮局部 */
 .pp-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 32rpx 32rpx 12rpx;
 }
-.pp-head__title { font-size: 31rpx; font-weight: 700; color: var(--pos-ink-900, $c-ink-900); }
-.pp-head__btn { font-size: 27rpx; font-weight: 500; width: 96rpx; }
+.pp-head__btn { font-size: 30rpx; font-weight: 500; width: 96rpx; }
 .pp-head__cancel { color: var(--pos-ink-500, $c-ink-500); }
 .pp-head__confirm { color: var(--pos-primary-600, $c-primary-600); font-weight: 700; text-align: right; }
 
-/* selector 选项列表 */
-.pp-list { max-height: 640rpx; padding: 0 24rpx 12rpx; }
-.pp-list__item {
-  height: 100rpx;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 16rpx;
-  border-radius: 15rpx;
-  border-bottom: 1rpx solid var(--pos-line-soft, $c-line-soft);
-}
-.pp-list__item:last-child { border-bottom: none; }
-.pp-list__item.is-selected {
-  background: var(--pos-primary-50, $c-primary-50);
-  border-bottom-color: transparent;
-}
-.pp-list__item.is-selected .pp-list__label { color: var(--pos-primary-700, $c-primary-700); font-weight: 700; }
-.pp-list__label { font-size: 29rpx; color: var(--pos-ink-900, $c-ink-900); }
+.pp-list { max-height: 640rpx; padding-bottom: 12rpx; }
 
 /* date 滚轮 */
 .pp-wheel { height: 400rpx; }

@@ -127,7 +127,7 @@ await run('浮层挂载：11 个使用反馈的页面均已挂 <pos-feedback />'
   }
 })
 
-await run('浮层组件：自绘组件齐备且遵循蓝白设计令牌', () => {
+await run('浮层组件：自绘组件齐备且统一引用 .ov-* 浮层基件', () => {
   for (const rel of [
     'components/pos-feedback/pos-feedback.vue',
     'components/pos-picker/pos-picker.vue',
@@ -135,16 +135,33 @@ await run('浮层组件：自绘组件齐备且遵循蓝白设计令牌', () => 
   ]) {
     assert.ok(existsSync(join(appDir, rel)), `缺少组件 ${rel}`)
   }
+  // 规格唯一来源：App.vue 全局基件（遮罩/面板/弹窗/选项行/按钮/取消键）
+  const appVue = read('App.vue')
+  for (const cls of ['.ov-mask', '.ov-mask--center', '.ov-sheet', '.ov-dialog', '.ov-title', '.ov-item', '.ov-item--left', '.ov-item.is-selected', '.ov-btn', '.ov-btn--primary', '.ov-btn--ghost', '.ov-cancel']) {
+    assert.ok(appVue.includes(`${cls} {`) || appVue.includes(`${cls}{`), `App.vue 缺少浮层基件 ${cls}`)
+  }
+  assert.match(appVue, /@keyframes dialogIn/, '缺少 dialogIn 弹窗入场动画')
+  // 组件不再私有一套遮罩/面板规格，统一引用全局基件
   const pf = read('components/pos-feedback/pos-feedback.vue')
-  assert.ok(pf.includes('feedbackState'), 'pos-feedback 应订阅 feedback 状态中心')
-  assert.ok(pf.includes('--pos-primary'), 'pos-feedback 应引用设计令牌变量')
+  assert.ok(pf.includes('ov-mask') && pf.includes('ov-dialog') && pf.includes('ov-item') && pf.includes('ov-cancel'), 'pos-feedback 应引用 .ov-* 基件')
+  assert.ok(!/\.pf-mask\s*\{|\.pf-dialog\s*\{|\.pf-sheet\s*\{/.test(pf), 'pos-feedback 不应重复定义遮罩/弹窗/面板规格')
   assert.ok(pf.includes('editable'), '弹窗应支持 editable 输入变体（改价/收现金依赖）')
-  assert.ok(pf.includes('safe-area-inset-bottom'), '底部面板应处理安全区')
   const pp = read('components/pos-picker/pos-picker.vue')
+  assert.ok(pp.includes('ov-mask') && pp.includes('ov-sheet') && pp.includes('ov-item--left'), 'pos-picker 应引用 .ov-* 基件')
   assert.ok(pp.includes('picker-view'), 'date 模式应使用可定制的 picker-view 滚轮')
   assert.ok(pp.includes('update:modelValue'), 'v-model 显隐应走 update:modelValue（Vue3）')
   const ps = read('components/pos-switch/pos-switch.vue')
   assert.ok(ps.includes('is-on'), '自绘开关应含选中态样式')
+})
+
+await run('系统弹窗替代：拍照来源选择与小票预览不再弹原生白色 UI', () => {
+  const edit = read('pages/products/edit.vue')
+  assert.ok(!edit.includes("sourceType: ['camera', 'album']"), 'chooseImage 双来源会弹系统选择框，应先弹自绘菜单再单来源调起')
+  assert.ok(edit.includes("'拍摄照片', '从相册选择'"), '拍照来源应走自绘 action sheet')
+  const checkout = read('pages/checkout/checkout.vue')
+  assert.ok(!checkout.includes('uni.previewImage'), '小票预览不应使用原生图片查看器')
+  assert.ok(checkout.includes('receiptPreview'), '小票预览应使用自绘浮层')
+  assert.ok(checkout.includes('ov-mask') && checkout.includes('ov-btn'), '小票预览应复用 .ov-* 基件')
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

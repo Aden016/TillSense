@@ -185,6 +185,19 @@
 
     <!-- 隐藏小票画布：离屏绘制 -->
     <canvas canvas-id="receiptCanvas" class="receipt-canvas" :style="{ width: '300px', height: receiptH + 'px' }" />
+
+    <!-- 小票预览：自绘浮层（替代系统图片查看器，样式随设计稿） -->
+    <view v-if="receiptPreview" class="ov-mask ov-mask--center" @touchmove.stop.prevent @click="receiptPreview = false">
+      <view class="rp-card" @click.stop>
+        <view class="ov-title">小票预览</view>
+        <image :src="receiptTempPath" mode="aspectFit" class="rp-img" />
+        <view class="rp-btns">
+          <view class="ov-btn ov-btn--ghost" hover-class="card-press" :hover-stay-time="80" @click="receiptPreview = false">关闭</view>
+          <view class="ov-btn ov-btn--primary" hover-class="card-press" :hover-stay-time="80" @click="saveReceipt">保存到相册</view>
+        </view>
+      </view>
+    </view>
+
     <pos-feedback />
   </view>
 </template>
@@ -218,7 +231,7 @@ export default {
       roundMode: 'jiao',
       cashInput: '', creditName: '', creditCount: 0,
       storeName: '', cashierName: '', orderNo: '—',
-      showSuccess: false, lastReceipt: null, receiptTempPath: '', receiptH: 400,
+      showSuccess: false, lastReceipt: null, receiptTempPath: '', receiptH: 400, receiptPreview: false,
       receiptTime: ''
     }
   },
@@ -561,11 +574,11 @@ export default {
         }
       }, this)
     },
-    /** 生成小票：绘制 → 出图 → 预览（预览中长按可保存/转发） */
+    /** 生成小票：绘制 → 出图 → 自绘浮层预览（可保存到相册） */
     generateReceipt() {
       this.drawReceipt(() => this.toReceiptImage(path => {
         this.receiptTempPath = path
-        uni.previewImage({ urls: [path] })
+        this.receiptPreview = true
       }))
     },
     /** 分享小票：离线包未接微信 SDK，降级为“生成图片→预览/保存”，由用户自行转发 */
@@ -735,4 +748,19 @@ export default {
 .ok-done { text-align: center; font-size: 26rpx; color: $c-ink-500; padding: 20rpx 0; }
 .center { text-align: center; display: block; }
 .receipt-canvas { position: fixed; left: -9999px; top: 0; }
+
+/* 小票预览浮层（遮罩/按钮走全局 .ov-* 基件） */
+.rp-card {
+  width: 100%; max-width: 600rpx;
+  background: var(--pos-card); border-radius: var(--pos-radius-large);
+  box-shadow: $shadow-float;
+  padding: 40rpx 32rpx 32rpx;
+  animation: dialogIn 0.24s $ease-spring both;
+}
+.rp-img {
+  width: 100%; height: 720rpx; margin-top: 24rpx;
+  border: 1rpx solid var(--pos-line); border-radius: 19rpx;
+  background: var(--pos-paper-soft);
+}
+.rp-btns { display: flex; gap: 20rpx; margin-top: 32rpx; }
 </style>

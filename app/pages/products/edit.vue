@@ -283,13 +283,22 @@ export default {
         console.error('加载进货记录失败', e)
       }
     },
-    /** 拍摄/选择商品照片并持久化到应用私有目录 */
+    /** 拍摄/选择商品照片：先弹自绘菜单选来源（替代系统相机/相册二选一原生弹窗） */
     pickPhoto() {
       if (this.uploading) return
+      showActionSheet({
+        itemList: ['拍摄照片', '从相册选择'],
+        success: res => {
+          this.chooseImage(res.tapIndex === 0 ? ['camera'] : ['album'])
+        }
+      })
+    },
+    /** 按单一来源调起系统相机/相册，选图后持久化到应用私有目录 */
+    chooseImage(sourceType) {
       uni.chooseImage({
         count: 1,
         sizeType: ['compressed'],
-        sourceType: ['camera', 'album'],
+        sourceType,
         success: async res => {
           const path = res.tempFilePaths && res.tempFilePaths[0]
           if (!path) return

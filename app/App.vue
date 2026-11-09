@@ -645,4 +645,76 @@ page,
 
 /* 有底部导航的页面，内容需要给导航留出高度 */
 .pos-has-nav { padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
+
+/* =====================================================================
+   浮层基件 .ov-*（pos-feedback / pos-picker / 页内预览共用）
+   规格唯一来源：遮罩 rgba(22,24,29,.45) · 底部面板顶角 32rpx · 居中卡
+   圆角 var(--pos-radius-large) · 选项行高 108rpx · 按钮 88rpx/19rpx 圆角 ·
+   动效复用 maskIn / sheetIn，弹窗用 dialogIn（弹簧曲线）
+   ===================================================================== */
+.ov-mask {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+  z-index: 999;
+  background: rgba(22, 24, 29, 0.45);
+  display: flex; flex-direction: column; justify-content: flex-end;
+  animation: maskIn 0.2s ease both;
+}
+.ov-mask--center {
+  justify-content: center; align-items: center;
+  padding: 0 47rpx;
+}
+.ov-sheet {
+  background: var(--pos-card);
+  border-radius: 32rpx 32rpx 0 0;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  animation: sheetIn 0.26s $ease-standard both;
+}
+.ov-dialog {
+  width: 100%;
+  max-width: 600rpx;
+  background: var(--pos-card);
+  border-radius: var(--pos-radius-large);
+  box-shadow: $shadow-float;
+  padding: 40rpx 32rpx 32rpx;
+  animation: dialogIn 0.24s $ease-spring both;
+}
+@keyframes dialogIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+.ov-title {
+  font-size: 34rpx; font-weight: 700; line-height: 1.35;
+  color: var(--pos-ink-900); text-align: center;
+}
+.ov-item {
+  display: flex; align-items: center; justify-content: center;
+  height: 108rpx; margin: 0 24rpx;
+  font-size: 30rpx; font-weight: 500; color: var(--pos-ink-900);
+  border-bottom: 1rpx solid var(--pos-line-soft);
+}
+.ov-item:last-child { border-bottom: none; }
+/* 选择器变体：文案居左 + 选中态蓝底高亮 */
+.ov-item--left { justify-content: space-between; padding: 0 16rpx; border-radius: 15rpx; }
+.ov-item.is-selected {
+  background: var(--pos-primary-50);
+  border-bottom-color: transparent;
+  color: var(--pos-primary-700); font-weight: 700;
+}
+.ov-btn {
+  flex: 1 1 0;
+  height: 88rpx;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 19rpx; font-size: 30rpx; font-weight: 600;
+  transition: transform 0.12s ease;
+}
+.ov-btn:active { transform: scale(0.985); }
+.ov-btn--primary { background: var(--pos-primary); color: #FFFFFF; }
+.ov-btn--ghost { background: var(--pos-paper-soft); color: var(--pos-ink-900); }
+.ov-cancel {
+  height: 108rpx; margin: 12rpx 24rpx 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 19rpx;
+  background: var(--pos-paper-soft);
+  font-size: 30rpx; font-weight: 600; color: var(--pos-ink-700);
+}
 </style>
