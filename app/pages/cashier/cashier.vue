@@ -5,7 +5,6 @@
       <view class="pos-topbar__left">
         <view class="pos-topbar__titles">
           <view class="pos-page-title">收银台</view>
-          <view class="pos-page-sub">{{ shopLine }}</view>
         </view>
       </view>
       <view class="pos-iconbtn" hover-class="card-press" :hover-stay-time="80" @click="goMore">
@@ -195,7 +194,6 @@ export default {
   data() {
     return {
       cart: [], quickProducts: [],
-      storeName: '', cashierName: '',
       dailyTarget: 0, todaySales: 0, todayOrders: 0,
       weighTarget: null, weighInput: '', weighReplace: false,
       showInputCode: false, inputCode: '',
@@ -210,7 +208,6 @@ export default {
       uni.removeStorageSync(CHECKOUT_DONE_KEY)
       this.cart = []
     }
-    this.loadShop()
     this.loadQuick()
     this.loadTarget()
   },
@@ -234,16 +231,6 @@ export default {
     },
     progress() {
       return dayProgress(this.todaySales, this.dailyTarget)
-    },
-    /** 班次按当前时间判断（早班 06:00-14:00，其余为晚班） */
-    shiftName() {
-      const h = new Date().getHours()
-      return h >= 6 && h < 14 ? '早班' : '晚班'
-    },
-    shopLine() {
-      const store = this.storeName || '我的小店'
-      const who = this.cashierName || '店主'
-      return `${store} · ${this.shiftName} · ${who}`
     }
   },
   methods: {
@@ -255,18 +242,6 @@ export default {
     },
     goMore() {
       uni.navigateTo({ url: '/pages/more/more' })
-    },
-    /** 店铺名 / 收银员（settings 可配置，缺省用中性默认值） */
-    async loadShop() {
-      try {
-        const rows = await select("SELECT key, value FROM settings WHERE key IN ('store_name', 'cashier_name')")
-        rows.forEach(r => {
-          if (r.key === 'store_name') this.storeName = r.value || ''
-          if (r.key === 'cashier_name') this.cashierName = r.value || ''
-        })
-      } catch (e) {
-        console.error('加载店铺信息失败', e)
-      }
     },
     /** 今日销售额、订单数与日目标（功能 21） */
     async loadTarget() {
