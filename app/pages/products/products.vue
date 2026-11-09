@@ -1,119 +1,99 @@
 <template>
-  <view class="screen">
-    <view class="topbar">
-      <view class="topbar-left">
-        <view class="topbar-titles">
-          <view class="page-title">商品</view>
-          <view class="page-sub">{{ products.length }} 个在售 · {{ lowCount }} 个待补货</view>
-        </view>
+  <view class="pos-app pos-app--safe">
+    <view class="pos-topbar pd-topbar">
+      <view class="pos-topbar__titles">
+        <view class="pos-page-title">商品</view>
+        <view class="pos-page-sub">{{ products.length }} 种商品 · {{ lowCount }} 个低库存 · {{ expiringCount }} 个临期</view>
       </view>
-      <view class="ui-row top-actions">
-        <view class="ui-iconbtn" hover-class="card-press" @click="toggleSearch">
-          <uni-icons type="search" size="18" color="#374151" />
+      <view class="pd-actions">
+        <view class="pos-iconbtn" hover-class="card-press" :hover-stay-time="80" @click="toggleSearch">
+          <pos-icon name="search" :size="18" />
         </view>
-        <view class="ui-iconbtn ui-iconbtn--primary" hover-class="card-press" @click="addNew">
-          <uni-icons type="plus" size="18" color="#FFFFFF" />
+        <view class="pd-new" hover-class="card-press" :hover-stay-time="80" @click="addNew">
+          <pos-icon name="plus" :size="16" color="#1E40AF" />
+          <text>新建</text>
         </view>
       </view>
     </view>
 
-    <view class="screen-body">
+    <view class="pos-body pd-body">
       <input
-        v-if="showSearch" class="ui-input search" focus
-        v-model="keyword" placeholder="搜名称 / 条码 / 分类" placeholder-class="ui-ph"
+        v-if="showSearch" class="pos-input pd-search" focus
+        v-model="keyword" placeholder="搜名称 / 条码 / 分类" placeholder-class="pos-ph"
       />
 
       <scroll-view scroll-x class="cats" :show-scrollbar="false">
-        <view class="ui-row cats-row">
-          <view class="ui-chip" :class="{ 'is-on': !category }" @click="category = ''">全部 {{ products.length }}</view>
+        <view class="cats-row">
+          <view class="pos-chip cats__chip" :class="{ 'pos-chip--on': !category }" @click="category = ''">全部 {{ products.length }}</view>
           <view
             v-for="c in categories" :key="c.name"
-            class="ui-chip" :class="{ 'is-on': category === c.name }"
+            class="pos-chip cats__chip" :class="{ 'pos-chip--on': category === c.name }"
             @click="category = category === c.name ? '' : c.name"
-          >{{ c.name }} {{ c.count }}</view>
+          >{{ c.name }}</view>
         </view>
       </scroll-view>
 
       <!-- 库存预警：直连建议页补货清单 -->
-      <view v-if="lowCount" class="ui-card alert" hover-class="card-press" @click="goAdvice">
-        <view class="alert-icon"><uni-icons type="info" size="16" color="#D97706" /></view>
-        <view class="ui-grow">
-          <view class="alert-title">{{ lowCount }} 个商品库存偏低</view>
-          <view class="alert-sub">建议今天补货，避免收银时断货</view>
+      <view v-if="lowCount" class="alert" hover-class="card-press" :hover-stay-time="80" @click="goAdvice">
+        <view class="alert__icon"><pos-icon name="alert-triangle" :size="16" color="#D97706" /></view>
+        <view class="pos-grow alert__text">
+          <view class="alert__title">{{ lowSummary }}</view>
+          <view class="alert__sub">建议今天补货，避免收银时断货</view>
         </view>
-        <text class="alert-go">补货</text>
-        <uni-icons type="right" size="12" color="#D97706" />
+        <text class="alert__go">补货</text>
+        <pos-icon name="chevron-right" :size="16" color="#D97706" />
       </view>
 
-      <view class="ui-sect">
-        <text class="ui-sect-title">{{ category || '全部商品' }}</text>
-        <text class="ui-sect-meta">{{ filtered.length }} 个</text>
+      <view v-if="!filtered.length" class="pos-card pos-card--flat pd-empty">
+        {{ keyword || category ? '没有匹配的商品' : '还没有商品，点右上角新建' }}
       </view>
 
-      <view v-if="!filtered.length" class="empty">
-        {{ keyword || category ? '没有匹配的商品' : '还没有商品，点右上角 + 新建' }}
-      </view>
-
-      <view v-else class="ui-card ui-card--flat list">
+      <view v-else class="pos-card pos-card--flat list">
         <template v-for="(p, idx) in filtered" :key="p.id">
-          <view class="ui-divider" v-if="idx > 0"></view>
+          <view class="pos-divider" v-if="idx > 0"></view>
           <view class="prod" hover-class="row-hover" :hover-stay-time="80" @click="edit(p)">
-            <view class="ui-thumb">{{ p.name.slice(0, 1) }}</view>
-            <view class="ui-grow prod-main">
-              <view class="prod-name ui-truncate">{{ p.name }}</view>
-              <view class="prod-meta ui-num">
-                <text v-if="p.shelf_no">{{ p.shelf_no }} · </text>
-                <text>库存 {{ p.stock }}{{ p.unit_type === 'weight' ? ' 斤' : '' }}</text>
-                <text v-if="p.category"> · {{ p.category }}</text>
-              </view>
-              <view v-if="tagsOf(p).length" class="prod-tags">
+            <image v-if="p.image" class="pos-thumb prod__thumb" :src="p.image" mode="aspectFill" />
+            <view v-else class="pos-thumb pos-thumb--none prod__thumb"><pos-icon name="package" :size="20" /></view>
+            <view class="pos-grow prod__main">
+              <view class="prod__name">
+                <text class="pos-truncate">{{ p.name }}</text>
                 <text
                   v-for="t in tagsOf(p)" :key="t.text"
-                  class="ui-tag" :class="t.cls"
+                  class="pos-tag" :class="t.cls"
                 >{{ t.text }}</text>
               </view>
+              <view v-if="specOf(p)" class="prod__spec">{{ specOf(p) }}</view>
+              <view class="prod__meta pos-num">
+                <text v-if="p.shelf_no">{{ p.shelf_no }} · </text>
+                <text :class="{ 'prod__meta--low': lowStockOf(p) }">库存 {{ p.stock }}{{ p.unit_type === 'weight' ? ' 斤' : (p.unit || '') }}</text>
+              </view>
             </view>
-            <view class="prod-right">
-              <view class="prod-price ui-amount">¥{{ fmt(p.price) }}</view>
-              <view class="prod-margin ui-num">毛利率 {{ marginOf(p) }}%</view>
-              <view class="prod-in" @click.stop="openStockin(p)">入库</view>
+            <view class="prod__right">
+              <view class="prod__price pos-amount">¥{{ fmt(p.price) }}</view>
+              <view class="prod__margin pos-num">毛利 {{ marginOf(p) }}%</view>
             </view>
           </view>
         </template>
       </view>
     </view>
 
-    <!-- 采购入库：沿用原有数量 + 进价 + 供应商录入 -->
-    <view v-if="stockinTarget" class="mask" @click="stockinTarget = null">
-      <view class="sheet" @click.stop>
-        <text class="sheet-title">{{ stockinTarget.name }} · 采购入库</text>
-        <text class="sheet-sub ui-num">当前库存 {{ stockinTarget.stock }} · 最新进价 ¥{{ fmt(stockinTarget.cost) }}</text>
-        <input class="sheet-input ui-num" type="digit" focus v-model="stockinQty" placeholder="入库数量（称重可小数）" placeholder-class="ui-ph" />
-        <input class="sheet-input ui-num" type="digit" v-model="stockinCost" placeholder="本次进价" placeholder-class="ui-ph" />
-        <input class="sheet-input" v-model="stockinSupplier" placeholder="供应商（选填）" placeholder-class="ui-ph" />
-        <view class="sheet-btns">
-          <view class="ui-btn ui-btn--line" @click="stockinTarget = null">取消</view>
-          <view class="ui-btn" @click="confirmStockin">确认入库</view>
-        </view>
-      </view>
-    </view>
+    <pos-nav active="products" />
   </view>
 </template>
 
 <script>
-import { select, transaction } from '@/utils/db.js'
-import { buildPurchaseSqls } from '@/utils/purchase.js'
+import { select } from '@/utils/db.js'
 import { shelfStatus } from '@/utils/shelflife.js'
 import { fmt } from '@/utils/money.js'
 
 export default {
   data() {
     return {
-      products: [], keyword: '', category: '', showSearch: false,
-      stockinTarget: null, stockinQty: '', stockinCost: '', stockinSupplier: ''
+      products: [], keyword: '', category: '', showSearch: false
     }
   },
   onShow() {
+    uni.hideTabBar({ animation: false })
     this.load()
   },
   computed: {
@@ -141,8 +121,18 @@ export default {
         .map(name => ({ name, count: map[name] }))
         .sort((a, b) => b.count - a.count)
     },
+    lowList() {
+      return this.products.filter(p => this.lowStockOf(p))
+    },
     lowCount() {
-      return this.products.filter(p => this.lowStockOf(p)).length
+      return this.lowList.length
+    },
+    lowSummary() {
+      const items = this.lowList.slice(0, 2).map(p => `${p.name}只剩 ${p.stock} ${p.unit_type === 'weight' ? '斤' : (p.unit || '个')}`)
+      return items.length ? items.join('，') : '有商品库存偏低'
+    },
+    expiringCount() {
+      return this.products.filter(p => shelfStatus(p)).length
     }
   },
   methods: {
@@ -171,6 +161,11 @@ export default {
       const threshold = Number(p.low_stock_threshold == null ? 5 : p.low_stock_threshold)
       return Number(p.stock) <= threshold
     },
+    /** 规格行：550ml 瓶装 */
+    specOf(p) {
+      if (!p.spec && !p.unit) return ''
+      return `${p.spec || ''}${p.unit ? `${p.unit}装` : ''}`
+    },
     /** 毛利率（%），进价为 0 或售价异常时不显示负数误导 */
     marginOf(p) {
       const price = Number(p.price) || 0
@@ -182,80 +177,54 @@ export default {
     tagsOf(p) {
       const tags = []
       const shelf = shelfStatus(p)
-      if (shelf === 'expired') tags.push({ text: '已过期', cls: 'ui-tag--error' })
-      else if (shelf === 'soon') tags.push({ text: '临期', cls: 'ui-tag--warning' })
-      if (this.lowStockOf(p)) tags.push({ text: '待补货', cls: 'ui-tag--neutral' })
+      if (shelf === 'expired') tags.push({ text: '已过期', cls: 'pos-tag--error' })
+      else if (shelf === 'soon') tags.push({ text: '临期', cls: 'pos-tag--warning' })
+      if (this.lowStockOf(p)) tags.push({ text: '低库存', cls: 'pos-tag--error' })
       return tags.slice(0, 2)
-    },
-    openStockin(p) {
-      // 进价默认填当前进价，方便只改数量；供应商记住上次输入
-      this.stockinQty = ''
-      this.stockinCost = String(p.cost || '')
-      this.stockinSupplier = p.supplier || this.stockinSupplier || ''
-      this.stockinTarget = p
-    },
-    async confirmStockin() {
-      const qty = Number(this.stockinQty)
-      const cost = Number(this.stockinCost)
-      if (!(qty > 0)) {
-        uni.showToast({ title: '请输入入库数量', icon: 'none' })
-        return
-      }
-      if (!(cost >= 0)) {
-        uni.showToast({ title: '请输入进价', icon: 'none' })
-        return
-      }
-      try {
-        await transaction(buildPurchaseSqls(this.stockinTarget, { qty, cost, supplier: this.stockinSupplier }, Date.now()))
-        uni.showToast({ title: '已入库', icon: 'success' })
-        this.stockinTarget = null
-        this.load()
-      } catch (e) {
-        console.error('入库失败', e)
-        uni.showToast({ title: e.message || '入库失败', icon: 'none' })
-      }
     }
   }
 }
 </script>
 
 <style lang="scss" scoped>
-.top-actions { gap: 16rpx; }
-.search { height: 80rpx; font-size: 26rpx; }
-.cats { flex-shrink: 0; margin: 0 -28rpx; padding: 0 28rpx; box-sizing: border-box; }
-.cats-row { gap: 12rpx; padding: 2rpx 0 4rpx; }
-.cats .ui-chip { flex-shrink: 0; }
+.pd-topbar { padding: 8rpx 31rpx 23rpx; }
+.pd-body { padding: 0 31rpx 15rpx; gap: 15rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
+.pd-actions { display: flex; align-items: center; gap: 12rpx; flex-shrink: 0; }
+.pd-new {
+  display: flex; align-items: center; gap: 6rpx; height: 64rpx; padding: 0 20rpx;
+  border-radius: 999rpx; background: var(--pos-primary-50); border: 1rpx solid var(--pos-primary-100);
+  color: var(--pos-primary-700); font-size: 23rpx; font-weight: 600;
+}
+.pd-search { height: 80rpx; font-size: 26rpx; }
 
-/* 库存预警条 */
-.alert { display: flex; align-items: center; gap: 16rpx; padding: 20rpx 24rpx; border-color: #FCE7C2; background: #FFFBF3; }
-.alert-icon {
-  width: 56rpx; height: 56rpx; border-radius: $r-sm; flex-shrink: 0;
+.cats { flex-shrink: 0; margin: 0 -31rpx; padding: 0 31rpx; box-sizing: border-box; white-space: nowrap; }
+.cats-row { display: flex; gap: 12rpx; padding: 2rpx 0 4rpx; }
+.cats__chip { flex-shrink: 0; }
+
+.alert {
+  display: flex; align-items: center; gap: 15rpx; padding: 17rpx 23rpx;
+  border: 1rpx solid #FCE7C2; border-radius: 19rpx; background: #FFFBF3;
+}
+.alert__icon {
+  width: 54rpx; height: 54rpx; border-radius: 12rpx; flex-shrink: 0;
   background: #FFF4E5; display: flex; align-items: center; justify-content: center;
 }
-.alert-title { font-size: 26rpx; font-weight: 600; color: #8A5A12; }
-.alert-sub { font-size: 21rpx; color: #A97B33; margin-top: 2rpx; }
-.alert-go { font-size: 24rpx; font-weight: 700; color: $c-warning; flex-shrink: 0; }
+.alert__text { min-width: 0; }
+.alert__title { font-size: 23rpx; font-weight: 600; color: #8A5A12; line-height: 1.35; }
+.alert__sub { font-size: 19rpx; color: #A97B33; margin-top: 2rpx; }
+.alert__go { font-size: 23rpx; font-weight: 700; color: var(--pos-state-warning); flex-shrink: 0; }
 
-/* 商品行 */
+.pd-empty { padding: 60rpx 20rpx; text-align: center; color: var(--pos-ink-400); font-size: 23rpx; }
+
 .list { overflow: hidden; }
-.prod { display: flex; align-items: center; gap: 18rpx; padding: 20rpx 24rpx; }
-.prod-main { display: flex; flex-direction: column; gap: 4rpx; }
-.prod-name { font-size: 28rpx; font-weight: 600; color: $c-ink-900; line-height: 1.3; }
-.prod-meta { font-size: 21rpx; color: $c-ink-400; line-height: 1.3; }
-.prod-tags { display: flex; gap: 8rpx; margin-top: 2rpx; }
-.prod-tags .ui-tag { height: 32rpx; font-size: 18rpx; padding: 0 10rpx; }
-.prod-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2rpx; flex-shrink: 0; }
-.prod-price { font-size: 32rpx; color: $c-ink-900; line-height: 1.2; }
-.prod-margin { font-size: 19rpx; color: $c-ink-400; line-height: 1.2; }
-.prod-in {
-  margin-top: 4rpx; height: 40rpx; padding: 0 16rpx; border-radius: $r-sm;
-  background: $c-primary-50; border: 1rpx solid $c-primary-100; color: $c-primary-700;
-  font-size: 21rpx; font-weight: 600; display: flex; align-items: center;
-}
-
-/* 页内 sheet 输入 */
-.sheet-input {
-  margin-top: 20rpx; height: 88rpx; background: $c-paper-soft; border-radius: $r-md;
-  padding: 0 24rpx; font-size: 34rpx; color: $c-ink-900; text-align: center;
-}
+.prod { display: flex; align-items: center; gap: 15rpx; padding: 15rpx 23rpx; }
+.prod__thumb { width: 81rpx; height: 81rpx; border-radius: 12rpx; }
+.prod__main { display: flex; flex-direction: column; gap: 2rpx; }
+.prod__name { display: flex; align-items: center; gap: 8rpx; min-width: 0; font-size: 26rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3; }
+.prod__spec { font-size: 19rpx; color: var(--pos-ink-400); line-height: 1.3; }
+.prod__meta { font-size: 19rpx; color: var(--pos-ink-400); line-height: 1.3; }
+.prod__meta--low { color: var(--pos-state-error); font-weight: 700; }
+.prod__right { display: flex; flex-direction: column; align-items: flex-end; gap: 2rpx; flex-shrink: 0; }
+.prod__price { font-size: 29rpx; color: var(--pos-ink-900); line-height: 1.15; }
+.prod__margin { font-size: 19rpx; color: var(--pos-ink-400); line-height: 1.2; }
 </style>

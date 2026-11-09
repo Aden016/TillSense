@@ -18,6 +18,48 @@ export default {
 <style lang="scss">
 /* ===================== 基础版面 ===================== */
 page {
+  /* 设计稿设计令牌（colors_and_type.css 原值），页面内通过 var(--pos-*) 引用 */
+  --pos-primary-50: #EFF4FF;
+  --pos-primary-100: #DCE7FF;
+  --pos-primary-200: #BBD0FF;
+  --pos-primary-300: #93B4FF;
+  --pos-primary-400: #5B8DEF;
+  --pos-primary-500: #2563EB;
+  --pos-primary-600: #1D4ED8;
+  --pos-primary-700: #1E40AF;
+  --pos-primary-800: #1E3A8A;
+  --pos-primary-900: #172554;
+  --pos-ink-900: #16181D;
+  --pos-ink-800: #262A33;
+  --pos-ink-700: #374151;
+  --pos-ink-500: #6B7280;
+  --pos-ink-400: #9CA3AF;
+  --pos-ink-300: #CBD2DA;
+  --pos-paper: #FFFFFF;
+  --pos-paper-soft: #F7F8FA;
+  --pos-line: #EDEFF2;
+  --pos-line-soft: #F1F2F4;
+  --pos-state-success: #16A34A;
+  --pos-state-warning: #D97706;
+  --pos-state-error: #E5484D;
+  --pos-background: var(--pos-paper);
+  --pos-foreground: var(--pos-ink-900);
+  --pos-card: #FFFFFF;
+  --pos-card-foreground: var(--pos-ink-900);
+  --pos-primary: var(--pos-primary-500);
+  --pos-primary-foreground: #FFFFFF;
+  --pos-muted: #F7F8FA;
+  --pos-muted-foreground: var(--pos-ink-500);
+  --pos-border: var(--pos-line);
+  --pos-input: var(--pos-line);
+  --pos-on-ink: #FFFFFF;
+  --pos-on-ink-muted: rgba(255, 255, 255, 0.66);
+  --pos-on-ink-line: rgba(255, 255, 255, 0.18);
+  --pos-radius-small: 12rpx;
+  --pos-radius-medium: 19rpx;
+  --pos-radius-large: 31rpx;
+  --pos-radius-full: 999rpx;
+
   background-color: $c-paper;
   color: $c-ink-900;
   font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
@@ -308,4 +350,276 @@ page {
 .sheet-btns { display: flex; gap: 20rpx; margin-top: 32rpx; }
 .sheet-btns .btn-ink, .sheet-btns .btn-bone { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
 .sheet-btns.col { flex-direction: column; }
+
+/* =====================================================================
+   pos 设计系统（1:1 移植 09_/shop-pos-blue 设计稿）
+   设计基准：390px 宽；1px = 1.92rpx，尺寸全部按此换算
+   ===================================================================== */
+.pos-app {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--pos-background);
+  color: var(--pos-foreground);
+  display: flex;
+  flex-direction: column;
+  font-size: 28rpx;
+  line-height: 1.45;
+  box-sizing: border-box;
+}
+.pos-app--safe { padding-top: var(--status-bar-height); }
+
+.pos-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 23rpx;
+  padding: 8rpx 31rpx 23rpx;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.pos-topbar__left { min-width: 0; display: flex; align-items: center; gap: 19rpx; }
+.pos-topbar__titles { min-width: 0; }
+.pos-page-title {
+  font-size: 40rpx;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  color: var(--pos-ink-900);
+  margin: 0;
+}
+.pos-page-sub {
+  font-size: 23rpx;
+  color: var(--pos-ink-500);
+  margin-top: 4rpx;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pos-body {
+  flex: 1 1 auto;
+  padding: 0 31rpx 31rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 23rpx;
+  box-sizing: border-box;
+}
+
+.pos-card {
+  background: var(--pos-card);
+  border: 1rpx solid var(--pos-border);
+  border-radius: 31rpx;
+  box-shadow: 0 2rpx 4rpx rgba(22, 24, 29, 0.05);
+  color: var(--pos-card-foreground);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.pos-card--flat { box-shadow: none; }
+.pos-card--ink { background: var(--pos-ink-900); border-color: var(--pos-ink-900); color: #FFFFFF; }
+
+.pos-sect-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 19rpx;
+  margin: 4rpx 4rpx 0;
+}
+.pos-sect-title { font-size: 25rpx; font-weight: 600; letter-spacing: 0.02em; color: var(--pos-ink-700); }
+.pos-sect-meta { font-size: 21rpx; color: var(--pos-ink-400); font-variant-numeric: tabular-nums; }
+.pos-divider { height: 1rpx; background: var(--pos-line-soft); }
+
+.pos-amount {
+  font-family: $font-number;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.pos-currency { font-size: 0.62em; font-weight: 600; margin-right: 2rpx; }
+.pos-amount--xl { font-size: 84rpx; line-height: 1; }
+.pos-amount--lg { font-size: 58rpx; line-height: 1.05; }
+.pos-amount--md { font-size: 38rpx; line-height: 1.1; }
+
+.pos-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15rpx;
+  height: 96rpx;
+  padding: 0 35rpx;
+  border: 1rpx solid transparent;
+  border-radius: 19rpx;
+  background: var(--pos-primary);
+  color: var(--pos-primary-foreground);
+  font-size: 31rpx;
+  font-weight: 600;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: background-color 0.18s ease, transform 0.12s ease;
+}
+.pos-btn::after { border: none; }
+.pos-btn:active { transform: scale(0.985); }
+.pos-btn--block { width: 100%; }
+.pos-btn--lg { height: 108rpx; font-size: 33rpx; border-radius: 19rpx; }
+.pos-btn--ghost { background: var(--pos-muted); color: var(--pos-ink-900); }
+.pos-btn--line { background: var(--pos-card); border-color: var(--pos-border); color: var(--pos-ink-900); }
+.pos-btn--soft { background: var(--pos-primary-50); color: var(--pos-primary-700); border-color: var(--pos-primary-100); }
+
+.pos-iconbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 77rpx;
+  height: 77rpx;
+  border-radius: 19rpx;
+  border: 1rpx solid var(--pos-border);
+  background: var(--pos-card);
+  color: var(--pos-ink-700);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.pos-iconbtn--primary { background: var(--pos-primary); border-color: var(--pos-primary); color: var(--pos-primary-foreground); }
+
+.pos-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  height: 58rpx;
+  padding: 0 23rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid var(--pos-border);
+  background: var(--pos-card);
+  color: var(--pos-ink-500);
+  font-size: 23rpx;
+  font-weight: 500;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.pos-chip--on {
+  background: var(--pos-primary-50);
+  border-color: var(--pos-primary-200);
+  color: var(--pos-primary-700);
+  font-weight: 600;
+}
+
+.pos-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 38rpx;
+  padding: 0 13rpx;
+  border-radius: 12rpx;
+  font-size: 19rpx;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.pos-tag--error { background: #FDECEE; color: var(--pos-state-error); }
+.pos-tag--warning { background: #FFF4E5; color: var(--pos-state-warning); }
+.pos-tag--success { background: #E8F7EE; color: var(--pos-state-success); }
+.pos-tag--neutral { background: var(--pos-muted); color: var(--pos-ink-500); }
+
+.pos-thumb {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 19rpx;
+  background: var(--pos-paper-soft);
+  border: 1rpx solid var(--pos-line-soft);
+  object-fit: cover;
+  flex-shrink: 0;
+  display: block;
+  box-sizing: border-box;
+}
+.pos-thumb--none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pos-primary-400);
+  background: var(--pos-primary-50);
+}
+
+.pos-step {
+  display: inline-flex;
+  align-items: center;
+  height: 61rpx;
+  border: 1rpx solid var(--pos-border);
+  border-radius: 999rpx;
+  background: var(--pos-card);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.pos-step__btn {
+  width: 61rpx;
+  height: 61rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--pos-ink-700);
+}
+.pos-step__btn--plus { color: var(--pos-primary-600); }
+.pos-step__value {
+  min-width: 50rpx;
+  text-align: center;
+  font-size: 25rpx;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--pos-ink-900);
+}
+
+.pos-field { display: flex; flex-direction: column; gap: 12rpx; }
+.pos-label { font-size: 23rpx; font-weight: 500; color: var(--pos-ink-500); letter-spacing: 0.02em; }
+.pos-input {
+  width: 100%;
+  height: 92rpx;
+  padding: 0 27rpx;
+  border: 1rpx solid var(--pos-input);
+  border-radius: 19rpx;
+  background: var(--pos-card);
+  color: var(--pos-ink-900);
+  font-size: 29rpx;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+.pos-input--num { font-family: $font-number; font-weight: 600; }
+.pos-ph { color: var(--pos-ink-300); }
+
+.pos-progress { height: 12rpx; border-radius: 999rpx; background: var(--pos-line-soft); overflow: hidden; }
+
+.pos-grow { flex: 1 1 auto; min-width: 0; }
+.pos-truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-muted { color: var(--pos-ink-500); }
+.pos-num { font-family: $font-number; font-variant-numeric: tabular-nums; }
+
+/* ===================== 底部导航（自绘，替代原生 tabBar 以还原设计稿图标） ===================== */
+.pos-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  border-top: 1rpx solid var(--pos-border);
+  background: var(--pos-card);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pos-nav__grid {
+  display: flex;
+  height: 108rpx;
+  max-width: 750rpx;
+  margin: 0 auto;
+}
+.pos-nav__item {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  color: var(--pos-ink-500);
+  font-size: 21rpx;
+  line-height: 1;
+}
+.pos-nav__item.is-active { color: var(--pos-primary-600); font-weight: 600; }
+
+/* 有底部导航的页面，内容需要给导航留出高度 */
+.pos-has-nav { padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
 </style>

@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { roundOffToJiao, applyOrderDiscount } from '../app/utils/discount.js'
+import { roundOffToJiao, roundOffToYuan, applyOrderDiscount } from '../app/utils/discount.js'
 
 let passed = 0, failed = 0
 async function run(name, fn) {
@@ -15,6 +15,13 @@ await run('roundOffToJiao：整角/小于1角/0', () => {
   assert.strictEqual(roundOffToJiao(2300), 2300)
   assert.strictEqual(roundOffToJiao(7), 0)
   assert.strictEqual(roundOffToJiao(0), 0)
+})
+
+// —— roundOffToYuan 去尾到元（设计稿“抹去 ¥0.90”口径） ——
+await run('roundOffToYuan：2090 → 2000', () => {
+  assert.strictEqual(roundOffToYuan(2090), 2000)
+  assert.strictEqual(roundOffToYuan(2000), 2000)
+  assert.strictEqual(roundOffToYuan(99), 0)
 })
 
 // —— applyOrderDiscount ——

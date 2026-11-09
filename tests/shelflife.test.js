@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { shelfStatus } from '../app/utils/shelflife.js'
+import { shelfStatus, daysLeft } from '../app/utils/shelflife.js'
 
 let passed = 0, failed = 0
 async function run(name, fn) {
@@ -27,12 +27,23 @@ await run('已过期（今天 > 到期日）→ expired', () => {
 await run('今天 = 到期日 → expired（当天到期即处理）', () => {
   assert.strictEqual(shelfStatus({ expire_date: d(0) }, TODAY), 'expired')
 })
-await run('7 天内到期 → soon（含第 7 天）', () => {
+await run('30 天内到期 → soon（设计稿默认提前 30 天标黄）', () => {
   assert.strictEqual(shelfStatus({ expire_date: d(7) }, TODAY), 'soon')
   assert.strictEqual(shelfStatus({ expire_date: d(1) }, TODAY), 'soon')
+  assert.strictEqual(shelfStatus({ expire_date: d(30) }, TODAY), 'soon')
 })
-await run('8 天后到期 → null', () => {
-  assert.strictEqual(shelfStatus({ expire_date: d(8) }, TODAY), null)
+await run('31 天后到期 → null', () => {
+  assert.strictEqual(shelfStatus({ expire_date: d(31) }, TODAY), null)
+})
+await run('商品自定义提醒天数：覆盖默认 30 天', () => {
+  assert.strictEqual(shelfStatus({ expire_date: d(8), expire_warn_days: 7 }, TODAY), null)
+  assert.strictEqual(shelfStatus({ expire_date: d(7), expire_warn_days: 7 }, TODAY), 'soon')
+  assert.strictEqual(shelfStatus({ expire_date: d(60), expire_warn_days: 90 }, TODAY), 'soon')
+})
+await run('daysLeft：返回剩余天数，过期/无到期日口径正确', () => {
+  assert.strictEqual(daysLeft({ expire_date: d(3) }, TODAY), 3)
+  assert.strictEqual(daysLeft({ expire_date: d(-2) }, TODAY), -2)
+  assert.strictEqual(daysLeft({}, TODAY), null)
 })
 await run('today 传时间戳同样可用', () => {
   assert.strictEqual(shelfStatus({ expire_date: d(3) }, TODAY.getTime()), 'soon')

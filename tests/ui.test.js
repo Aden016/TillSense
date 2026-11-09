@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -45,10 +45,9 @@ await run('全局样式：App.vue 收敛遮罩/面板骨架并带入场动画', 
   }
 })
 
-await run('样式去重：四个页面不再重复定义 .mask / .sheet 骨架', () => {
+await run('样式去重：页面不再重复定义 .mask / .sheet 骨架', () => {
   for (const rel of [
     'pages/cashier/cashier.vue',
-    'pages/products/products.vue',
     'pages/orders/orders.vue',
     'pages/ledger/ledger.vue'
   ]) {
@@ -60,6 +59,23 @@ await run('样式去重：四个页面不再重复定义 .mask / .sheet 骨架',
   }
 })
 
+await run('设计稿 1:1：pos 设计系统、图标与商品图资源齐备', () => {
+  const appVue = read('App.vue')
+  for (const cls of ['.pos-app', '.pos-topbar', '.pos-page-title', '.pos-card', '.pos-btn', '.pos-chip', '.pos-tag', '.pos-thumb', '.pos-step', '.pos-input', '.pos-nav']) {
+    assert.ok(appVue.includes(`${cls} {`), `缺少设计稿共享类 ${cls}`)
+  }
+  assert.match(appVue, /--pos-primary-500:\s*#2563EB/, '缺少设计稿主色令牌')
+  assert.match(appVue, /--pos-radius-large/, '缺少设计稿圆角令牌')
+  // 图标本地化与底部导航自绘
+  assert.ok(read('utils/icons.js').includes('ICON_PATHS'), '缺少本地 lucide 图标数据')
+  assert.ok(read('components/pos-icon/pos-icon.vue').includes('mask-image'), '图标组件应使用 CSS mask 跟随文字颜色')
+  assert.ok(read('components/pos-nav/pos-nav.vue').includes("key: 'products'"), '底部导航应含三个 tab')
+  // 设计稿商品实拍图已纳入项目
+  for (const name of ['water', 'tissue', 'noodles', 'sausage', 'cigarette', 'bag', 'lighter']) {
+    assert.ok(existsSync(join(appDir, 'static/products', `product-${name}.jpg`)), `缺少商品图 product-${name}.jpg`)
+  }
+})
+
 await run('收银页布局守护：扫码/手输双入口，无独立称重按钮', () => {
   const template = templateOf(read('pages/cashier/cashier.vue'))
   assert.match(template, /扫描商品条码/, '收银页缺少主扫码入口「扫描商品条码」')
@@ -67,32 +83,39 @@ await run('收银页布局守护：扫码/手输双入口，无独立称重按�
   assert.ok(!template.includes('>称重<'), '不允许恢复被回退的独立「称重」按钮（ccff647 已否决）')
   assert.ok(!template.includes('Counter'), '不允许恢复被回退的仿 Counter 布局（1197a41 已否决）')
   assert.ok(!template.includes('收 银'), '标题手动空格应移除，改用 letter-spacing')
+  // 设计稿元素：补光、快捷商品、固定结算条、底部导航
+  for (const t of ['补光', '快捷商品', '去结算', 'pos-nav']) {
+    assert.ok(template.includes(t), `收银页缺少设计稿元素「${t}」`)
+  }
 })
 
-await run('结算页：折扣/抹零/找零/赊账/小票能力齐全', () => {
+await run('结算页：折扣/抹零/找零/赊账/挂单/小票能力齐全', () => {
   const vue = read('pages/checkout/checkout.vue')
-  for (const t of ['确认收款', '抹零', '现金', '赊账', '需找零', '小票预览']) {
+  for (const t of ['确认收款', '整单折扣', '抹零', '单品改价', '现金', '赊账', '找零', '挂单', '小票', '应收金额']) {
     assert.ok(vue.includes(t), `结算页缺少「${t}」`)
   }
   assert.ok(vue.includes('buildSettleSqls'), '结算页必须复用 buildSettleSqls 业务函数')
   assert.ok(vue.includes('buildCreditCreateSqls'), '赊账必须复用 buildCreditCreateSqls')
+  assert.ok(vue.includes('INSERT INTO holds'), '挂单必须落库到 holds 表')
 })
 
-await run('经营页：营业额/毛利/排行/建议能力齐全', () => {
+await run('经营页：营业额/毛利/排行/建议/对比能力齐全', () => {
   const vue = read('pages/analytics/analytics.vue')
-  for (const t of ['经营分析', '毛利排行', '经营建议', '保本线', '客单价', '连带率']) {
+  for (const t of ['经营分析', '毛利排行', '经营建议', '保本', '客单价', '连带率', '较昨日', '滞销', '均超 5 天未动销']) {
     assert.ok(vue.includes(t), `经营页缺少「${t}」`)
   }
   assert.ok(vue.includes('buildAdvice'), '经营页建议必须复用 buildAdvice 规则函数')
 })
 
-await run('商品页：新建/编辑/入库入口齐全', () => {
+await run('商品页：新建/搜索/预警/规格单位入口齐全', () => {
   const list = read('pages/products/products.vue')
   assert.ok(list.includes("url: '/pages/products/edit'"), '商品页缺少新建入口')
-  assert.ok(list.includes('openStockin'), '商品页缺少采购入库入口')
+  assert.ok(list.includes('goAdvice'), '商品页缺少补货预警入口')
+  assert.ok(list.includes('specOf'), '商品页缺少规格展示')
   const edit = read('pages/products/edit.vue')
-  assert.ok(edit.includes('秤码编码'), '编辑页缺少秤码编码（PLU）字段')
-  assert.ok(edit.includes('保存并继续'), '编辑页缺少保存并继续')
+  for (const t of ['秤码编码', '保存并继续', '规格（选填）', '临期提醒', '拍摄商品照片', 'unit-picker']) {
+    assert.ok(edit.includes(t), `编辑页缺少「${t}」`)
+  }
 })
 
 await run('按压反馈：可点击行卡均挂 hover-class 反馈类', () => {

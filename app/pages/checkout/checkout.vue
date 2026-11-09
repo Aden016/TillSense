@@ -1,154 +1,179 @@
 <template>
-  <view class="screen">
-    <view class="topbar">
-      <view class="topbar-left">
-        <view class="ui-iconbtn" hover-class="card-press" @click="goBack">
-          <uni-icons type="left" size="18" color="#16181D" />
+  <view class="pos-app pos-app--safe">
+    <!-- 顶栏：返回 + 标题/单号/收银员 + 挂单 -->
+    <view class="pos-topbar co-topbar">
+      <view class="pos-topbar__left">
+        <view class="pos-iconbtn" hover-class="card-press" :hover-stay-time="80" @click="goBack">
+          <pos-icon name="chevron-left" :size="20" />
         </view>
-        <view class="topbar-titles">
-          <view class="page-title">确认收款</view>
-          <view class="page-sub">核对账单后收款</view>
+        <view class="pos-topbar__titles">
+          <view class="pos-page-title">确认收款</view>
+          <view class="pos-page-sub">单号 {{ orderNo }} · 收银员 {{ cashierName || '店主' }}</view>
         </view>
+      </view>
+      <view class="hold-btn" hover-class="card-press" @click="holdOrder">
+        <pos-icon name="clock" :size="16" />
+        <text>挂单</text>
       </view>
     </view>
 
-    <view class="screen-body checkout-body">
-      <!-- 账单：应收金额是第一视觉焦点 -->
-      <view class="ui-card bill">
-        <view class="bill-top">
-          <view>
-            <view class="bill-label">应收金额</view>
-            <view class="bill-amount ui-amount"><text class="ui-cur">¥</text>{{ fmt(fromCents(payableCents)) }}</view>
-            <view class="bill-sub ui-num">原价 ¥{{ fmt(fromCents(subtotalCents)) }} · 共 {{ itemCount }} 件</view>
+    <view class="pos-body co-body">
+      <!-- 账单卡 -->
+      <view class="pos-card bill">
+        <view class="bill__head">
+          <text class="bill__label">应收金额</text>
+          <text class="bill__meta pos-num">共 {{ itemCount }} 件</text>
+        </view>
+        <view class="bill__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(fromCents(payableCents)) }}</view>
+        <view v-if="discountCents > 0" class="bill__orig pos-num">原价 ¥{{ fmt(fromCents(subtotalCents)) }}</view>
+
+        <view class="pos-divider bill__div"></view>
+
+        <view class="adj">
+          <view class="adj__row">
+            <text class="adj__name">商品小计</text>
+            <view class="adj__right">
+              <text class="adj__value pos-num">¥{{ fmt(fromCents(subtotalCents)) }}</text>
+              <text class="adj__action adj__action--off">—</text>
+            </view>
           </view>
-          <view class="bill-badge">{{ payName }}</view>
-        </view>
 
-        <view class="ui-divider bill-line"></view>
-
-        <view class="bill-row">
-          <text class="bill-row-label">商品小计</text>
-          <text class="ui-num bill-row-value">¥{{ fmt(fromCents(subtotalCents)) }}</text>
-        </view>
-
-        <view class="bill-row">
-          <text class="bill-row-label">整单优惠</text>
-          <view class="disc-chips">
-            <view class="ui-chip disc-chip" :class="{ 'is-on': discountMode === 'none' }" @click="setDiscount('none')">无</view>
-            <view class="ui-chip disc-chip" :class="{ 'is-on': discountMode === 'rate' && rateInput === '90' }" @click="setRate('90')">9折</view>
-            <view class="ui-chip disc-chip" :class="{ 'is-on': discountMode === 'rate' && rateInput === '80' }" @click="setRate('80')">8折</view>
-            <view class="ui-chip disc-chip" :class="{ 'is-on': discountMode === 'cut' }" @click="setDiscount('cut')">直减</view>
+          <view class="adj__row">
+            <text class="pos-tag pos-tag--success adj__tag">整单折扣</text>
+            <text class="pos-grow adj__label">{{ discountLabel }}</text>
+            <text class="adj__value pos-num" :class="{ 'adj__value--cut': discountOnlyCents > 0 }">
+              {{ discountOnlyCents > 0 ? `−¥${fmt(fromCents(discountOnlyCents))}` : '—' }}
+            </text>
+            <view class="adj__action" @click="chooseDiscount">修改</view>
           </view>
-        </view>
 
-        <view v-if="discountMode === 'rate'" class="bill-row">
-          <text class="bill-row-label">折扣率（90 = 9 折）</text>
-          <input class="bill-input ui-num" type="number" v-model="rateInput" />
-        </view>
-        <view v-if="discountMode === 'cut'" class="bill-row">
-          <text class="bill-row-label">直减金额 ¥</text>
-          <input class="bill-input ui-num" type="digit" v-model="cutInput" placeholder="0.00" placeholder-class="ui-ph" />
-        </view>
+          <view class="adj__row">
+            <text class="pos-tag pos-tag--neutral adj__tag">抹零</text>
+            <text class="pos-grow adj__label">{{ roundLabel }}</text>
+            <text class="adj__value pos-num" :class="{ 'adj__value--cut': roundCutCents > 0 }">
+              {{ roundCutCents > 0 ? `−¥${fmt(fromCents(roundCutCents))}` : '—' }}
+            </text>
+            <view class="adj__action" @click="chooseRound">修改</view>
+          </view>
 
-        <view class="bill-row">
-          <text class="bill-row-label">抹零（去尾到角）</text>
-          <switch :checked="roundOffOn" color="#2563EB" style="transform: scale(0.8)" @change="e => roundOffOn = e.detail.value" />
-        </view>
-
-        <view v-if="discountCents > 0" class="bill-row bill-row--save">
-          <text class="bill-row-label">已优惠</text>
-          <text class="ui-num bill-save">-¥{{ fmt(fromCents(discountCents)) }}</text>
+          <view class="adj__row">
+            <text class="pos-tag pos-tag--neutral adj__tag">单品改价</text>
+            <text class="pos-grow adj__label">{{ changedCount ? `${changedCount} 件已改价` : '未使用' }}</text>
+            <text class="adj__value pos-num" :class="{ 'adj__value--cut': priceCutCents > 0 }">
+              {{ priceCutCents > 0 ? `−¥${fmt(fromCents(priceCutCents))}` : '—' }}
+            </text>
+            <view class="adj__action" @click="chooseItemPrice">去改价</view>
+          </view>
         </view>
       </view>
 
-      <view class="ui-sect">
-        <text class="ui-sect-title">收款方式</text>
-        <text class="ui-sect-meta">选一种完成收款</text>
+      <view class="pos-sect-head">
+        <text class="pos-sect-title">支付方式</text>
+        <text class="pos-sect-meta">选现金后自动算找零</text>
       </view>
 
       <view class="pay-grid">
         <view
           v-for="p in payOptions" :key="p.key"
-          class="pay-tile" :class="{ 'is-on': payType === p.key }"
+          class="pay" :class="{ 'is-on': payType === p.key }"
           hover-class="card-press" :hover-stay-time="80"
           @click="payType = p.key"
         >
-          <view class="pay-icon"><uni-icons :type="p.icon" size="18" :color="payType === p.key ? '#FFFFFF' : '#2563EB'" /></view>
-          <text class="pay-name">{{ p.name }}</text>
+          <view class="pay__icon">
+            <pos-icon :name="p.icon" :size="20" :color="payType === p.key ? '#1D4ED8' : '#6B7280'" />
+          </view>
+          <text class="pay__name">{{ p.name }}</text>
+          <view v-if="p.key === 'credit' && creditCount > 0" class="pay__badge">{{ creditCount }}</view>
+          <view v-if="payType === p.key" class="pay__check"><pos-icon name="check" :size="12" color="#FFFFFF" /></view>
         </view>
       </view>
 
-      <!-- 现金：实收 + 快捷整钞 + 找零 -->
-      <view v-if="payType === 'cash'" class="ui-card cash">
-        <view class="cash-head">
-          <text class="ui-label">实收现金 ¥</text>
-          <input class="cash-input ui-num" type="digit" v-model="cashInput" placeholder="选填" placeholder-class="ui-ph" />
+      <!-- 现金找零 -->
+      <view v-if="payType === 'cash'" class="pos-card cash">
+        <view class="cash__head">
+          <text class="cash__label">现金找零</text>
+          <text class="cash__meta pos-num">应收 ¥{{ fmt(fromCents(payableCents)) }}</text>
         </view>
-        <view class="cash-chips">
-          <view v-for="c in cashChips" :key="c" class="ui-chip" @click="cashInput = String(c)">¥{{ c }}</view>
+        <view class="cash__row">
+          <view>
+            <view class="cash__field-label">收到现金</view>
+            <view class="cash__num pos-amount" @click="editCash">
+              <text class="pos-currency">¥</text>{{ cashInput === '' ? '0.00' : fmt(Number(cashInput)) }}
+            </view>
+            <view class="cash__hint">点数字可改</view>
+          </view>
+          <view class="cash__change" :class="{ 'cash__change--short': cashShort }">
+            <view class="cash__change-label">{{ cashShort ? '还差' : '应找零' }}</view>
+            <view class="cash__change-num pos-amount"><text class="pos-currency">¥</text>{{ fmt(cashShort ? changeOwe : changeYuan) }}</view>
+          </view>
         </view>
-        <view v-if="cashShort" class="cash-result cash-result--warn">
-          <text>实收不足，还差</text>
-          <text class="ui-num cash-result-num">¥{{ fmt(changeOwe) }}</text>
-        </view>
-        <view v-else-if="cashInput !== ''" class="cash-result">
-          <text>需找零</text>
-          <text class="ui-num cash-result-num">¥{{ fmt(changeYuan) }}</text>
+        <view class="cash__chips">
+          <view v-for="c in cashChips" :key="c" class="pos-chip cash__chip" hover-class="card-press" @click="cashInput = String(c)">¥{{ c }}</view>
+          <view class="pos-chip cash__chip" hover-class="card-press" @click="setExactCash">整钞</view>
         </view>
       </view>
 
-      <!-- 赊账：必填客户名，结算后记入赊账本 -->
-      <view v-if="payType === 'credit'" class="ui-card cash">
-        <text class="ui-label">客户名</text>
-        <input class="ui-input cash-credit" v-model="creditName" placeholder="谁欠的，必填" placeholder-class="ui-ph" />
+      <!-- 赊账客户 -->
+      <view v-if="payType === 'credit'" class="pos-card credit">
+        <text class="pos-label">客户名（必填，结算后记入赊账本）</text>
+        <input class="pos-input credit__input" v-model="creditName" placeholder="谁欠的" placeholder-class="pos-ph" />
       </view>
 
-      <view class="ui-sect">
-        <text class="ui-sect-title">小票预览</text>
-        <text class="ui-sect-meta">收款后可生成图片</text>
-      </view>
-
-      <view class="ui-card receipt">
-        <view class="receipt-title">TillSense 收银小票</view>
-        <view class="receipt-meta ui-num">{{ receiptTime }}</view>
-        <view class="receipt-rule"></view>
-        <view v-for="(i, idx) in cart" :key="idx" class="receipt-line">
-          <text class="ui-grow ui-truncate">{{ i.name }}{{ i.unitType === 'weight' ? ` ×${i.qty}斤` : ` ×${i.qty}` }}</text>
-          <text class="ui-num">{{ fmt(lineTotal(i)) }}</text>
+      <!-- 小票预览 -->
+      <view class="pos-card ticket">
+        <view class="ticket__mini">
+          <view class="ticket__brand">{{ storeName || '我的小店' }}</view>
+          <view class="ticket__time pos-num">{{ receiptTime }}</view>
+          <view class="ticket__line"></view>
+          <view v-for="(i, idx) in cart" :key="idx" class="ticket__item">
+            <text class="pos-grow pos-truncate">{{ i.name }} ×{{ i.qty }}{{ i.unitType === 'weight' ? '斤' : '' }}</text>
+            <text class="pos-num">{{ fmt(lineTotal(i)) }}</text>
+          </view>
+          <view class="ticket__line"></view>
+          <view class="ticket__total">
+            <text>实收</text>
+            <text class="pos-num">{{ fmt(fromCents(payableCents)) }}</text>
+          </view>
+          <view class="ticket__barcode"></view>
         </view>
-        <view class="receipt-rule"></view>
-        <view class="receipt-line receipt-total">
-          <text>合计</text>
-          <text class="ui-num">¥{{ fmt(fromCents(payableCents)) }}</text>
-        </view>
-        <view class="receipt-line receipt-pay">
-          <text>支付方式</text>
-          <text>{{ payName }}</text>
+        <view class="ticket__side">
+          <view class="ticket__title">小票图片已生成</view>
+          <view class="ticket__sub">可发给顾客，或存到相册留底</view>
+          <view class="ticket__actions">
+            <view class="ticket__share" hover-class="card-press" @click="shareReceipt">
+              <pos-icon name="share-2" :size="16" />
+              <text>分享小票</text>
+            </view>
+            <view class="pos-iconbtn ticket__save" hover-class="card-press" @click="saveReceipt">
+              <pos-icon name="download" :size="18" />
+            </view>
+          </view>
         </view>
       </view>
     </view>
 
-    <!-- 底部收款条 -->
-    <view class="checkout-foot">
-      <view class="foot-sum">
-        <view class="foot-label">应收</view>
-        <view class="foot-amount ui-amount">¥{{ fmt(fromCents(payableCents)) }}</view>
+    <!-- 吸底：应收 + 确认收款 -->
+    <view class="co-foot">
+      <view class="co-foot__sum">
+        <view class="co-foot__label">应收</view>
+        <view class="co-foot__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(fromCents(payableCents)) }}</view>
       </view>
-      <view class="ui-btn ui-btn--lg foot-btn" :class="{ 'is-off': payableCents <= 0 || settling }" @click="confirmSettle">
+      <view class="pos-btn pos-btn--lg co-foot__btn" :class="{ 'is-off': payableCents <= 0 || settling }" @click="confirmSettle">
+        <pos-icon name="check" :size="18" color="#FFFFFF" />
         {{ settling ? '结算中…' : '确认收款' }}
       </view>
     </view>
 
-    <!-- 收款成功面板：小票生成/保存保留原有能力 -->
+    <!-- 收款成功面板 -->
     <view v-if="showSuccess" class="mask">
       <view class="sheet" @click.stop>
-        <view class="ok-icon"><uni-icons type="checkmarkempty" size="26" color="#FFFFFF" /></view>
+        <view class="ok-icon"><pos-icon name="check" :size="28" color="#FFFFFF" /></view>
         <text class="ok-title">已收款</text>
-        <text class="ok-amount ui-amount">¥{{ lastReceipt ? lastReceipt.total.replace('¥', '') : '' }}</text>
-        <text class="sheet-sub center">小票为图片，可长按保存或转发微信</text>
+        <text class="ok-amount pos-amount">¥{{ lastReceipt ? lastReceipt.total.replace('¥', '') : '' }}</text>
+        <text class="sheet-sub center">小票为图片，可保存到相册或转发给顾客</text>
         <view class="sheet-btns col">
-          <view class="ui-btn ui-btn--block ui-btn--lg" @click="generateReceipt">生成小票</view>
-          <view class="ui-btn ui-btn--line ui-btn--block ui-btn--lg" @click="saveReceipt">保存到相册</view>
+          <view class="btn-ink" @click="generateReceipt">生成小票</view>
+          <view class="btn-bone" @click="saveReceipt">保存到相册</view>
           <view class="ok-done" @click="closeSuccess">完成</view>
         </view>
       </view>
@@ -160,10 +185,10 @@
 </template>
 
 <script>
-import { select, transaction } from '@/utils/db.js'
+import { select, exec, esc, transaction } from '@/utils/db.js'
 import { fmt, toCents, fromCents } from '@/utils/money.js'
 import { buildSettleSqls, lineCents } from '@/utils/checkout.js'
-import { roundOffToJiao, applyOrderDiscount } from '@/utils/discount.js'
+import { roundOffToJiao, roundOffToYuan, applyOrderDiscount } from '@/utils/discount.js'
 import { buildReceiptData } from '@/utils/receipt.js'
 import { buildOpLogSql } from '@/utils/oplog.js'
 import { buildCreditCreateSqls } from '@/utils/credit.js'
@@ -171,19 +196,22 @@ import { buildCreditCreateSqls } from '@/utils/credit.js'
 const CART_KEY = 'ts_checkout_cart'
 const DONE_KEY = 'ts_checkout_done'
 
+/* 图标与设计稿一致：现金 banknote、微信 message-circle、支付宝 wallet、赊账 clipboard-list */
 const PAY_OPTIONS = [
-  { key: 'cash', name: '现金', icon: 'wallet' },
-  { key: 'wechat', name: '微信', icon: 'chat' },
-  { key: 'alipay', name: '支付宝', icon: 'paperplane' },
-  { key: 'credit', name: '赊账', icon: 'person' }
+  { key: 'cash', name: '现金', icon: 'banknote' },
+  { key: 'wechat', name: '微信', icon: 'message-circle' },
+  { key: 'alipay', name: '支付宝', icon: 'wallet' },
+  { key: 'credit', name: '赊账', icon: 'clipboard-list' }
 ]
 
 export default {
   data() {
     return {
       cart: [], payOptions: PAY_OPTIONS, payType: 'cash', settling: false,
-      discountMode: 'none', rateInput: '90', cutInput: '', roundOffOn: true,
-      cashInput: '', creditName: '',
+      discountMode: 'none', rateInput: '95', cutInput: '',
+      roundMode: 'jiao',
+      cashInput: '', creditName: '', creditCount: 0,
+      storeName: '', cashierName: '', orderNo: '—',
       showSuccess: false, lastReceipt: null, receiptTempPath: '', receiptH: 400,
       receiptTime: ''
     }
@@ -205,6 +233,7 @@ export default {
     const d = new Date()
     const p = n => String(n).padStart(2, '0')
     this.receiptTime = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+    this.loadMeta(d)
   },
   computed: {
     subtotalCents() {
@@ -213,22 +242,52 @@ export default {
     itemCount() {
       return this.cart.reduce((s, i) => s + i.qty, 0)
     },
-    /** 应付（分）：优惠 + 抹零；输入非法时为 0 并由 confirmSettle 拦截 */
-    payableCents() {
+    /** 折扣后、抹零前 */
+    afterDiscountCents() {
       try {
-        let final = applyOrderDiscount({
+        return applyOrderDiscount({
           subtotalCents: this.subtotalCents,
           discountRate: this.discountMode === 'rate' ? (Number(this.rateInput) || null) : null,
           directCut: this.discountMode === 'cut' && this.cutInput !== '' ? Number(this.cutInput) : null
         }).finalCents
-        if (this.roundOffOn) final = roundOffToJiao(final)
-        return final
       } catch (e) {
-        return 0
+        return this.subtotalCents
       }
+    },
+    discountOnlyCents() {
+      return this.subtotalCents - this.afterDiscountCents
+    },
+    payableCents() {
+      let final = this.afterDiscountCents
+      if (this.roundMode === 'jiao') final = roundOffToJiao(final)
+      else if (this.roundMode === 'yuan') final = roundOffToYuan(final)
+      return Math.max(0, final)
+    },
+    roundCutCents() {
+      return this.afterDiscountCents - this.payableCents
     },
     discountCents() {
       return this.subtotalCents - this.payableCents
+    },
+    /** 本单改价造成的差额（只统计降价，用于展示优惠金额） */
+    priceCutCents() {
+      return this.cart.reduce((s, i) => {
+        const diff = toCents(i.priceOrig) - toCents(i.price)
+        return s + (diff > 0 ? diff * i.qty : 0)
+      }, 0)
+    },
+    changedCount() {
+      return this.cart.filter(i => i.price !== i.priceOrig).length
+    },
+    discountLabel() {
+      if (this.discountMode === 'none') return '未使用'
+      if (this.discountMode === 'cut') return `直减 ¥${this.cutInput || 0}`
+      const r = Number(this.rateInput) || 0
+      return `${r % 10 === 0 ? r / 10 : (r / 10).toFixed(1)} 折`
+    },
+    roundLabel() {
+      if (this.roundMode === 'none') return '不抹零'
+      return this.roundMode === 'yuan' ? '抹到元' : '抹到角'
     },
     cashCents() {
       return this.cashInput === '' ? null : toCents(Number(this.cashInput))
@@ -261,16 +320,115 @@ export default {
     lineTotal(item) {
       return fromCents(lineCents(item))
     },
-    setDiscount(mode) {
-      this.discountMode = mode
-      if (mode === 'none') { this.rateInput = '90'; this.cutInput = '' }
-    },
-    setRate(rate) {
-      this.discountMode = 'rate'
-      this.rateInput = rate
+    /** 店铺名、收银员、当日单号、未结清赊账数 */
+    async loadMeta(d) {
+      try {
+        const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+        const [settings, todayOrders, credits] = await Promise.all([
+          select("SELECT key, value FROM settings WHERE key IN ('store_name', 'cashier_name')"),
+          select(`SELECT COUNT(*) AS c FROM orders WHERE created_at >= ${dayStart}`),
+          select("SELECT COUNT(*) AS c FROM credit_ledger WHERE status = 'open'")
+        ])
+        settings.forEach(r => {
+          if (r.key === 'store_name') this.storeName = r.value || ''
+          if (r.key === 'cashier_name') this.cashierName = r.value || ''
+        })
+        const seq = (Number(todayOrders[0] && todayOrders[0].c) || 0) + 1
+        const p = n => String(n).padStart(2, '0')
+        this.orderNo = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${String(seq).padStart(3, '0')}`
+        this.creditCount = Number(credits[0] && credits[0].c) || 0
+      } catch (e) {
+        console.error('加载结算信息失败', e)
+      }
     },
     goBack() {
       uni.navigateBack()
+    },
+    /** 整单折扣：设计稿的“9.5 折 + 修改” */
+    chooseDiscount() {
+      const opts = ['不打折', '9.5 折', '9 折', '8.5 折', '8 折', '直减…']
+      uni.showActionSheet({
+        itemList: opts,
+        success: res => {
+          const idx = res.tapIndex
+          if (idx === 0) { this.discountMode = 'none'; this.cutInput = ''; return }
+          if (idx === 5) {
+            uni.showModal({
+              title: '直减金额', editable: true, placeholderText: '0.00',
+              success: r => {
+                if (!r.confirm) return
+                const v = Number(r.content)
+                if (!(v > 0)) { uni.showToast({ title: '请输入大于 0 的金额', icon: 'none' }); return }
+                this.discountMode = 'cut'
+                this.cutInput = String(v)
+              }
+            })
+            return
+          }
+          const rates = ['95', '90', '85', '80']
+          this.discountMode = 'rate'
+          this.rateInput = rates[idx - 1]
+        }
+      })
+    },
+    chooseRound() {
+      const opts = ['不抹零', '抹到角', '抹到元']
+      uni.showActionSheet({
+        itemList: opts,
+        success: res => {
+          this.roundMode = ['none', 'jiao', 'yuan'][res.tapIndex]
+        }
+      })
+    },
+    /** 单品改价：选择商品后输入新价（仅本单有效，结算留痕） */
+    chooseItemPrice() {
+      if (!this.cart.length) return
+      uni.showActionSheet({
+        itemList: this.cart.map(i => `${i.name}（现 ¥${this.fmt(i.price)}）`),
+        success: res => {
+          const item = this.cart[res.tapIndex]
+          uni.showModal({
+            title: `${item.name} 改价`,
+            editable: true,
+            placeholderText: String(item.price),
+            success: r => {
+              if (!r.confirm) return
+              const v = Number(r.content)
+              if (!(v > 0)) { uni.showToast({ title: '请输入大于 0 的价格', icon: 'none' }); return }
+              item.price = v
+            }
+          })
+        }
+      })
+    },
+    editCash() {
+      uni.showModal({
+        title: '收到现金',
+        editable: true,
+        placeholderText: this.cashInput || '0.00',
+        success: r => {
+          if (!r.confirm) return
+          this.cashInput = r.content === '' ? '' : String(Number(r.content) || 0)
+        }
+      })
+    },
+    setExactCash() {
+      const y = Math.max(1, Math.ceil(this.payableCents / 100))
+      this.cashInput = String(y)
+    },
+    /** 挂单：购物车存入 holds，收银台清空，可在“更多-挂单”取回 */
+    async holdOrder() {
+      if (!this.cart.length) return
+      try {
+        await exec(`INSERT INTO holds (cart, total, created_at) VALUES (${esc(JSON.stringify(this.cart))}, ${fromCents(this.subtotalCents)}, ${Date.now()})`)
+        uni.setStorageSync(DONE_KEY, Date.now())
+        uni.removeStorageSync(CART_KEY)
+        uni.showToast({ title: '已挂单，可在“更多-挂单”取回', icon: 'none' })
+        setTimeout(() => uni.navigateBack(), 500)
+      } catch (e) {
+        console.error('挂单失败', e)
+        uni.showToast({ title: '挂单失败', icon: 'none' })
+      }
     },
     async confirmSettle() {
       if (!this.cart.length) return
@@ -313,7 +471,7 @@ export default {
         this.lastReceipt = buildReceiptData(rows[0], snapshot)
         this.receiptTempPath = ''
         // 通知收银页清空购物车，避免返回后重复结算
-        uni.setStorageSync(DONE_KEY, Date.now())
+        uni.setStorageSync(DONE_KEY, now)
         uni.removeStorageSync(CART_KEY)
         this.showSuccess = true
       } catch (e) {
@@ -402,6 +560,11 @@ export default {
         uni.previewImage({ urls: [path] })
       }))
     },
+    /** 分享小票：离线包未接微信 SDK，降级为“生成图片→预览/保存”，由用户自行转发 */
+    shareReceipt() {
+      uni.showToast({ title: '离线包未接微信 SDK，已改为保存图片后手动发送', icon: 'none', duration: 2200 })
+      setTimeout(() => this.saveReceipt(), 600)
+    },
     /** 保存到相册（已生成则直接存，否则先绘制） */
     saveReceipt() {
       const save = path => uni.saveImageToPhotosAlbum({
@@ -416,6 +579,10 @@ export default {
         save(this.receiptTempPath)
         return
       }
+      if (!this.lastReceipt) {
+        uni.showToast({ title: '请先完成收款', icon: 'none' })
+        return
+      }
       this.drawReceipt(() => this.toReceiptImage(path => {
         this.receiptTempPath = path
         save(path)
@@ -426,97 +593,125 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-/* 账单卡 */
-.bill { padding: 28rpx; }
-.bill-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
-.bill-label { font-size: 22rpx; color: $c-ink-500; letter-spacing: 0.04em; }
-.bill-amount { font-size: 64rpx; line-height: 1.08; color: $c-ink-900; margin-top: 2rpx; }
-.bill-sub { font-size: 22rpx; color: $c-ink-400; margin-top: 6rpx; }
-.bill-badge {
-  flex-shrink: 0; padding: 8rpx 18rpx; border-radius: $r-full;
-  background: $c-primary-50; border: 1rpx solid $c-primary-100;
-  color: $c-primary-700; font-size: 22rpx; font-weight: 600;
-}
-.bill-line { margin: 22rpx 0 6rpx; }
-.bill-row { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; padding: 14rpx 0; }
-.bill-row-label { font-size: 26rpx; color: $c-ink-500; flex-shrink: 0; }
-.bill-row-value { font-size: 26rpx; font-weight: 600; color: $c-ink-900; }
-.bill-input {
-  flex: 0 0 200rpx; height: 64rpx; background: $c-paper-soft; border: 1rpx solid $c-line;
-  border-radius: $r-sm; text-align: center; font-size: 28rpx; color: $c-ink-900;
-}
-.disc-chips { display: flex; gap: 10rpx; }
-.disc-chip { height: 52rpx; padding: 0 20rpx; font-size: 22rpx; }
-.bill-row--save .bill-row-label { color: $c-ink-700; font-weight: 600; }
-.bill-save { font-size: 28rpx; font-weight: 700; color: $c-success; }
+.co-topbar { padding: 4rpx 27rpx 15rpx; }
+.co-body { padding: 0 27rpx 15rpx; gap: 15rpx; padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
 
-/* 收款方式 */
-.pay-grid { display: flex; flex-wrap: wrap; gap: 16rpx; }
-.pay-tile {
-  width: calc(50% - 8rpx); box-sizing: border-box;
-  display: flex; align-items: center; gap: 16rpx;
-  padding: 20rpx 22rpx; border: 1rpx solid $c-line; border-radius: $r-lg; background: #fff;
-  box-shadow: $shadow-card; transition: transform 120ms ease;
+.hold-btn {
+  display: flex; align-items: center; gap: 8rpx; height: 64rpx; padding: 0 20rpx;
+  border: 1rpx solid var(--pos-border); border-radius: 999rpx;
+  background: var(--pos-card); color: var(--pos-ink-700); font-size: 23rpx; flex-shrink: 0;
 }
-.pay-icon {
-  width: 64rpx; height: 64rpx; border-radius: $r-sm; flex-shrink: 0;
-  background: $c-primary-50; border: 1rpx solid $c-primary-100;
-  display: flex; align-items: center; justify-content: center;
-}
-.pay-name { font-size: 28rpx; font-weight: 600; color: $c-ink-900; }
-.pay-tile.is-on { border-color: $c-primary-500; background: $c-primary-50; box-shadow: none; }
-.pay-tile.is-on .pay-icon { background: $c-primary-500; border-color: $c-primary-500; }
 
-/* 现金 / 赊账 */
-.cash { padding: 24rpx; display: flex; flex-direction: column; gap: 16rpx; }
-.cash-head { display: flex; align-items: center; gap: 16rpx; }
-.cash-head .ui-label { flex-shrink: 0; }
-.cash-input {
-  flex: 1 1 auto; height: 80rpx; padding: 0 24rpx; text-align: right;
-  background: $c-paper-soft; border: 1rpx solid $c-line; border-radius: $r-md;
-  font-size: 34rpx; font-weight: 700; color: $c-ink-900;
-}
-.cash-chips { display: flex; gap: 12rpx; flex-wrap: wrap; }
-.cash-result {
-  display: flex; align-items: baseline; justify-content: space-between;
-  padding-top: 12rpx; border-top: 1rpx dashed $c-line;
-  font-size: 24rpx; color: $c-ink-500;
-}
-.cash-result-num { font-size: 36rpx; font-weight: 700; color: $c-primary-600; }
-.cash-result--warn .cash-result-num { color: $c-error; }
-.cash-credit { margin-top: 8rpx; }
+.bill { padding: 23rpx 27rpx 19rpx; }
+.bill__head { display: flex; align-items: baseline; justify-content: space-between; gap: 19rpx; }
+.bill__label { font-size: 23rpx; color: var(--pos-ink-500); letter-spacing: 0.04em; }
+.bill__meta { font-size: 21rpx; color: var(--pos-ink-400); }
+.bill__amount { font-size: 84rpx; line-height: 1.05; color: var(--pos-ink-900); margin-top: 6rpx; }
+.bill__orig { font-size: 21rpx; color: var(--pos-ink-400); margin-top: 6rpx; }
+.bill__div { margin-top: 19rpx; }
 
-/* 小票预览：等宽纸张感，不做图片 */
-.receipt { padding: 28rpx 24rpx; background: $c-paper-soft; box-shadow: none; }
-.receipt-title { text-align: center; font-size: 26rpx; font-weight: 700; letter-spacing: 0.12em; color: $c-ink-900; }
-.receipt-meta { text-align: center; font-size: 20rpx; color: $c-ink-400; margin-top: 6rpx; }
-.receipt-rule { border-top: 1rpx dashed $c-ink-300; margin: 16rpx 0; }
-.receipt-line { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; font-size: 22rpx; color: $c-ink-700; padding: 4rpx 0; }
-.receipt-total { font-size: 26rpx; font-weight: 700; color: $c-ink-900; }
-.receipt-pay { color: $c-ink-500; }
-
-/* 底部收款条：固定吸底，收款动作始终可见 */
-.checkout-foot {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: flex; align-items: center; gap: 24rpx;
-  padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid $c-line; background: #fff;
+.adj { display: flex; flex-direction: column; }
+.adj__row { display: flex; align-items: center; gap: 12rpx; padding: 11rpx 0; min-height: 46rpx; }
+.adj__tag { flex-shrink: 0; }
+.adj__label { font-size: 23rpx; color: var(--pos-ink-700); }
+.adj__value { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-400); text-align: right; }
+.adj__value--cut { color: var(--pos-state-success); }
+.adj__action {
+  min-width: 76rpx; text-align: center; font-size: 21rpx; font-weight: 600;
+  color: var(--pos-primary-700); padding: 4rpx 0 4rpx 12rpx;
 }
-.checkout-body { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
-.foot-sum { flex: 1 1 auto; min-width: 0; }
-.foot-label { font-size: 22rpx; color: $c-ink-500; }
-.foot-amount { font-size: 46rpx; line-height: 1.1; color: $c-ink-900; }
-.foot-btn { min-width: 280rpx; flex-shrink: 0; }
-.foot-btn.is-off { opacity: 0.45; }
+.adj__action--off { color: var(--pos-ink-300); font-weight: 400; }
 
-/* 成功面板 */
+.pay-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12rpx; }
+.pay {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10rpx; padding: 19rpx 4rpx 15rpx; min-height: 140rpx;
+  border: 1rpx solid var(--pos-border); border-radius: 19rpx; background: var(--pos-card);
+  box-sizing: border-box;
+}
+.pay.is-on { border-color: var(--pos-primary-500); background: var(--pos-primary-50); }
+.pay__icon { width: 72rpx; height: 72rpx; border-radius: 19rpx; background: var(--pos-muted); display: flex; align-items: center; justify-content: center; }
+.pay.is-on .pay__icon { background: #FFFFFF; }
+.pay__name { font-size: 23rpx; color: var(--pos-ink-700); font-weight: 500; }
+.pay.is-on .pay__name { color: var(--pos-primary-700); font-weight: 600; }
+.pay__badge {
+  position: absolute; top: 8rpx; right: 8rpx; min-width: 30rpx; height: 30rpx; padding: 0 6rpx;
+  border-radius: 999rpx; background: var(--pos-state-error); color: #FFFFFF;
+  font-size: 17rpx; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.pay__check {
+  position: absolute; top: 8rpx; left: 8rpx; width: 30rpx; height: 30rpx; border-radius: 999rpx;
+  background: var(--pos-primary-500); display: flex; align-items: center; justify-content: center;
+}
+
+.cash { padding: 19rpx 23rpx 21rpx; }
+.cash__head { display: flex; align-items: baseline; justify-content: space-between; gap: 15rpx; }
+.cash__label { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900); }
+.cash__meta { font-size: 21rpx; color: var(--pos-ink-400); }
+.cash__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 19rpx; margin-top: 15rpx; }
+.cash__field-label { font-size: 21rpx; color: var(--pos-ink-500); }
+.cash__num { font-size: 58rpx; line-height: 1.1; color: var(--pos-ink-900); }
+.cash__hint { font-size: 19rpx; color: var(--pos-ink-400); margin-top: 2rpx; }
+.cash__change { text-align: right; padding: 10rpx 19rpx; border-radius: 19rpx; background: #E8F7EE; }
+.cash__change--short { background: #FDECEE; }
+.cash__change-label { font-size: 21rpx; color: var(--pos-state-success); font-weight: 600; }
+.cash__change--short .cash__change-label { color: var(--pos-state-error); }
+.cash__change-num { font-size: 46rpx; line-height: 1.15; color: var(--pos-state-success); }
+.cash__change--short .cash__change-num { color: var(--pos-state-error); }
+.cash__chips { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 19rpx; }
+.cash__chip { font-family: $font-number; font-weight: 600; }
+
+.credit { padding: 23rpx; }
+.credit__input { margin-top: 12rpx; }
+
+.ticket { display: flex; gap: 19rpx; padding: 19rpx 23rpx; align-items: stretch; }
+.ticket__mini {
+  width: 177rpx; flex-shrink: 0; padding: 13rpx 12rpx; border-radius: 12rpx;
+  background: #FFFFFF; border: 1rpx solid var(--pos-line-soft);
+  font-family: $font-number; font-size: 15rpx; color: var(--pos-ink-700);
+  display: flex; flex-direction: column;
+}
+.ticket__brand { font-size: 17rpx; font-weight: 700; text-align: center; letter-spacing: 0.06em; color: var(--pos-ink-900); }
+.ticket__time { font-size: 13rpx; text-align: center; color: var(--pos-ink-400); margin-top: 2rpx; }
+.ticket__line { height: 1rpx; background: var(--pos-line); margin: 6rpx 0; }
+.ticket__item { display: flex; align-items: center; gap: 6rpx; font-size: 14rpx; line-height: 1.5; }
+.ticket__total { display: flex; align-items: center; justify-content: space-between; font-size: 16rpx; font-weight: 700; color: var(--pos-ink-900); }
+.ticket__barcode {
+  height: 26rpx; margin-top: 8rpx;
+  background: repeating-linear-gradient(90deg, #16181D 0 2rpx, transparent 2rpx 4rpx, #16181D 4rpx 7rpx, transparent 7rpx 11rpx);
+  opacity: 0.75;
+}
+.ticket__side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.ticket__title { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); }
+.ticket__sub { font-size: 21rpx; color: var(--pos-ink-500); margin-top: 4rpx; line-height: 1.4; }
+.ticket__actions { display: flex; align-items: center; gap: 12rpx; margin-top: auto; padding-top: 15rpx; }
+.ticket__share {
+  flex: 1 1 auto; height: 64rpx; border-radius: 19rpx; background: var(--pos-primary-50);
+  border: 1rpx solid var(--pos-primary-100); color: var(--pos-primary-700);
+  font-size: 23rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8rpx;
+}
+.ticket__save { width: 64rpx; height: 64rpx; border-radius: 19rpx; }
+
+.co-foot {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+  display: flex; align-items: center; gap: 23rpx;
+  padding: 15rpx 27rpx calc(15rpx + env(safe-area-inset-bottom));
+  background: var(--pos-card); border-top: 1rpx solid var(--pos-border);
+  box-sizing: border-box;
+}
+.co-foot__sum { min-width: 0; flex: 1 1 auto; }
+.co-foot__label { font-size: 21rpx; color: var(--pos-ink-500); }
+.co-foot__amount { font-size: 46rpx; line-height: 1.15; color: var(--pos-ink-900); }
+.co-foot__btn { min-width: 320rpx; flex-shrink: 0; }
+.co-foot__btn.is-off { opacity: 0.5; }
+
 .ok-icon {
-  align-self: center; width: 88rpx; height: 88rpx; border-radius: $r-full;
-  background: $c-success; display: flex; align-items: center; justify-content: center;
-  margin-bottom: 12rpx;
+  width: 96rpx; height: 96rpx; border-radius: 999rpx; background: $c-primary-500;
+  display: flex; align-items: center; justify-content: center; margin: 0 auto 20rpx;
 }
-.ok-title { text-align: center; font-size: 30rpx; color: $c-ink-500; letter-spacing: 0.06em; }
-.ok-amount { text-align: center; font-size: 68rpx; line-height: 1.1; color: $c-ink-900; margin: 8rpx 0 12rpx; }
-.ok-done { text-align: center; padding-top: 24rpx; font-size: 28rpx; color: $c-ink-500; }
-.receipt-canvas { position: fixed; left: 9999px; top: 0; }
+.ok-title { font-size: 34rpx; font-weight: 600; color: $c-ink-900; text-align: center; display: block; }
+.ok-amount { font-size: 56rpx; color: $c-ink-900; text-align: center; display: block; margin: 8rpx 0 12rpx; }
+.ok-done { text-align: center; font-size: 26rpx; color: $c-ink-500; padding: 20rpx 0; }
+.center { text-align: center; display: block; }
+.receipt-canvas { position: fixed; left: -9999px; top: 0; }
 </style>

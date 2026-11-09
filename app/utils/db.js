@@ -110,6 +110,13 @@ export async function initDB() {
     created_at INTEGER,
     settled_at INTEGER
   )`)
+  // 设计稿：挂单。cart 为购物车 JSON，取单后删除
+  await exec(`CREATE TABLE IF NOT EXISTS holds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cart TEXT NOT NULL,
+    total REAL DEFAULT 0,
+    created_at INTEGER
+  )`)
   // 批次 D：预约订货（功能 31）。status: open|done
   await exec(`CREATE TABLE IF NOT EXISTS reservations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -143,7 +150,12 @@ const MIGRATIONS = [
   { table: 'products', column: 'shelf_no', ddl: 'ALTER TABLE products ADD COLUMN shelf_no TEXT' },
   { table: 'products', column: 'expire_date', ddl: 'ALTER TABLE products ADD COLUMN expire_date TEXT' },
   // 功能 8：称重条码解析——电子秤里设置的商品编码（PLU），秤码扫入后按此关联商品
-  { table: 'products', column: 'plu', ddl: 'ALTER TABLE products ADD COLUMN plu TEXT' }
+  { table: 'products', column: 'plu', ddl: 'ALTER TABLE products ADD COLUMN plu TEXT' },
+  // 设计稿：商品规格（550ml）、计量单位（瓶/包/袋）、商品照片、临期提醒天数
+  { table: 'products', column: 'spec', ddl: 'ALTER TABLE products ADD COLUMN spec TEXT' },
+  { table: 'products', column: 'unit', ddl: 'ALTER TABLE products ADD COLUMN unit TEXT' },
+  { table: 'products', column: 'image', ddl: 'ALTER TABLE products ADD COLUMN image TEXT' },
+  { table: 'products', column: 'expire_warn_days', ddl: 'ALTER TABLE products ADD COLUMN expire_warn_days INTEGER DEFAULT 30' }
 ]
 
 export async function ensureColumns() {

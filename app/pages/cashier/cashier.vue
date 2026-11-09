@@ -1,114 +1,117 @@
 <template>
-  <view class="screen">
-    <!-- 顶栏：店铺标识 + 页面标题 + 更多入口 -->
-    <view class="topbar cash-topbar">
-      <view class="topbar-left">
-        <view class="store">
-          <uni-icons type="shop" size="18" color="#2563EB" />
+  <view class="pos-app pos-app--safe">
+    <!-- 顶栏：店铺标识 + 标题 + 更多入口（与设计稿一致） -->
+    <view class="pos-topbar cash-topbar">
+      <view class="pos-topbar__left">
+        <view class="cash-store">
+          <pos-icon name="store" :size="16" />
         </view>
-        <view class="topbar-titles">
-          <view class="page-title">收银台</view>
-          <view class="page-sub page-sub--truncate">{{ today }} · 本地离线收银</view>
+        <view class="pos-topbar__titles">
+          <view class="pos-page-title">收银台</view>
+          <view class="pos-page-sub">{{ shopLine }}</view>
         </view>
       </view>
-      <view class="ui-iconbtn" hover-class="card-press" :hover-stay-time="80" @click="goMore">
-        <uni-icons type="more-filled" size="20" color="#374151" />
+      <view class="pos-iconbtn" hover-class="card-press" :hover-stay-time="80" @click="goMore">
+        <pos-icon name="more-horizontal" :size="20" />
       </view>
     </view>
 
-    <view class="screen-body cash-body">
-      <!-- 今日营业额 / 日目标（功能 21）：未设目标时显示设置入口 -->
-      <view class="ui-card ui-card--ink rev" @longpress="editDailyTarget">
-        <view class="rev-top">
+    <view class="pos-body cash-body pos-has-nav" :class="{ 'cash-body--settle': cart.length }">
+      <!-- 今日营业额 / 日目标（长按可改目标） -->
+      <view class="pos-card pos-card--ink rev" @longpress="editDailyTarget">
+        <view class="rev__top">
           <view>
-            <view class="rev-label">今日营业额</view>
-            <view class="rev-amount ui-amount"><text class="ui-cur">¥</text>{{ fmt(todaySales) }}</view>
+            <view class="rev__label">今日营业额</view>
+            <view class="rev__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(todaySales) }}</view>
           </view>
-          <view v-if="dailyTarget > 0" class="rev-goal">
-            <view class="rev-goal-num ui-num">{{ progress ? progress.percent : 0 }}<text class="rev-goal-unit">%</text></view>
-            <view class="rev-goal-label">日目标达成</view>
+          <view v-if="dailyTarget > 0" class="rev__goal">
+            <view class="rev__goal-num pos-num">{{ progress ? progress.percent : 0 }}<text class="rev__goal-unit">%</text></view>
+            <view class="rev__goal-label">日目标达成</view>
           </view>
-          <view v-else class="rev-set" @click.stop="editDailyTarget">设置日目标</view>
+          <view v-else class="rev__set" @click.stop="editDailyTarget">设置日目标</view>
         </view>
         <template v-if="dailyTarget > 0">
-          <view class="rev-bar">
-            <view class="rev-bar-fill" :style="{ width: `${progress ? progress.percent : 0}%` }"></view>
+          <view class="rev__bar">
+            <view class="rev__bar-fill" :style="{ width: `${progress ? progress.percent : 0}%` }"></view>
           </view>
-          <view class="rev-foot">
+          <view class="rev__foot">
             <text>目标 ¥{{ fmt(dailyTarget) }} · 已完成 {{ todayOrders }} 单</text>
-            <text class="rev-gap">{{ progress && progress.reached ? '已达成 ✓' : `还差 ¥${fmt(todayTargetGap)}` }}</text>
+            <text class="rev__gap">{{ progress && progress.reached ? '已达成' : `还差 ¥${fmt(todayTargetGap)}` }}</text>
           </view>
         </template>
-        <view v-else class="rev-foot">
+        <view v-else class="rev__foot">
           <text>已完成 {{ todayOrders }} 单</text>
-          <text class="rev-gap">长按可设日目标</text>
+          <text class="rev__gap">长按设置日目标</text>
         </view>
       </view>
 
-      <!-- 扫码区：整块可点，扫码是主动作 -->
-      <view class="ui-card scan">
-        <view class="scan-main" @click="scan">
-          <view class="scan-icon">
-            <uni-icons type="scan" size="22" color="#FFFFFF" />
+      <!-- 扫码区：整块可点，补光为独立按钮 -->
+      <view class="pos-card scan">
+        <view class="scan__main" @click="scan">
+          <view class="scan__icon">
+            <pos-icon name="scan-line" :size="24" color="#FFFFFF" />
           </view>
-          <view class="ui-grow">
-            <view class="scan-title">扫描商品条码</view>
-            <view class="scan-sub">对准条码即可加入购物车</view>
+          <view class="pos-grow">
+            <view class="scan__title">扫描商品条码</view>
+            <view class="scan__sub">对准条码即可加入购物车</view>
           </view>
-          <view class="scan-go">扫码</view>
+          <view class="scan__torch" @click.stop="toggleTorch">
+            <pos-icon name="flashlight" :size="16" />
+            <text>补光</text>
+          </view>
         </view>
-        <view class="scan-manual" @click="openInputCode">
-          <uni-icons type="bars" size="14" color="#374151" />
-          <text class="ui-grow scan-manual-label">手动输入条码</text>
-          <text class="scan-hint">扫不出时手输</text>
-          <uni-icons type="right" size="12" color="#9CA3AF" />
-        </view>
-      </view>
-
-      <view class="ui-sect">
-        <text class="ui-sect-title">购物车</text>
-        <view v-if="cart.length" class="ui-row cart-head-right">
-          <text class="ui-sect-meta">{{ cartQty }} 件 · 共 {{ cart.length }} 种</text>
-          <text class="cart-clear" @click="clearCart">清空</text>
+        <view class="scan__manual" @click="openInputCode">
+          <pos-icon name="keyboard" :size="16" />
+          <text class="pos-grow scan__manual-label">手动输入条码</text>
+          <text class="scan__hint">12 位条码</text>
+          <pos-icon name="chevron-right" :size="16" />
         </view>
       </view>
 
-      <view v-if="!cart.length" class="empty cart-empty">扫码 / 输码 / 点快捷键加入商品</view>
+      <view class="pos-sect-head">
+        <text class="pos-sect-title">购物车</text>
+        <text class="pos-sect-meta">{{ cartQty }} 件 · 共 {{ cart.length }} 种</text>
+      </view>
 
-      <view v-else class="ui-card ui-card--flat cart">
+      <view v-if="!cart.length" class="pos-card pos-card--flat cart-empty">
+        扫码 / 输码 / 点快捷商品加入购物车
+      </view>
+
+      <view v-else class="pos-card pos-card--flat cart">
         <template v-for="(item, idx) in cart" :key="item.barcode">
-          <view class="ui-divider" v-if="idx > 0"></view>
+          <view class="pos-divider" v-if="idx > 0"></view>
           <view class="cart-item" hover-class="row-hover" :hover-stay-time="80" @click="openRowMenu(item)">
-            <view class="ui-thumb ui-thumb--sm cart-thumb">{{ item.name.slice(0, 1) }}</view>
-            <view class="ui-grow">
+            <image v-if="item.image" class="pos-thumb cart-thumb" :src="item.image" mode="aspectFill" />
+            <view v-else class="pos-thumb pos-thumb--none cart-thumb">
+              <pos-icon name="package" :size="20" />
+            </view>
+            <view class="pos-grow">
               <view class="cart-name">
                 {{ item.name }}
-                <text v-if="item.price !== item.priceOrig" class="ui-tag ui-tag--neutral cart-mod">改价</text>
+                <text v-if="item.price !== item.priceOrig" class="pos-tag pos-tag--neutral cart-mod">改价</text>
               </view>
-              <view class="cart-spec ui-num">
+              <view class="cart-spec pos-num">
                 <template v-if="item.unitType === 'weight'">¥{{ fmt(item.price) }}/斤 × {{ item.qty }}斤</template>
-                <template v-else>¥{{ fmt(item.price) }} × {{ item.qty }}</template>
+                <template v-else>{{ specLine(item) }}</template>
                 <text v-if="isOver(item)" class="cart-warn"> · 库存仅 {{ item.stock }}</text>
               </view>
             </view>
-            <view class="cart-right">
-              <view class="cart-sub ui-amount">¥{{ fmt(lineTotal(item)) }}</view>
-              <view v-if="item.unitType === 'weight'" class="cart-weigh" @click.stop="openWeigh(item, true)">改重</view>
-              <view v-else class="ui-step cart-step">
-                <view class="ui-step__btn" @click.stop="changeQty(item, -1)"><uni-icons type="minus" size="12" color="#374151" /></view>
-                <text class="ui-step__value">{{ item.qty }}</text>
-                <view class="ui-step__btn ui-step__btn--plus" @click.stop="changeQty(item, 1)"><uni-icons type="plus" size="12" color="#1D4ED8" /></view>
+            <view class="cart__right">
+              <view class="cart__sub pos-amount">¥{{ fmt(lineTotal(item)) }}</view>
+              <view v-if="item.unitType === 'weight'" class="cart__weigh" @click.stop="openWeigh(item, true)">改重</view>
+              <view v-else class="pos-step cart-step">
+                <view class="pos-step__btn" @click.stop="changeQty(item, -1)"><pos-icon name="minus" :size="12" /></view>
+                <text class="pos-step__value">{{ item.qty }}</text>
+                <view class="pos-step__btn pos-step__btn--plus" @click.stop="changeQty(item, 1)"><pos-icon name="plus" :size="12" /></view>
               </view>
             </view>
           </view>
         </template>
       </view>
-      <view v-if="cart.length" class="cart-hint">点商品行可改价或删除，按斤商品可改重</view>
 
       <template v-if="quickProducts.length">
-        <view class="ui-sect">
-          <text class="ui-sect-title">快捷商品</text>
-          <text class="ui-sect-meta">常卖 · 一点即加</text>
+        <view class="pos-sect-head">
+          <text class="pos-sect-title">快捷商品</text>
         </view>
         <view class="quick-grid">
           <view
@@ -116,33 +119,36 @@
             class="quick-item" hover-class="card-press" :hover-stay-time="80"
             @click="addProduct(p)"
           >
-            <view class="quick-img">{{ p.name.slice(0, 1) }}</view>
-            <view class="quick-name">{{ p.name }}</view>
-            <view class="quick-price ui-num">¥{{ fmt(p.price) }}{{ p.unit_type === 'weight' ? '/斤' : '' }}</view>
+            <image v-if="p.image" class="quick-img" :src="p.image" mode="aspectFill" />
+            <view v-else class="quick-img quick-img--none"><pos-icon name="package" :size="22" /></view>
+            <text class="quick-name">{{ p.name }}</text>
+            <text class="quick-price pos-num">¥{{ fmt(p.price) }}{{ p.unit_type === 'weight' ? '/斤' : '' }}</text>
           </view>
         </view>
       </template>
 
-      <!-- 结算条：固定内容底部吸底，收银主动作一眼可见 -->
-      <view class="settle">
-        <view class="settle-sum">
-          <view class="settle-label">合计 <text class="ui-num">{{ cartQty }}</text> 件</view>
-          <view class="settle-amount ui-amount"><text class="ui-cur">¥</text>{{ fmt(totalYuan) }}</view>
+      <!-- 结算条：固定在底部导航之上，始终可见 -->
+      <view v-if="cart.length" class="settle">
+        <view class="settle__sum">
+          <view class="settle__label">合计 <text class="pos-num">{{ cartQty }}</text> 件</view>
+          <view class="settle__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(totalYuan) }}</view>
         </view>
-        <view class="ui-btn settle-btn" :class="{ 'is-off': !cart.length }" @click="settle">
+        <view class="pos-btn settle__btn" @click="settle">
           去结算
-          <uni-icons type="right" size="14" color="#FFFFFF" />
+          <pos-icon name="arrow-right" :size="16" color="#FFFFFF" />
         </view>
       </view>
     </view>
 
-    <!-- 称重面板：按斤商品点选/扫码命中后输入重量 -->
+    <pos-nav active="cashier" />
+
+    <!-- 称重面板 -->
     <view v-if="weighTarget" class="mask" @click="weighTarget = null">
       <view class="sheet" @click.stop>
         <text class="sheet-title">{{ weighTarget.name }} · 输入重量</text>
-        <text class="sheet-sub ui-num">¥{{ fmt(weighTarget.price) }}/斤</text>
-        <input class="sheet-input ui-num" type="digit" focus v-model="weighInput" placeholder="0.00" placeholder-class="ui-ph" />
-        <text class="sheet-amount ui-num">金额 ¥{{ fmt(weighAmount) }}</text>
+        <text class="sheet-sub pos-num">¥{{ fmt(weighTarget.price) }}/斤</text>
+        <input class="sheet-input pos-num" type="digit" focus v-model="weighInput" placeholder="0.00" placeholder-class="ui-ph" />
+        <text class="sheet-amount pos-num">金额 ¥{{ fmt(weighAmount) }}</text>
         <view class="sheet-btns">
           <view class="btn-bone" @click="weighTarget = null">取消</view>
           <view class="btn-ink" @click="confirmWeigh">确认加入</view>
@@ -166,8 +172,8 @@
     <view v-if="priceTarget" class="mask" @click="priceTarget = null">
       <view class="sheet" @click.stop>
         <text class="sheet-title">{{ priceTarget.name }} · 本单改价</text>
-        <text class="sheet-sub ui-num">原价 ¥{{ fmt(priceTarget.priceOrig) }}（仅影响本单）</text>
-        <input class="sheet-input ui-num" type="digit" focus v-model="priceInput" placeholder="0.00" placeholder-class="ui-ph" />
+        <text class="sheet-sub pos-num">原价 ¥{{ fmt(priceTarget.priceOrig) }}（仅影响本单）</text>
+        <input class="sheet-input pos-num" type="digit" focus v-model="priceInput" placeholder="0.00" placeholder-class="ui-ph" />
         <view class="sheet-btns">
           <view class="btn-bone" @click="priceTarget = null">取消</view>
           <view class="btn-ink" @click="confirmPrice">确认</view>
@@ -191,7 +197,8 @@ const CHECKOUT_DONE_KEY = 'ts_checkout_done'
 export default {
   data() {
     return {
-      cart: [], quickProducts: [], today: '',
+      cart: [], quickProducts: [],
+      storeName: '', cashierName: '',
       dailyTarget: 0, todaySales: 0, todayOrders: 0,
       weighTarget: null, weighInput: '', weighReplace: false,
       showInputCode: false, inputCode: '',
@@ -199,14 +206,14 @@ export default {
     }
   },
   onShow() {
-    const d = new Date()
-    this.today = `${d.getMonth() + 1}月${d.getDate()}日`
+    uni.hideTabBar({ animation: false })
     this._navigating = false // 从结算页返回后可再次结算
     // 结算页确认收款后写入完成标记：回到收银台清空购物车，避免重复结算
     if (uni.getStorageSync(CHECKOUT_DONE_KEY)) {
       uni.removeStorageSync(CHECKOUT_DONE_KEY)
       this.cart = []
     }
+    this.loadShop()
     this.loadQuick()
     this.loadTarget()
   },
@@ -230,12 +237,39 @@ export default {
     },
     progress() {
       return dayProgress(this.todaySales, this.dailyTarget)
+    },
+    /** 班次按当前时间判断（早班 06:00-14:00，其余为晚班） */
+    shiftName() {
+      const h = new Date().getHours()
+      return h >= 6 && h < 14 ? '早班' : '晚班'
+    },
+    shopLine() {
+      const store = this.storeName || '我的小店'
+      const who = this.cashierName || '店主'
+      return `${store} · ${this.shiftName} · ${who}`
     }
   },
   methods: {
     fmt,
+    specLine(item) {
+      const spec = item.spec ? `${item.spec} ` : ''
+      const unit = item.unit || '件'
+      return `${spec}${unit}装 · ¥${fmt(item.price)}`
+    },
     goMore() {
       uni.navigateTo({ url: '/pages/more/more' })
+    },
+    /** 店铺名 / 收银员（settings 可配置，缺省用中性默认值） */
+    async loadShop() {
+      try {
+        const rows = await select("SELECT key, value FROM settings WHERE key IN ('store_name', 'cashier_name')")
+        rows.forEach(r => {
+          if (r.key === 'store_name') this.storeName = r.value || ''
+          if (r.key === 'cashier_name') this.cashierName = r.value || ''
+        })
+      } catch (e) {
+        console.error('加载店铺信息失败', e)
+      }
     },
     /** 今日销售额、订单数与日目标（功能 21） */
     async loadTarget() {
@@ -287,10 +321,14 @@ export default {
     },
     async loadQuick() {
       try {
-        this.quickProducts = await select('SELECT * FROM products WHERE is_quick = 1 AND is_active = 1 LIMIT 8')
+        this.quickProducts = await select('SELECT * FROM products WHERE is_quick = 1 AND is_active = 1 LIMIT 9')
       } catch (e) {
         console.error('快捷商品加载失败', e)
       }
+    },
+    /** 补光：uni.scanCode 未开放手电筒开关，明确提示而不是假按钮 */
+    toggleTorch() {
+      uni.showToast({ title: '当前扫码组件不支持补光，可在系统相机中开启', icon: 'none', duration: 2200 })
     },
     scan() {
       uni.scanCode({
@@ -329,7 +367,7 @@ export default {
         const p = rows[0]
         const item = this.cart.find(i => i.barcode === p.barcode)
         if (item) item.qty = Math.round((item.qty + c.jin) * 100) / 100
-        else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, cost: p.cost, stock: p.stock, unitType: 'weight', priceOrig: p.price, qty: c.jin })
+        else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, cost: p.cost, stock: p.stock, unitType: 'weight', priceOrig: p.price, spec: p.spec, unit: p.unit, image: p.image, qty: c.jin })
         uni.showToast({ title: `${p.name} ${c.jin}斤 已加入`, icon: 'none' })
         return true
       }
@@ -361,7 +399,7 @@ export default {
       }
       const item = this.cart.find(i => i.barcode === p.barcode)
       if (item) item.qty++
-      else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, cost: p.cost, stock: p.stock, unitType: 'fixed', priceOrig: p.price, qty: 1 })
+      else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, cost: p.cost, stock: p.stock, unitType: 'fixed', priceOrig: p.price, spec: p.spec, unit: p.unit, image: p.image, qty: 1 })
     },
     /** 称重面板：replace=false 累加斤数，replace=true 覆盖斤数（购物车"改重"） */
     openWeigh(p, replace) {
@@ -378,7 +416,7 @@ export default {
       const p = this.weighTarget
       const item = this.cart.find(i => i.barcode === p.barcode)
       if (item) item.qty = this.weighReplace ? jin : item.qty + jin
-      else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, cost: p.cost, stock: p.stock, unitType: 'weight', priceOrig: p.price, qty: jin })
+      else this.cart.push({ id: p.id, barcode: p.barcode, name: p.name, price: p.price, cost: p.cost, stock: p.stock, unitType: 'weight', priceOrig: p.price, spec: p.spec, unit: p.unit, image: p.image, qty: jin })
       this.weighTarget = null
     },
     /** 点购物车行：按商品类型给出可用操作，保持行内简洁 */
@@ -413,13 +451,6 @@ export default {
     },
     removeItem(item) {
       this.cart = this.cart.filter(i => i.barcode !== item.barcode)
-    },
-    clearCart() {
-      uni.showModal({
-        title: '清空购物车',
-        content: `将移除 ${this.cart.length} 种商品，确认？`,
-        success: r => { if (r.confirm) this.cart = [] }
-      })
     },
     /** 结算前重查实时库存，通过后携带购物车进入独立结算页 */
     async settle() {
@@ -460,109 +491,121 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.cash-topbar { padding: 10rpx 28rpx 16rpx; }
-.cash-body { padding: 0 28rpx 16rpx; gap: 16rpx; padding-bottom: 152rpx; }
-.store {
-  width: 68rpx; height: 68rpx; border-radius: $r-md; flex-shrink: 0;
-  background: $c-primary-50; border: 1rpx solid $c-primary-100;
-  display: flex; align-items: center; justify-content: center;
+/* 收银台首屏布局：紧凑卡片、可一眼扫读的金额层级（与设计稿一致） */
+.cash-topbar { padding: 4rpx 27rpx 15rpx; }
+.cash-body { padding: 0 27rpx 15rpx; gap: 15rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
+.cash-body--settle { padding-bottom: 280rpx; }
+
+.cash-store {
+  width: 65rpx;
+  height: 65rpx;
+  border-radius: 19rpx;
+  background: var(--pos-primary-50);
+  color: var(--pos-primary-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1rpx solid var(--pos-primary-100);
+  flex-shrink: 0;
 }
 
-/* 营业额卡 */
-.rev { padding: 22rpx 28rpx 24rpx; }
-.rev-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24rpx; }
-.rev-label { font-size: 22rpx; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.66); margin-bottom: 6rpx; }
-.rev-amount { font-size: 58rpx; line-height: 1.05; color: #fff; white-space: nowrap; }
-.rev-goal { text-align: right; flex-shrink: 0; padding-top: 4rpx; }
-.rev-goal-num { font-size: 42rpx; font-weight: 700; line-height: 1.1; color: $c-primary-200; }
-.rev-goal-unit { font-size: 24rpx; margin-left: 2rpx; }
-.rev-goal-label { font-size: 20rpx; color: rgba(255, 255, 255, 0.66); letter-spacing: 0.04em; }
-.rev-set {
-  flex-shrink: 0; padding: 10rpx 20rpx; border-radius: $r-full;
-  border: 1rpx solid rgba(255, 255, 255, 0.28); color: #fff; font-size: 22rpx;
+.rev { padding: 19rpx 27rpx 21rpx; }
+.rev__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 23rpx; }
+.rev__label { font-size: 21rpx; letter-spacing: 0.06em; color: var(--pos-on-ink-muted); margin-bottom: 6rpx; }
+.rev__amount { font-size: 56rpx; line-height: 1.05; color: var(--pos-on-ink); white-space: nowrap; }
+.rev__goal { text-align: right; flex-shrink: 0; padding-top: 4rpx; }
+.rev__goal-num { font-size: 40rpx; font-weight: 700; line-height: 1.1; color: var(--pos-primary-200); }
+.rev__goal-unit { font-size: 23rpx; margin-left: 2rpx; }
+.rev__goal-label { font-size: 19rpx; color: var(--pos-on-ink-muted); letter-spacing: 0.04em; }
+.rev__set {
+  flex-shrink: 0; padding: 10rpx 20rpx; border-radius: 999rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.28); color: #fff; font-size: 21rpx;
 }
-.rev-bar { height: 10rpx; border-radius: $r-full; background: rgba(255, 255, 255, 0.18); margin-top: 20rpx; overflow: hidden; }
-.rev-bar-fill { height: 100%; border-radius: $r-full; background: $c-primary-400; transition: width 0.3s ease; }
-.rev-foot {
-  display: flex; align-items: center; justify-content: space-between; gap: 16rpx;
-  margin-top: 14rpx; font-size: 20rpx; color: rgba(255, 255, 255, 0.66);
+.rev__bar { height: 10rpx; border-radius: 999rpx; background: var(--pos-on-ink-line); margin-top: 19rpx; overflow: hidden; }
+.rev__bar-fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-400); transition: width 0.3s ease; }
+.rev__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 15rpx;
+  margin-top: 13rpx; font-size: 19rpx; color: var(--pos-on-ink-muted);
   font-variant-numeric: tabular-nums;
 }
-.rev-gap { color: $c-primary-300; font-size: 22rpx; font-weight: 700; }
+.rev__gap { color: var(--pos-primary-300); font-size: 21rpx; font-weight: 700; }
 
-/* 扫码卡 */
-.scan { overflow: hidden; background: $c-paper-soft; }
-.scan-main { display: flex; align-items: center; gap: 20rpx; padding: 18rpx 24rpx 18rpx 20rpx; min-height: 112rpx; }
-.scan-icon {
-  width: 80rpx; height: 80rpx; border-radius: $r-md; flex-shrink: 0;
+.scan { background: var(--pos-paper-soft); }
+.scan__main { display: flex; align-items: center; gap: 19rpx; padding: 13rpx 23rpx 13rpx 19rpx; min-height: 108rpx; }
+.scan__icon {
+  width: 77rpx; height: 77rpx; border-radius: 19rpx; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  background: $c-primary-500; color: #fff;
+  background: var(--pos-primary); color: var(--pos-primary-foreground);
 }
-.scan-title { font-size: 28rpx; font-weight: 600; color: $c-ink-900; line-height: 1.25; }
-.scan-sub { font-size: 22rpx; color: $c-ink-500; margin-top: 2rpx; }
-.scan-go {
-  flex-shrink: 0; height: 60rpx; padding: 0 26rpx; border-radius: $r-full;
-  background: $c-primary-500; color: #fff; font-size: 24rpx; font-weight: 600;
-  display: flex; align-items: center; justify-content: center;
+.scan__title { font-size: 27rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.25; }
+.scan__sub { font-size: 21rpx; color: var(--pos-ink-500); margin-top: 2rpx; }
+.scan__torch {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4rpx;
+  width: 88rpx; height: 84rpx; border-radius: 19rpx;
+  border: 1rpx solid var(--pos-border); background: var(--pos-paper-soft);
+  color: var(--pos-ink-700); font-size: 19rpx; flex-shrink: 0;
 }
-.scan-manual {
-  display: flex; align-items: center; gap: 16rpx; height: 76rpx; padding: 0 24rpx;
-  border-top: 1rpx solid $c-line-soft; background: $c-paper-soft; color: $c-ink-700; font-size: 24rpx;
+.scan__manual {
+  display: flex; align-items: center; gap: 15rpx; width: 100%; height: 73rpx; padding: 0 23rpx;
+  border-top: 1rpx solid var(--pos-line-soft);
+  background: var(--pos-paper-soft); color: var(--pos-ink-700); font-size: 23rpx;
+  box-sizing: border-box;
 }
-.scan-manual-label { text-align: left; font-weight: 500; }
-.scan-hint { font-size: 22rpx; color: $c-ink-400; }
+.scan__manual-label { text-align: left; font-weight: 500; }
+.scan__hint { font-size: 21rpx; color: var(--pos-ink-400); letter-spacing: 0.1em; }
 
-/* 购物车 */
-.cart-empty { padding: 60rpx 0; }
-.cart-head-right { gap: 16rpx; }
-.cart-clear { font-size: 22rpx; font-weight: 600; color: $c-error; }
-.cart-hint { font-size: 20rpx; color: $c-ink-400; padding: 0 4rpx; margin-top: -6rpx; }
-.cart { overflow: hidden; }
-.cart-item { display: flex; align-items: center; gap: 18rpx; padding: 10rpx 24rpx; min-height: 104rpx; }
-.cart-name { font-size: 28rpx; font-weight: 600; color: $c-ink-900; line-height: 1.3; display: flex; align-items: center; gap: 10rpx; }
-.cart-mod { height: 30rpx; font-size: 18rpx; padding: 0 8rpx; }
-.cart-spec { font-size: 20rpx; color: $c-ink-400; line-height: 1.3; margin-top: 4rpx; }
-.cart-warn { color: $c-error; font-weight: 600; }
-.cart-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8rpx; flex-shrink: 0; }
-.cart-sub { font-size: 28rpx; font-weight: 600; color: $c-ink-900; line-height: 1.1; }
-.cart-weigh {
-  height: 44rpx; padding: 0 18rpx; border-radius: $r-sm; background: $c-primary-50;
-  border: 1rpx solid $c-primary-100; color: $c-primary-700; font-size: 22rpx; font-weight: 600;
+.cart-empty {
+  padding: 60rpx 20rpx; text-align: center;
+  color: var(--pos-ink-400); font-size: 23rpx;
+}
+.cart-item { display: flex; align-items: center; gap: 17rpx; padding: 8rpx 23rpx; min-height: 88rpx; }
+.cart-thumb { width: 73rpx; height: 73rpx; border-radius: 12rpx; }
+.cart-name { font-size: 27rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3; display: flex; align-items: center; gap: 8rpx; }
+.cart-mod { height: 30rpx; font-size: 17rpx; padding: 0 8rpx; }
+.cart-spec { font-size: 19rpx; color: var(--pos-ink-400); line-height: 1.3; margin-top: 2rpx; }
+.cart-warn { color: var(--pos-state-error); font-weight: 600; }
+.cart__right { display: flex; flex-direction: column; align-items: flex-end; gap: 6rpx; flex-shrink: 0; }
+.cart__sub { font-size: 27rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.1; }
+.cart__weigh {
+  height: 46rpx; padding: 0 16rpx; border-radius: 12rpx; background: var(--pos-primary-50);
+  border: 1rpx solid var(--pos-primary-100); color: var(--pos-primary-700); font-size: 21rpx; font-weight: 600;
   display: flex; align-items: center;
 }
-.cart-step { height: 44rpx; }
-.cart-step .ui-step__btn { width: 44rpx; height: 44rpx; }
-.cart-step .ui-step__value { min-width: 36rpx; font-size: 22rpx; }
+.cart-step { height: 46rpx; border-radius: 12rpx; }
+.cart-step .pos-step__btn { width: 46rpx; height: 46rpx; }
+.cart-step .pos-step__value { min-width: 38rpx; font-size: 23rpx; }
 
-/* 快捷商品 */
-.quick-grid { display: flex; gap: 16rpx; }
+.quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15rpx; }
 .quick-item {
-  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2rpx;
-  padding: 12rpx 16rpx 14rpx; border: 1rpx solid $c-line; border-radius: $r-lg;
-  background: #fff; box-shadow: $shadow-card;
-  transition: transform 120ms ease;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2rpx; min-width: 0;
+  padding: 12rpx 15rpx 13rpx; border: 1rpx solid var(--pos-border); border-radius: 31rpx;
+  background: var(--pos-card); box-shadow: 0 2rpx 4rpx rgba(22, 24, 29, 0.05);
+  box-sizing: border-box;
 }
 .quick-img {
-  width: 100%; height: 76rpx; border-radius: $r-sm; background: $c-paper-soft;
-  color: $c-primary-500; font-size: 30rpx; font-weight: 700;
-  display: flex; align-items: center; justify-content: center; margin-bottom: 4rpx;
+  width: 100%; height: 77rpx; object-fit: cover; border-radius: 12rpx;
+  background: var(--pos-paper-soft); margin-bottom: 4rpx;
 }
-.quick-name { font-size: 24rpx; font-weight: 600; color: $c-ink-900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
-.quick-price { font-size: 24rpx; font-weight: 700; color: $c-primary-600; line-height: 1.2; }
+.quick-img--none { display: flex; align-items: center; justify-content: center; color: var(--pos-primary-400); }
+.quick-name {
+  font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3;
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.quick-price { font-size: 23rpx; font-weight: 700; color: var(--pos-primary-600); line-height: 1.2; }
 
-/* 结算条：固定在页面底部（原生 tabBar 之上），收银主动作始终可见 */
 .settle {
-  position: fixed; left: 28rpx; right: 28rpx; bottom: 16rpx; z-index: 20;
-  display: flex; align-items: center; gap: 24rpx; padding: 16rpx 20rpx;
-  border: 1rpx solid $c-line; border-radius: $r-lg; background: #fff; box-shadow: $shadow-float;
+  position: fixed; left: 27rpx; right: 27rpx; z-index: 55;
+  bottom: calc(108rpx + env(safe-area-inset-bottom) + 15rpx);
+  display: flex; align-items: center; gap: 23rpx; padding: 15rpx 19rpx;
+  border: 1rpx solid var(--pos-border); border-radius: 31rpx; background: var(--pos-card);
+  box-shadow: 0 20rpx 46rpx rgba(22, 24, 29, 0.12);
+  box-sizing: border-box;
 }
-.settle-sum { min-width: 0; flex: 1 1 auto; }
-.settle-label { font-size: 22rpx; color: $c-ink-500; line-height: 1.2; }
-.settle-amount { font-size: 48rpx; line-height: 1.15; color: $c-ink-900; }
-.settle-btn { height: 92rpx; min-width: 248rpx; font-size: 32rpx; flex-shrink: 0; }
-.settle-btn.is-off { opacity: 0.45; }
+.settle__sum { min-width: 0; flex: 1 1 auto; }
+.settle__label { font-size: 21rpx; color: var(--pos-ink-500); line-height: 1.2; }
+.settle__amount { font-size: 46rpx; line-height: 1.15; color: var(--pos-ink-900); }
+.settle__btn { height: 88rpx; min-width: 238rpx; border-radius: 19rpx; font-size: 31rpx; flex-shrink: 0; }
 
-/* 页内 sheet 输入（骨架在 App.vue 全局） */
 .sheet-input {
   margin-top: 24rpx; height: 96rpx; background: $c-paper-soft; border-radius: $r-md;
   padding: 0 24rpx; font-size: 40rpx; color: $c-ink-900; text-align: center;

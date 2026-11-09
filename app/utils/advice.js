@@ -9,10 +9,10 @@ export function buildAdvice({ lowStock = [], top = [], slow = [], breakEven = nu
   }
   if (top.length) {
     const [, bestQty] = top[0]
-    tips.push(`最畅销商品近 7 日售出 ${bestQty} 件，可保持备货`)
+    tips.push(`最畅销商品售出 ${bestQty} 件，可保持备货`)
   }
   if (slow.length) {
-    tips.push(`${slow.length} 个商品近 7 日无销量，可考虑促销或调整陈列`)
+    tips.push(`${slow.length} 个商品超过 5 天没动销，可考虑促销或调整陈列`)
   }
   if (breakEven && breakEven.required > 0 && breakEven.sales < breakEven.required) {
     const gap = Math.round((breakEven.required - breakEven.sales) * 100) / 100
@@ -25,7 +25,7 @@ export function buildAdvice({ lowStock = [], top = [], slow = [], breakEven = nu
   if (expiring && (expiring.expired > 0 || expiring.soon > 0)) {
     const parts = []
     if (expiring.expired > 0) parts.push(`${expiring.expired} 件已过期`)
-    if (expiring.soon > 0) parts.push(`${expiring.soon} 件 7 天内临期`)
+    if (expiring.soon > 0) parts.push(`${expiring.soon} 件临期`)
     tips.push(`${parts.join('、')}，建议优先处理（商品页可看临期标）`)
   }
   return tips

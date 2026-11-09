@@ -1,154 +1,181 @@
 <template>
-  <view class="screen">
-    <view class="topbar">
-      <view class="topbar-left">
-        <view class="ui-iconbtn" hover-class="card-press" @click="goBack">
-          <uni-icons type="left" size="18" color="#16181D" />
+  <view class="pos-app pos-app--safe">
+    <view class="pos-topbar ed-topbar">
+      <view class="pos-topbar__left">
+        <view class="pos-iconbtn" hover-class="card-press" :hover-stay-time="80" @click="goBack">
+          <pos-icon name="chevron-left" :size="20" />
         </view>
-        <view class="topbar-titles">
-          <view class="page-title">{{ form.id ? '编辑商品' : '新建商品' }}</view>
-          <view class="page-sub">{{ form.id ? `商品 #${form.id}` : '条形码 / 名称 / 售价为必填' }}</view>
+        <view class="pos-topbar__titles">
+          <view class="pos-page-title">{{ form.id ? '编辑商品' : '新建商品' }}</view>
+          <view class="pos-page-sub">录入后即可在收银台扫码售卖</view>
         </view>
       </view>
+      <view class="ed-save-top" hover-class="card-press" @click="save(false)">保存</view>
     </view>
 
-    <view class="screen-body">
-      <!-- 条码：扫码带入或手输 -->
-      <view class="ui-card">
-        <view class="ui-label">条形码</view>
-        <view class="barcode-row">
-          <input class="ui-input ui-input--num barcode-input" v-model="form.barcode" placeholder="扫码带入或手输" placeholder-class="ui-ph" />
-          <view class="ui-btn ui-btn--sm barcode-scan" @click="scanCode">
-            <uni-icons type="scan" size="14" color="#FFFFFF" />
-            扫码
-          </view>
+    <view class="pos-body ed-body">
+      <!-- 商品照片 -->
+      <view class="photo" hover-class="card-press" :hover-stay-time="80" @click="pickPhoto">
+        <image v-if="form.image" class="photo__img" :src="form.image" mode="aspectFill" />
+        <view v-else class="photo__empty">
+          <pos-icon name="camera" :size="22" color="#2563EB" />
+          <view class="photo__title">拍摄商品照片</view>
+          <view class="photo__sub">正面清晰照，收银时更容易找货</view>
         </view>
-        <view class="hint">扫不出时可手输；按斤商品还需填写秤码编码（PLU）</view>
+        <view v-if="form.image" class="photo__retake">换一张</view>
+      </view>
+      <view class="photo__note">
+        <text class="photo__pick" @click="chooseGallery">从图库选择</text>
+        <text>选填</text>
       </view>
 
-      <!-- 基本信息 -->
-      <view class="ui-card form-card">
-        <view class="ui-field">
-          <text class="ui-label">商品名称</text>
-          <input class="ui-input" v-model="form.name" placeholder="如：冰红茶 500ml" placeholder-class="ui-ph" />
+      <!-- 条码 -->
+      <view class="pos-card ed-card">
+        <view class="pos-label">商品条码</view>
+        <view class="code-row">
+          <input class="pos-input code-input pos-num" v-model="form.barcode" placeholder="扫码带入或手输" placeholder-class="pos-ph" />
+          <view class="code-scan" hover-class="card-press" @click="scanCode">
+            <pos-icon name="scan-line" :size="16" color="#1E40AF" />
+            <text>扫码</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 基本信息 + 价格 -->
+      <view class="pos-card ed-card">
+        <view class="pos-field">
+          <text class="pos-label">商品名称</text>
+          <input class="pos-input" v-model="form.name" placeholder="如：冰红茶 500ml" placeholder-class="pos-ph" />
         </view>
 
-        <view class="ui-field">
-          <text class="ui-label">分类</text>
-          <scroll-view v-if="categories.length" scroll-x class="cat-scroll" :show-scrollbar="false">
+        <view class="pos-field">
+          <text class="pos-label">规格（选填）</text>
+          <input class="pos-input" v-model="form.spec" placeholder="如：550ml 瓶装" placeholder-class="pos-ph" />
+        </view>
+
+        <view class="pos-field">
+          <text class="pos-label">分类</text>
+          <scroll-view scroll-x class="cat-scroll" :show-scrollbar="false">
             <view class="cat-row">
               <view
-                v-for="c in categories" :key="c"
-                class="ui-chip" :class="{ 'is-on': form.category === c }"
+                v-for="c in allCategories" :key="c"
+                class="pos-chip cat-chip" :class="{ 'pos-chip--on': form.category === c }"
                 @click="form.category = form.category === c ? '' : c"
               >{{ c }}</view>
+              <view class="pos-chip cat-chip cat-chip--add" @click="addCategory">＋ 新增</view>
             </view>
           </scroll-view>
-          <input class="ui-input" v-model="form.category" placeholder="输入或选择分类，如 饮料 / 零食" placeholder-class="ui-ph" />
         </view>
 
-        <view class="ui-field">
-          <text class="ui-label">货架号</text>
-          <input class="ui-input" v-model="form.shelf_no" placeholder="如 A2-3，方便找货" placeholder-class="ui-ph" />
-        </view>
-      </view>
-
-      <!-- 价格 -->
-      <view class="ui-card">
         <view class="price-grid">
           <view class="price-cell">
-            <text class="ui-label">进货价（元）</text>
-            <input class="price-input ui-num" type="digit" v-model="form.cost" placeholder="0.00" placeholder-class="ui-ph" />
+            <text class="pos-label">进价</text>
+            <view class="price-box">
+              <text class="price-pre pos-num">¥</text>
+              <input class="price-input pos-num" type="digit" v-model="form.cost" placeholder="0.00" placeholder-class="pos-ph" />
+            </view>
           </view>
           <view class="price-cell">
-            <text class="ui-label">售价（元）</text>
-            <input class="price-input ui-num price-input--main" type="digit" v-model="form.price" placeholder="0.00" placeholder-class="ui-ph" />
+            <text class="pos-label">售价</text>
+            <view class="price-box price-box--main">
+              <text class="price-pre pos-num">¥</text>
+              <input class="price-input pos-num" type="digit" v-model="form.price" placeholder="0.00" placeholder-class="pos-ph" />
+            </view>
           </view>
         </view>
         <view class="margin-line">
-          <text class="ui-muted">毛利率</text>
-          <text class="margin-num ui-num" :class="{ 'is-bad': marginValue < 0 }">{{ marginValue }}%</text>
-          <text class="margin-gap ui-muted ui-num">毛利 ¥{{ fmt(profitPerUnit) }}/{{ form.unit_type === 'weight' ? '斤' : '件' }}</text>
+          <text class="margin-num pos-num" :class="{ 'is-bad': marginValue < 0 }">毛利 ¥{{ fmt(profitPerUnit) }} · 毛利率 {{ marginValue }}%</text>
         </view>
       </view>
 
-      <!-- 库存与计价 -->
-      <view class="ui-card form-card">
-        <view class="ui-field">
-          <text class="ui-label">库存（{{ form.unit_type === 'weight' ? '斤' : '件' }}）</text>
+      <!-- 库存 + 货架 + 临期 -->
+      <view class="pos-card ed-card">
+        <view class="pos-field">
+          <text class="pos-label">初始库存</text>
           <view class="stock-row">
-            <view class="stock-step" @click="stepStock(-1)"><uni-icons type="minus" size="14" color="#374151" /></view>
-            <input class="ui-input ui-input--num stock-input" type="digit" v-model="form.stock" placeholder="0" placeholder-class="ui-ph" />
-            <view class="stock-step" @click="stepStock(1)"><uni-icons type="plus" size="14" color="#1D4ED8" /></view>
+            <view class="stock-step" @click="stepStock(-1)"><pos-icon name="minus" :size="14" /></view>
+            <input class="pos-input stock-input pos-num" type="digit" v-model="form.stock" placeholder="0" placeholder-class="pos-ph" />
+            <view class="stock-step" @click="stepStock(1)"><pos-icon name="plus" :size="14" color="#1D4ED8" /></view>
+            <picker mode="selector" :range="units" :value="unitIndex" @change="onUnitChange">
+              <view class="unit-picker">
+                <text>{{ form.unit_type === 'weight' ? '斤' : (form.unit || '件') }}</text>
+                <pos-icon name="chevron-down" :size="14" />
+              </view>
+            </picker>
           </view>
         </view>
 
-        <view class="ui-field">
-          <text class="ui-label">计价方式</text>
-          <view class="seg-row">
-            <view class="ui-chip" :class="{ 'is-on': form.unit_type !== 'weight' }" @click="form.unit_type = 'fixed'">按件</view>
-            <view class="ui-chip" :class="{ 'is-on': form.unit_type === 'weight' }" @click="form.unit_type = 'weight'">按斤（称重）</view>
+        <view class="pos-field">
+          <text class="pos-label">货架号</text>
+          <input class="pos-input" v-model="form.shelf_no" placeholder="如 A2-3，方便找货" placeholder-class="pos-ph" />
+        </view>
+
+        <view class="switch-row">
+          <view class="pos-grow">
+            <view class="switch-title">临期提醒</view>
+            <view class="switch-sub">到期前 {{ form.expire_warn_days || 30 }} 天在商品列表标黄</view>
           </view>
+          <switch :checked="keepExpire" color="#2563EB" style="transform: scale(0.8)" @change="onExpireToggle" />
         </view>
-
-        <!-- 秤码编码（功能 8）：秤签扫码后按 PLU 带出重量 -->
-        <view v-if="form.unit_type === 'weight'" class="ui-field">
-          <text class="ui-label">秤码编码（PLU）</text>
-          <input class="ui-input ui-input--num" type="number" v-model="form.plu" placeholder="电子秤里设置的商品编码，选填" placeholder-class="ui-ph" />
-        </view>
-
-        <view class="ui-field">
-          <text class="ui-label">低库存阈值</text>
-          <input class="ui-input ui-input--num" type="number" v-model="form.low_stock_threshold" placeholder="默认 5，低于该值提示补货" placeholder-class="ui-ph" />
+        <view v-if="keepExpire" class="expire-row">
+          <picker mode="date" :value="form.expire_date || ''" @change="e => form.expire_date = e.detail.value">
+            <view class="date-value">{{ form.expire_date || '选择到期日期' }}</view>
+          </picker>
+          <view class="warn-days">
+            <text class="pos-label">提前</text>
+            <input class="warn-input pos-num" type="number" v-model="form.expire_warn_days" placeholder="30" placeholder-class="pos-ph" />
+            <text class="pos-label">天</text>
+          </view>
         </view>
       </view>
 
-      <!-- 更多设置 -->
-      <view class="ui-card form-card">
+      <!-- 更多设置：保留原有 PLU / 阈值 / 快捷 / 供应商能力 -->
+      <view class="pos-card ed-card">
+        <view class="more-title">更多设置</view>
         <view class="switch-row">
-          <view class="ui-grow">
+          <view class="pos-grow">
             <view class="switch-title">显示在收银台快捷键</view>
             <view class="switch-sub">常卖商品建议打开</view>
           </view>
           <switch :checked="form.is_quick == 1" color="#2563EB" style="transform: scale(0.8)" @change="onQuickChange" />
         </view>
 
-        <view class="ui-field">
-          <text class="ui-label">供应商</text>
-          <input class="ui-input" v-model="form.supplier" placeholder="选填，记清进货渠道" placeholder-class="ui-ph" />
+        <view v-if="form.unit_type === 'weight'" class="pos-field">
+          <text class="pos-label">秤码编码（PLU）</text>
+          <input class="pos-input pos-num" type="number" v-model="form.plu" placeholder="电子秤里设置的商品编码" placeholder-class="pos-ph" />
         </view>
 
-        <view class="switch-row">
-          <view class="ui-grow">
-            <view class="switch-title">记录保质期</view>
-            <view class="switch-sub">临期 7 天会在商品页提示</view>
-          </view>
-          <switch :checked="keepExpire" color="#2563EB" style="transform: scale(0.8)" @change="onExpireToggle" />
+        <view class="pos-field">
+          <text class="pos-label">低库存阈值</text>
+          <input class="pos-input pos-num" type="number" v-model="form.low_stock_threshold" placeholder="默认 5，低于该值提示补货" placeholder-class="pos-ph" />
         </view>
-        <view v-if="keepExpire" class="ui-field">
-          <picker mode="date" :value="form.expire_date || ''" @change="e => form.expire_date = e.detail.value">
-            <view class="date-value">{{ form.expire_date || '选择到期日期' }}</view>
-          </picker>
+
+        <view class="pos-field">
+          <text class="pos-label">供应商</text>
+          <input class="pos-input" v-model="form.supplier" placeholder="选填，记清进货渠道" placeholder-class="pos-ph" />
         </view>
       </view>
 
       <!-- 最近进价（功能 14） -->
-      <view v-if="purchases.length" class="ui-card">
-        <view class="ui-label">最近进价</view>
+      <view v-if="purchases.length" class="pos-card ed-card">
+        <view class="pos-label">最近进价</view>
         <view v-for="pu in purchases" :key="pu.id" class="pc-row">
-          <text class="pc-sub ui-num">+{{ pu.qty }} @ ¥{{ fmt(pu.cost) }}</text>
-          <text v-if="pu.supplier" class="pc-sub ui-truncate">{{ pu.supplier }}</text>
-          <text class="pc-time ui-num">{{ fmtTime(pu.created_at) }}</text>
+          <text class="pc-sub pos-num">+{{ pu.qty }} @ ¥{{ fmt(pu.cost) }}</text>
+          <text v-if="pu.supplier" class="pc-sub pos-truncate">{{ pu.supplier }}</text>
+          <text class="pc-time pos-num">{{ fmtTime(pu.created_at) }}</text>
         </view>
       </view>
 
-      <!-- 底部操作 -->
-      <view class="actions">
-        <view v-if="!form.id" class="ui-btn ui-btn--line ui-btn--lg actions-more" @click="save(true)">保存并继续</view>
-        <view class="ui-btn ui-btn--lg actions-save" @click="save(false)">保存</view>
-      </view>
       <view v-if="form.id" class="remove" @click="remove">删除（停售，保留历史销售记录）</view>
-      <view class="bottom-gap"></view>
+    </view>
+
+    <!-- 吸底操作 -->
+    <view class="ed-foot">
+      <view v-if="!form.id" class="pos-btn pos-btn--line ed-foot__again" @click="save(true)">保存并继续</view>
+      <view class="pos-btn pos-btn--lg ed-foot__save" @click="save(false)">
+        <pos-icon name="check" :size="18" color="#FFFFFF" />
+        保存商品
+      </view>
     </view>
   </view>
 </template>
@@ -156,10 +183,25 @@
 <script>
 import { select, exec, esc } from '@/utils/db.js'
 import { fmt } from '@/utils/money.js'
+import { persistImage } from '@/utils/photo.js'
+
+const DEFAULT_CATEGORIES = ['饮料', '零食', '日用', '烟酒']
+const UNITS = ['件', '瓶', '包', '袋', '盒', '罐', '个', '斤']
+/* 设计稿自带商品实拍图，作为内置图库供直接选用（避免用占位符凑图） */
+const GALLERY = [
+  { label: '矿泉水', path: '/static/products/product-water.jpg' },
+  { label: '抽纸', path: '/static/products/product-tissue.jpg' },
+  { label: '泡面', path: '/static/products/product-noodles.jpg' },
+  { label: '火腿肠', path: '/static/products/product-sausage.jpg' },
+  { label: '香烟', path: '/static/products/product-cigarette.jpg' },
+  { label: '购物袋', path: '/static/products/product-bag.jpg' },
+  { label: '打火机', path: '/static/products/product-lighter.jpg' }
+]
 
 const EMPTY_FORM = () => ({
   id: null, barcode: '', name: '', price: '', cost: '', stock: '', low_stock_threshold: '',
-  unit_type: 'fixed', plu: '', is_quick: 0, supplier: '', category: '', shelf_no: '', expire_date: ''
+  unit_type: 'fixed', plu: '', is_quick: 0, supplier: '', category: '', shelf_no: '',
+  expire_date: '', spec: '', unit: '件', image: '', expire_warn_days: 30
 })
 
 export default {
@@ -168,7 +210,10 @@ export default {
       form: EMPTY_FORM(),
       purchases: [],
       categories: [],
-      keepExpire: false
+      keepExpire: false,
+      units: UNITS,
+      gallery: GALLERY,
+      uploading: false
     }
   },
   onLoad(query) {
@@ -186,6 +231,19 @@ export default {
     },
     profitPerUnit() {
       return Math.max(0, (Number(this.form.price) || 0) - (Number(this.form.cost) || 0))
+    },
+    /** 常用分类 + 已有分类去重 */
+    allCategories() {
+      const set = []
+      DEFAULT_CATEGORIES.concat(this.categories).forEach(c => {
+        if (c && !set.includes(c)) set.push(c)
+      })
+      return set
+    },
+    unitIndex() {
+      const u = this.form.unit_type === 'weight' ? '斤' : (this.form.unit || '件')
+      const i = this.units.indexOf(u)
+      return i >= 0 ? i : 0
     }
   },
   methods: {
@@ -223,6 +281,53 @@ export default {
         console.error('加载进货记录失败', e)
       }
     },
+    /** 拍摄/选择商品照片并持久化到应用私有目录 */
+    pickPhoto() {
+      if (this.uploading) return
+      uni.chooseImage({
+        count: 1,
+        sizeType: ['compressed'],
+        sourceType: ['camera', 'album'],
+        success: async res => {
+          const path = res.tempFilePaths && res.tempFilePaths[0]
+          if (!path) return
+          this.uploading = true
+          try {
+            this.form.image = await persistImage(path)
+          } catch (e) {
+            console.error('保存商品照片失败', e)
+            uni.showToast({ title: '照片保存失败', icon: 'none' })
+          } finally {
+            this.uploading = false
+          }
+        },
+        fail: () => {}
+      })
+    },
+    /** 从设计稿内置图库选图 */
+    chooseGallery() {
+      uni.showActionSheet({
+        itemList: this.gallery.map(g => g.label),
+        success: res => {
+          const g = this.gallery[res.tapIndex]
+          if (g) this.form.image = g.path
+        }
+      })
+    },
+    addCategory() {
+      uni.showModal({
+        title: '新增分类',
+        editable: true,
+        placeholderText: '如：生鲜',
+        success: r => {
+          if (!r.confirm) return
+          const v = String(r.content || '').trim()
+          if (!v) return
+          if (!this.categories.includes(v)) this.categories.push(v)
+          this.form.category = v
+        }
+      })
+    },
     scanCode() {
       uni.scanCode({
         success: res => { this.form.barcode = String(res.result || '').trim() },
@@ -232,6 +337,11 @@ export default {
     stepStock(d) {
       const s = (Number(this.form.stock) || 0) + d
       this.form.stock = Math.max(0, s)
+    },
+    onUnitChange(e) {
+      const unit = this.units[Number(e.detail.value)] || '件'
+      this.form.unit = unit
+      this.form.unit_type = unit === '斤' ? 'weight' : 'fixed'
     },
     onQuickChange(e) {
       this.form.is_quick = e.detail.value ? 1 : 0
@@ -270,25 +380,31 @@ export default {
             return
           }
         }
+        const warnDays = Number(f.expire_warn_days)
+        const expireWarn = Number.isInteger(warnDays) && warnDays > 0 ? warnDays : 30
+        const unit = f.unit_type === 'weight' ? '斤' : (f.unit || '件')
         if (f.id) {
           await exec(`UPDATE products SET barcode=${esc(f.barcode)}, name=${esc(f.name)},
             price=${Number(f.price)}, cost=${Number(f.cost) || 0}, stock=${Number(f.stock) || 0},
             low_stock_threshold=${threshold}, unit_type=${esc(f.unit_type || 'fixed')},
             plu=${esc(plu || null)},
+            spec=${esc(f.spec || null)}, unit=${esc(unit)}, image=${esc(f.image || null)},
+            expire_warn_days=${expireWarn},
             is_quick=${f.is_quick ? 1 : 0},
             supplier=${esc(f.supplier || null)}, category=${esc(f.category || null)},
             shelf_no=${esc(f.shelf_no || null)}, expire_date=${esc(f.expire_date || null)},
             updated_at=${now} WHERE id=${f.id}`)
         } else {
-          await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, plu, is_quick, supplier, category, shelf_no, expire_date, created_at, updated_at)
+          await exec(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, plu, spec, unit, image, expire_warn_days, is_quick, supplier, category, shelf_no, expire_date, created_at, updated_at)
             VALUES (${esc(f.barcode)}, ${esc(f.name)}, ${Number(f.price)}, ${Number(f.cost) || 0},
-            ${Number(f.stock) || 0}, ${threshold}, ${esc(f.unit_type || 'fixed')}, ${esc(plu || null)}, ${f.is_quick ? 1 : 0},
+            ${Number(f.stock) || 0}, ${threshold}, ${esc(f.unit_type || 'fixed')}, ${esc(plu || null)},
+            ${esc(f.spec || null)}, ${esc(unit)}, ${esc(f.image || null)}, ${expireWarn}, ${f.is_quick ? 1 : 0},
             ${esc(f.supplier || null)}, ${esc(f.category || null)}, ${esc(f.shelf_no || null)}, ${esc(f.expire_date || null)}, ${now}, ${now})`)
         }
         uni.showToast({ title: '已保存', icon: 'success' })
         if (again) {
           // 保留分类/计价方式，方便连续录同一类商品
-          this.form = { ...EMPTY_FORM(), category: f.category, unit_type: f.unit_type, supplier: f.supplier }
+          this.form = { ...EMPTY_FORM(), category: f.category, unit_type: f.unit_type, unit: unit, supplier: f.supplier }
           this.keepExpire = false
           return
         }
@@ -324,65 +440,108 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.barcode-row { display: flex; align-items: center; gap: 16rpx; margin-top: 10rpx; }
-.barcode-input { flex: 1 1 auto; height: 96rpx; font-size: 34rpx; letter-spacing: 0.04em; }
-.barcode-scan { height: 96rpx; border-radius: $r-md; padding: 0 28rpx; flex-shrink: 0; }
-.hint { font-size: 21rpx; color: $c-ink-400; margin-top: 12rpx; line-height: 1.4; }
+.ed-topbar { padding: 4rpx 27rpx 15rpx; }
+.ed-body { padding: 0 27rpx 15rpx; gap: 15rpx; padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
+.ed-save-top {
+  height: 64rpx; padding: 0 24rpx; border-radius: 999rpx;
+  border: 1rpx solid var(--pos-border); background: var(--pos-card);
+  color: var(--pos-ink-700); font-size: 23rpx; font-weight: 600;
+  display: flex; align-items: center; flex-shrink: 0;
+}
 
-.form-card { display: flex; flex-direction: column; gap: 24rpx; }
-.form-card .ui-input { height: 80rpx; }
-.cat-scroll { margin: 0 -4rpx; }
+/* 照片卡：虚线蓝框 */
+.photo {
+  position: relative; border: 1rpx dashed var(--pos-primary-300); border-radius: 31rpx;
+  background: var(--pos-primary-50); min-height: 190rpx;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.photo__img { width: 100%; height: 190rpx; display: block; }
+.photo__empty { display: flex; flex-direction: column; align-items: center; gap: 6rpx; padding: 24rpx; }
+.photo__title { font-size: 25rpx; font-weight: 600; color: var(--pos-primary-700); }
+.photo__sub { font-size: 21rpx; color: var(--pos-ink-500); }
+.photo__retake {
+  position: absolute; right: 15rpx; bottom: 15rpx; padding: 6rpx 16rpx; border-radius: 999rpx;
+  background: rgba(22, 24, 29, 0.66); color: #FFFFFF; font-size: 19rpx;
+}
+.photo__note {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 19rpx; color: var(--pos-ink-400); margin-top: -8rpx;
+}
+.photo__pick { color: var(--pos-primary-600); font-weight: 600; }
+
+.ed-card { padding: 19rpx 23rpx 21rpx; display: flex; flex-direction: column; gap: 19rpx; }
+.code-row { display: flex; align-items: center; gap: 12rpx; }
+.code-input { flex: 1 1 auto; }
+.code-scan {
+  height: 92rpx; padding: 0 23rpx; border-radius: 19rpx; flex-shrink: 0;
+  background: var(--pos-primary-50); border: 1rpx solid var(--pos-primary-100);
+  color: var(--pos-primary-700); font-size: 25rpx; font-weight: 600;
+  display: flex; align-items: center; gap: 8rpx;
+}
+
+.cat-scroll { margin: 0 -4rpx; white-space: nowrap; }
 .cat-row { display: flex; gap: 12rpx; padding: 2rpx 4rpx; }
-.cat-row .ui-chip { flex-shrink: 0; height: 56rpx; }
+.cat-chip { flex-shrink: 0; }
+.cat-chip--add { color: var(--pos-primary-700); border-style: dashed; }
 
-/* 价格两栏 */
-.price-grid { display: flex; gap: 20rpx; }
+.price-grid { display: flex; gap: 15rpx; }
 .price-cell { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10rpx; }
-.price-input {
-  height: 100rpx; border: 1rpx solid $c-line; border-radius: $r-md; padding: 0 22rpx;
-  font-size: 40rpx; font-weight: 700; color: $c-ink-900; background: #fff;
+.price-box {
+  display: flex; align-items: center; gap: 4rpx; height: 92rpx; padding: 0 19rpx;
+  border: 1rpx solid var(--pos-input); border-radius: 19rpx; background: var(--pos-card);
+  box-sizing: border-box;
 }
-.price-input--main { color: $c-primary-600; border-color: $c-primary-200; background: $c-primary-50; }
-.margin-line {
-  display: flex; align-items: baseline; gap: 12rpx; margin-top: 20rpx;
-  padding-top: 18rpx; border-top: 1rpx dashed $c-line; font-size: 23rpx;
-}
-.margin-num { font-size: 30rpx; font-weight: 700; color: $c-success; }
-.margin-num.is-bad { color: $c-error; }
-.margin-gap { margin-left: auto; font-size: 22rpx; }
+.price-box--main { border-color: var(--pos-primary-200); background: var(--pos-primary-50); }
+.price-pre { font-size: 25rpx; color: var(--pos-ink-400); }
+.price-input { flex: 1 1 auto; height: 100%; font-size: 34rpx; font-weight: 700; color: var(--pos-ink-900); }
+.price-box--main .price-input { color: var(--pos-primary-600); }
+.margin-line { padding-top: 4rpx; }
+.margin-num { font-size: 21rpx; font-weight: 600; color: var(--pos-state-success); }
+.margin-num.is-bad { color: var(--pos-state-error); }
 
-/* 库存步进 */
-.stock-row { display: flex; align-items: center; gap: 16rpx; }
-.stock-input { flex: 1 1 auto; text-align: center; height: 80rpx; font-size: 32rpx; font-weight: 700; }
+.stock-row { display: flex; align-items: center; gap: 12rpx; }
+.stock-input { flex: 1 1 auto; text-align: center; font-size: 31rpx; font-weight: 700; }
 .stock-step {
-  width: 80rpx; height: 80rpx; flex-shrink: 0; border-radius: $r-md;
-  border: 1rpx solid $c-line; background: $c-paper-soft;
+  width: 77rpx; height: 92rpx; flex-shrink: 0; border-radius: 19rpx;
+  border: 1rpx solid var(--pos-border); background: var(--pos-paper-soft);
   display: flex; align-items: center; justify-content: center;
 }
-.seg-row { display: flex; gap: 12rpx; }
+.unit-picker {
+  display: flex; align-items: center; gap: 6rpx; height: 92rpx; padding: 0 19rpx;
+  border: 1rpx solid var(--pos-input); border-radius: 19rpx; background: var(--pos-card);
+  font-size: 25rpx; color: var(--pos-ink-900); box-sizing: border-box; flex-shrink: 0;
+}
 
-/* 开关行 */
-.switch-row { display: flex; align-items: center; gap: 16rpx; }
-.switch-title { font-size: 26rpx; font-weight: 500; color: $c-ink-900; }
-.switch-sub { font-size: 21rpx; color: $c-ink-400; margin-top: 2rpx; }
+.switch-row { display: flex; align-items: center; gap: 15rpx; }
+.switch-title { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); }
+.switch-sub { font-size: 21rpx; color: var(--pos-ink-400); margin-top: 2rpx; }
+.expire-row { display: flex; align-items: center; gap: 15rpx; }
 .date-value {
-  height: 80rpx; line-height: 80rpx; padding: 0 24rpx; border: 1rpx solid $c-line;
-  border-radius: $r-md; font-size: 26rpx; color: $c-ink-900;
+  height: 80rpx; line-height: 80rpx; padding: 0 23rpx; border: 1rpx solid var(--pos-border);
+  border-radius: 19rpx; font-size: 25rpx; color: var(--pos-ink-900); background: var(--pos-paper-soft);
+}
+.warn-days { display: flex; align-items: center; gap: 6rpx; }
+.warn-input {
+  width: 90rpx; height: 64rpx; text-align: center; border: 1rpx solid var(--pos-border);
+  border-radius: 12rpx; font-size: 25rpx; color: var(--pos-ink-900);
 }
 
-/* 最近进价 */
-.pc-row { display: flex; align-items: center; gap: 16rpx; padding: 12rpx 0; border-top: 1rpx solid $c-line-soft; }
+.more-title { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-700); letter-spacing: 0.02em; }
+.pc-row { display: flex; align-items: center; gap: 15rpx; padding: 12rpx 0; border-top: 1rpx solid var(--pos-line-soft); }
 .pc-row:first-of-type { border-top: none; }
-.pc-sub { font-size: 24rpx; color: $c-ink-700; }
-.pc-sub:first-child { min-width: 200rpx; flex-shrink: 0; }
-.pc-time { margin-left: auto; font-size: 21rpx; color: $c-ink-400; flex-shrink: 0; }
+.pc-sub { font-size: 23rpx; color: var(--pos-ink-700); }
+.pc-sub:first-child { min-width: 190rpx; flex-shrink: 0; }
+.pc-time { margin-left: auto; font-size: 19rpx; color: var(--pos-ink-400); flex-shrink: 0; }
 
-/* 底部操作 */
-.actions { display: flex; gap: 16rpx; margin-top: 8rpx; }
-.actions-more { flex: 0 0 240rpx; }
-.actions-save { flex: 1 1 auto; }
-.remove {
-  text-align: center; padding: 24rpx 0 8rpx; font-size: 24rpx; color: $c-error;
+.remove { text-align: center; padding: 19rpx 0 8rpx; font-size: 23rpx; color: var(--pos-state-error); }
+
+.ed-foot {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+  display: flex; align-items: center; gap: 15rpx;
+  padding: 15rpx 27rpx calc(15rpx + env(safe-area-inset-bottom));
+  background: var(--pos-card); border-top: 1rpx solid var(--pos-border);
+  box-sizing: border-box;
 }
-.bottom-gap { height: 24rpx; }
+.ed-foot__again { flex: 0 0 240rpx; height: 108rpx; }
+.ed-foot__save { flex: 1 1 auto; }
 </style>

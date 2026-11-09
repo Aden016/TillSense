@@ -9,6 +9,11 @@ export function roundOffToJiao(cents) {
   return Math.floor(cents / 10) * 10
 }
 
+/** 去尾到元：2090 分 → 2000 分（设计稿“抹去 ¥0.90”的口径） */
+export function roundOffToYuan(cents) {
+  return Math.floor(cents / 100) * 100
+}
+
 /**
  * 整单优惠（折扣与直减互斥，都传时以折扣为准，页面层保证只传一个）
  * @param {object} p

@@ -18,11 +18,11 @@ await run('低库存 → 补货建议', () => {
 })
 await run('滞销 → 促销建议', () => {
   const a = buildAdvice({ lowStock: [], top: [], slow: [{ name: 'C' }, { name: 'D' }, { name: 'E' }] })
-  assert.ok(a.some(s => s.includes('3 个商品近 7 日无销量') && s.includes('促销')))
+  assert.ok(a.some(s => s.includes('3 个商品超过 5 天没动销') && s.includes('促销')))
 })
 await run('畅销 → 报数建议', () => {
   const a = buildAdvice({ lowStock: [], top: [[1, 9]], slow: [] })
-  assert.ok(a.some(s => s.includes('最畅销商品近 7 日售出 9 件')))
+  assert.ok(a.some(s => s.includes('最畅销商品售出 9 件')))
 })
 await run('三者齐全 → 三条建议', () => {
   const a = buildAdvice({
@@ -67,7 +67,7 @@ await run('有过期商品 → 立即处理提醒', () => {
   const a = buildAdvice({ lowStock: [], top: [], slow: [], expiring: { expired: 2, soon: 0 } })
   assert.ok(a.some(s => s.includes('已过期') && s.includes('2')))
 })
-await run('7 天内临期 → 临期提醒（过期与临期只出一条合并提醒）', () => {
+await run('临期商品 → 临期提醒（过期与临期只出一条合并提醒）', () => {
   const a = buildAdvice({ lowStock: [], top: [], slow: [], expiring: { expired: 0, soon: 3 } })
   assert.ok(a.some(s => s.includes('临期') && s.includes('3')))
 })

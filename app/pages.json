@@ -57,6 +57,10 @@
     {
       "path": "pages/more/more",
       "style": { "navigationBarTitleText": "功能中心" }
+    },
+    {
+      "path": "pages/holds/holds",
+      "style": { "navigationBarTitleText": "挂单" }
     }
   ],
   "tabBar": {
