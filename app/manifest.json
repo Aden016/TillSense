@@ -9,11 +9,6 @@
     "usingComponents": true,
     "nvueStyleCompiler": "uni-app",
     "compilerVersion": 3,
-    "screenOrientation": [
-      "portrait-primary",
-      "landscape-primary",
-      "landscape-secondary"
-    ],
     "splashscreen": {
       "alwaysShowBeforeRender": true,
       "waiting": true,

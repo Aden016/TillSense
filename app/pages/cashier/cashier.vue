@@ -237,22 +237,15 @@ export default {
     goMore() {
       uni.navigateTo({ url: '/pages/more/more' })
     },
-    /** 今日销售额、订单数与日目标（功能 21）。销售额口径：status='ok' 订单合计减退款冲减 */
+    /** 今日销售额、订单数与日目标（功能 21） */
     async loadTarget() {
       try {
         const since = rangeSince('今日')
-        const [rows, refundRows, setting] = await Promise.all([
+        const [rows, setting] = await Promise.all([
           select(`SELECT COUNT(*) AS c, IFNULL(SUM(total), 0) AS s FROM orders WHERE created_at >= ${since} AND status = 'ok'`),
-          select(
-            `SELECT IFNULL(SUM(r.amount), 0) AS s FROM refunds r
-             JOIN orders o ON o.id = r.order_id
-             WHERE r.created_at >= ${since} AND o.status = 'ok'`
-          ),
           select(`SELECT value FROM settings WHERE key = 'daily_target'`)
         ])
-        this.todaySales = Math.max(0,
-          (Number(rows[0] && rows[0].s) || 0) - (Number(refundRows[0] && refundRows[0].s) || 0)
-        )
+        this.todaySales = Number(rows[0] && rows[0].s) || 0
         this.todayOrders = Number(rows[0] && rows[0].c) || 0
         const t = Number(setting.length && setting[0].value)
         this.dailyTarget = Number.isFinite(t) && t > 0 ? t : 0
@@ -274,11 +267,9 @@ export default {
       }
     },
     scan() {
-      uni.navigateTo({
-        url: '/pages/scan/scan',
-        events: {
-          scanResult: code => this.handleBarcode(code)
-        }
+      uni.scanCode({
+        success: res => this.handleBarcode(res.result),
+        fail: () => {} // 用户取消/识别失败：静默返回
       })
     },
     async handleBarcode(barcode) {
@@ -440,6 +431,7 @@ export default {
 .cash-topbar { padding: 31rpx 27rpx 15rpx; }
 .cash-body { padding: 0 27rpx 15rpx; gap: 15rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
 .cash-body--settle { padding-bottom: 280rpx; }
+
 
 .rev { padding: 19rpx 27rpx 21rpx; }
 .rev__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 23rpx; }

@@ -80,12 +80,12 @@ await run('rangeSince：未知范围抛错', () => {
 // —— 批次 B：summarize 支持单商品退货扣减（功能 7 报表冲减） ——
 await run('summarize：refunds 扣减销售额与毛利，orderCount 不变', () => {
   const orders = [{ total: 10, cost_total: 6, item_count: 2 }]
-  const refunds = [{ amount: 3.5, cost: 2, qty: 1 }]
+  const refunds = [{ amount: 3.5, cost: 2 }]
   const s = summarize(orders, refunds)
   assert.strictEqual(s.sales, 6.5)
   assert.strictEqual(s.profit, 2.5)   // (10-6) - (3.5-2)
   assert.strictEqual(s.orderCount, 1, '单商品退不减订单数')
-  assert.strictEqual(s.itemCount, 1)
+  assert.strictEqual(s.itemCount, 2)
 })
 await run('summarize：多笔退款累计扣减，分位整算', () => {
   const orders = [{ total: 30.3, cost_total: 20.01, item_count: 5 }]
@@ -141,14 +141,6 @@ await run('avgTicket：除不尽分位整算', () => {
 await run('avgTicket：空数组返回 0', () => {
   assert.deepStrictEqual(avgTicket([]), { avgPrice: 0, itemsPerOrder: 0 })
 })
-await run('avgTicket：部分退货后按净销售额和净件数计算', () => {
-  const t = avgTicket(
-    [{ total: 30, item_count: 4 }],
-    [{ amount: 6, qty: 1 }]
-  )
-  assert.strictEqual(t.avgPrice, 24)
-  assert.strictEqual(t.itemsPerOrder, 3)
-})
 
 // —— 批次 C：支付方式汇总（功能 17） ——
 await run('payBreakdown：按 pay_type 聚合金额与笔数，按金额降序', () => {
@@ -167,40 +159,9 @@ await run('payBreakdown：按 pay_type 聚合金额与笔数，按金额降序',
 await run('payBreakdown：空数组返回空', () => {
   assert.deepStrictEqual(payBreakdown([]), [])
 })
-await run('payBreakdown：按原订单支付方式冲减退款', () => {
-  const rows = payBreakdown(
-    [{ pay_type: 'cash', total: 20 }, { pay_type: 'wechat', total: 30 }],
-    [{ pay_type: 'cash', amount: 5 }]
-  )
-  assert.deepStrictEqual(rows, [
-    { payType: 'wechat', count: 1, total: 30 },
-    { payType: 'cash', count: 1, total: 15 }
-  ])
-})
-
-// —— 退货后的净销售明细：排行榜、滞销和毛利使用净数量 ——
-import { netOrderItems, profitRanking, pickLossMakers } from '../app/utils/stats.js'
-await run('netOrderItems：按订单+商品扣减退款数量并移除全退明细', () => {
-  const items = [
-    { order_id: 1, product_id: 1, qty: 3 },
-    { order_id: 1, product_id: 2, qty: 2 }
-  ]
-  const refunds = [
-    { order_id: 1, product_id: 1, qty: 1 },
-    { order_id: 1, product_id: 2, qty: 2 }
-  ]
-  const net = netOrderItems(items, refunds)
-  assert.deepStrictEqual(net, [{ order_id: 1, product_id: 1, qty: 2 }])
-})
-await run('netOrderItems：称重小数退款可按三位精度扣减', () => {
-  const net = netOrderItems(
-    [{ order_id: 2, product_id: 9, qty: 1.5 }],
-    [{ order_id: 2, product_id: 9, qty: 0.25 }]
-  )
-  assert.strictEqual(net[0].qty, 1.25)
-})
 
 // —— 批次 C：商品毛利排行（功能 18） ——
+import { profitRanking, pickLossMakers } from '../app/utils/stats.js'
 await run('profitRanking：按商品聚合销售额/成本/毛利/毛利率，按毛利降序', () => {
   const items = [
     { product_id: 1, name: '可乐', price: 3, cost: 2, qty: 10 },

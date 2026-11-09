@@ -50,30 +50,13 @@ await run('功能中心：次要功能页面均已注册，入口不在 tabBar',
   for (const p of [
     'pages/ledger/ledger', 'pages/reservations/reservations', 'pages/orders/orders',
     'pages/suppliers/suppliers', 'pages/data/data', 'pages/tools/simulator',
-    'pages/more/more', 'pages/advice/advice', 'pages/holds/holds',
-    'pages/stocktake/stocktake', 'pages/logs/logs'
+    'pages/more/more', 'pages/advice/advice', 'pages/holds/holds'
   ]) {
     assert.ok(registered.has(p), `页面未注册: ${p}`)
   }
   const tabPaths = pagesJson.tabBar.list.map(t => t.pagePath)
   assert.ok(!tabPaths.includes('pages/more/more'), '功能中心不应占用 tab')
   assert.ok(!tabPaths.includes('pages/advice/advice'), '经营建议不应占用 tab')
-})
-
-await run('横屏扫码：扫码页提供两个直达入口且收银页无方向按钮', () => {
-  const manifest = JSON.parse(readFileSync(join(appDir, 'manifest.json'), 'utf8'))
-  assert.ok(manifest['app-plus'].screenOrientation.includes('landscape-primary'))
-  assert.ok(pagesJson.pages.some(p => p.path === 'pages/scan/scan'))
-  const scan = readFileSync(join(appDir, 'pages/scan/scan.vue'), 'utf8')
-  assert.match(scan, /lockOrientation/)
-  assert.match(scan, /竖屏扫码/)
-  assert.match(scan, /横屏扫码/)
-  assert.match(scan, /startScan\('portrait'\)/)
-  assert.match(scan, /startScan\('landscape'\)/)
-  assert.match(scan, /scanResult/)
-  const cashier = readFileSync(join(appDir, 'pages/cashier/cashier.vue'), 'utf8')
-  assert.doesNotMatch(cashier, /toggleOrientation|plus\.screen\.lockOrientation/)
-  assert.match(cashier, /pages\/scan\/scan/)
 })
 
 await run('easycom：uni-icons 映射目标文件存在', () => {

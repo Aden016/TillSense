@@ -52,12 +52,12 @@ await run('transaction：中途失败回滚并抛原错误', async () => {
 })
 
 // —— 批次 A：ensureColumns 老库无损迁移 ——
-await run('ensureColumns：全缺列时按序执行 16 条 ALTER', async () => {
+await run('ensureColumns：全缺列时按序执行 15 条 ALTER', async () => {
   executed.length = 0
   pragmaCols = { products: [], orders: [], order_items: [] }   // purchases 未定义也按缺列补
   await ensureColumns()
   const alters = executed.filter(s => s.startsWith('ALTER TABLE'))
-  assert.strictEqual(alters.length, 16)
+  assert.strictEqual(alters.length, 15)
   assert.ok(alters.some(s => s.includes("ADD COLUMN unit_type TEXT DEFAULT 'fixed'")))
   assert.ok(alters.some(s => s.includes('ADD COLUMN is_quick')))
   assert.ok(alters.some(s => s.includes('ADD COLUMN discount_total')))
@@ -69,12 +69,11 @@ await run('ensureColumns：全缺列时按序执行 16 条 ALTER', async () => {
   assert.ok(alters.some(s => s.includes('ADD COLUMN shelf_no')))
   assert.ok(alters.some(s => s.includes('ADD COLUMN expire_date')))
   assert.ok(alters.some(s => s.includes('ALTER TABLE products ADD COLUMN plu TEXT')), '功能 8：秤码编码列')
-  // 设计稿：规格/单位/照片/临期提醒天数；退款关联订单明细
+  // 设计稿：规格/单位/照片/临期提醒天数
   assert.ok(alters.some(s => s.includes('ADD COLUMN spec TEXT')))
   assert.ok(alters.some(s => s.includes('ADD COLUMN unit TEXT')))
   assert.ok(alters.some(s => s.includes('ADD COLUMN image TEXT')))
   assert.ok(alters.some(s => s.includes('ADD COLUMN expire_warn_days INTEGER DEFAULT 30')))
-  assert.ok(alters.some(s => s.includes('ALTER TABLE refunds ADD COLUMN order_item_id INTEGER')), '退款关联订单明细')
 })
 await run('ensureColumns：列已存在时不执行 ALTER（幂等）', async () => {
   executed.length = 0
@@ -82,8 +81,7 @@ await run('ensureColumns：列已存在时不执行 ALTER（幂等）', async ()
     products: [{ name: 'unit_type' }, { name: 'is_quick' }, { name: 'supplier' }, { name: 'category' }, { name: 'shelf_no' }, { name: 'expire_date' }, { name: 'plu' }, { name: 'spec' }, { name: 'unit' }, { name: 'image' }, { name: 'expire_warn_days' }],
     orders: [{ name: 'discount_total' }, { name: 'status' }],
     order_items: [{ name: 'price_orig' }],
-    purchases: [{ name: 'supplier' }],
-    refunds: [{ name: 'order_item_id' }]
+    purchases: [{ name: 'supplier' }]
   }
   await ensureColumns()
   assert.strictEqual(executed.filter(s => s.startsWith('ALTER')).length, 0)
@@ -93,13 +91,12 @@ await run('ensureColumns：部分缺列只补缺的', async () => {
   pragmaCols = { products: [{ name: 'unit_type' }], orders: [], order_items: [{ name: 'price_orig' }] }
   await ensureColumns()
   const alters = executed.filter(s => s.startsWith('ALTER'))
-  // products: is_quick + supplier + category + shelf_no + expire_date + plu + spec/unit/image/expire_warn_days = 10；orders: 2；purchases(缺表): supplier = 1；refunds: order_item_id = 1
-  assert.strictEqual(alters.length, 14)
+  // products: is_quick + supplier + category + shelf_no + expire_date + plu + spec/unit/image/expire_warn_days = 10；orders: 2；purchases(缺表): supplier = 1
+  assert.strictEqual(alters.length, 13)
   assert.ok(alters.every(s =>
     s.includes('is_quick') || s.includes('discount_total') || s.includes('status') || s.includes('supplier') ||
     s.includes('category') || s.includes('shelf_no') || s.includes('expire_date') || s.includes('plu') ||
-    s.includes('spec') || s.includes('unit') || s.includes('image') || s.includes('expire_warn_days') ||
-    s.includes('order_item_id')
+    s.includes('spec') || s.includes('unit') || s.includes('image') || s.includes('expire_warn_days')
   ))
 })
 
@@ -112,7 +109,7 @@ await run('ensureColumns：ALTER 报 duplicate column 视为成功', async () =>
   failOn = null
   failError = null
   const alters = executed.filter(s => s.startsWith('ALTER TABLE'))
-  assert.strictEqual(alters.length, 16, '其余 15 条照常执行')
+  assert.strictEqual(alters.length, 15, '其余 14 条照常执行')
 })
 
 // —— 批次 B：orders.status 迁移 + 新表 ——
@@ -126,8 +123,8 @@ await run('ensureColumns：orders 缺 status 列时补齐', async () => {
   }
   await ensureColumns()
   const alters = executed.filter(s => s.startsWith('ALTER'))
-  assert.strictEqual(alters.length, 2)
-  assert.ok(alters.some(s => /ALTER TABLE orders ADD COLUMN status TEXT DEFAULT 'ok'/.test(s)))
+  assert.strictEqual(alters.length, 1)
+  assert.match(alters[0], /ALTER TABLE orders ADD COLUMN status TEXT DEFAULT 'ok'/)
 })
 await run('initDB：建 op_logs/purchases/refunds 三张新表', async () => {
   executed.length = 0
@@ -139,7 +136,6 @@ await run('initDB：建 op_logs/purchases/refunds 三张新表', async () => {
   assert.match(tables, /CREATE TABLE IF NOT EXISTS refunds/, '含 refunds')
   assert.match(tables, /action TEXT NOT NULL/, 'op_logs.action 非空')
   assert.match(tables, /cost REAL DEFAULT 0/, 'refunds.cost 默认 0（整单退无退款行，单商品退记成本冲毛利）')
-  assert.match(tables, /order_item_id INTEGER/, 'refunds 精确关联订单明细')
 })
 
 // —— 批次 C：settings 键值配置表 ——
