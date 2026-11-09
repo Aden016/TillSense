@@ -10,7 +10,7 @@
           <pos-icon name="search" :size="18" />
         </view>
         <view class="pd-new" hover-class="card-press" :hover-stay-time="80" @click="addNew">
-          <pos-icon name="plus" :size="16" color="#1E40AF" />
+          <pos-icon name="plus" :size="16" color="#FFFFFF" />
           <text>新建</text>
         </view>
       </view>
@@ -35,13 +35,9 @@
 
       <!-- 库存预警：直连建议页补货清单 -->
       <view v-if="lowCount" class="alert" hover-class="card-press" :hover-stay-time="80" @click="goAdvice">
-        <view class="alert__icon"><pos-icon name="alert-triangle" :size="16" color="#D97706" /></view>
-        <view class="pos-grow alert__text">
-          <view class="alert__title">{{ lowSummary }}</view>
-          <view class="alert__sub">建议今天补货，避免收银时断货</view>
-        </view>
+        <pos-icon name="alert-triangle" :size="16" color="#D97706" />
+        <text class="pos-grow alert__text">{{ lowSummary }}</text>
         <text class="alert__go">补货</text>
-        <pos-icon name="chevron-right" :size="16" color="#D97706" />
       </view>
 
       <view v-if="!filtered.length" class="pos-card pos-card--flat pd-empty">
@@ -57,15 +53,15 @@
             <view class="pos-grow prod__main">
               <view class="prod__name">
                 <text class="pos-truncate">{{ p.name }}</text>
+                <text v-if="specOf(p)" class="prod__unit">{{ specOf(p) }}</text>
                 <text
                   v-for="t in tagsOf(p)" :key="t.text"
-                  class="pos-tag" :class="t.cls"
+                  class="pos-tag prod__tag" :class="t.cls"
                 >{{ t.text }}</text>
               </view>
-              <view v-if="specOf(p)" class="prod__spec">{{ specOf(p) }}</view>
               <view class="prod__meta pos-num">
-                <text v-if="p.shelf_no">{{ p.shelf_no }} · </text>
-                <text :class="{ 'prod__meta--low': lowStockOf(p) }">库存 {{ p.stock }}{{ p.unit_type === 'weight' ? ' 斤' : (p.unit || '') }}</text>
+                <text v-if="p.shelf_no">货架 {{ p.shelf_no }} · </text>
+                <text :class="{ 'prod__meta--low': lowStockOf(p) }">库存 {{ p.stock }}{{ unitOf(p) }}</text>
               </view>
             </view>
             <view class="prod__right">
@@ -163,8 +159,12 @@ export default {
     },
     /** 规格行：550ml 瓶装 */
     specOf(p) {
-      if (!p.spec && !p.unit) return ''
-      return `${p.spec || ''}${p.unit ? `${p.unit}装` : ''}`
+      return p.spec || ''
+    },
+    /** 库存单位后缀（设计稿「库存 24 瓶」口径） */
+    unitOf(p) {
+      if (p.unit_type === 'weight') return ' 斤'
+      return p.unit ? ` ${p.unit}` : ''
     },
     /** 毛利率（%），进价为 0 或售价异常时不显示负数误导 */
     marginOf(p) {
@@ -191,9 +191,9 @@ export default {
 .pd-body { padding: 0 31rpx 15rpx; gap: 15rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
 .pd-actions { display: flex; align-items: center; gap: 12rpx; flex-shrink: 0; }
 .pd-new {
-  display: flex; align-items: center; gap: 6rpx; height: 64rpx; padding: 0 20rpx;
-  border-radius: 999rpx; background: var(--pos-primary-50); border: 1rpx solid var(--pos-primary-100);
-  color: var(--pos-primary-700); font-size: 23rpx; font-weight: 600;
+  display: flex; align-items: center; gap: 8rpx; height: 77rpx; padding: 0 27rpx;
+  border-radius: var(--pos-radius-medium); background: var(--pos-primary);
+  color: var(--pos-primary-foreground); font-size: 25rpx; font-weight: 600;
 }
 .pd-search { height: 80rpx; font-size: 26rpx; }
 
@@ -202,26 +202,25 @@ export default {
 .cats__chip { flex-shrink: 0; }
 
 .alert {
-  display: flex; align-items: center; gap: 15rpx; padding: 17rpx 23rpx;
-  border: 1rpx solid #FCE7C2; border-radius: 19rpx; background: #FFFBF3;
-}
-.alert__icon {
-  width: 54rpx; height: 54rpx; border-radius: 12rpx; flex-shrink: 0;
-  background: #FFF4E5; display: flex; align-items: center; justify-content: center;
+  display: flex; align-items: center; gap: 13rpx; padding: 17rpx 23rpx;
+  border: 1rpx solid var(--pos-border); border-radius: 19rpx; background: var(--pos-paper-soft);
+  color: var(--pos-ink-700); font-size: 23rpx;
 }
 .alert__text { min-width: 0; }
-.alert__title { font-size: 23rpx; font-weight: 600; color: #8A5A12; line-height: 1.35; }
-.alert__sub { font-size: 19rpx; color: #A97B33; margin-top: 2rpx; }
-.alert__go { font-size: 23rpx; font-weight: 700; color: var(--pos-state-warning); flex-shrink: 0; }
+.alert__go { color: var(--pos-primary-600); font-weight: 600; flex-shrink: 0; font-size: 23rpx; }
 
 .pd-empty { padding: 60rpx 20rpx; text-align: center; color: var(--pos-ink-400); font-size: 23rpx; }
 
 .list { overflow: hidden; }
-.prod { display: flex; align-items: center; gap: 15rpx; padding: 15rpx 23rpx; }
+.prod { display: flex; align-items: center; gap: 19rpx; padding: 15rpx 23rpx; min-height: 111rpx; }
 .prod__thumb { width: 81rpx; height: 81rpx; border-radius: 12rpx; }
-.prod__main { display: flex; flex-direction: column; gap: 2rpx; }
-.prod__name { display: flex; align-items: center; gap: 8rpx; min-width: 0; font-size: 26rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3; }
-.prod__spec { font-size: 19rpx; color: var(--pos-ink-400); line-height: 1.3; }
+.prod__main { display: flex; flex-direction: column; gap: 4rpx; }
+.prod__name { display: flex; align-items: center; gap: 10rpx; min-width: 0; font-size: 27rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3; }
+.prod__unit {
+  font-size: 19rpx; font-weight: 400; color: var(--pos-ink-400);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.prod__tag { flex-shrink: 0; }
 .prod__meta { font-size: 19rpx; color: var(--pos-ink-400); line-height: 1.3; }
 .prod__meta--low { color: var(--pos-state-error); font-weight: 700; }
 .prod__right { display: flex; flex-direction: column; align-items: flex-end; gap: 2rpx; flex-shrink: 0; }

@@ -6,45 +6,49 @@
         <view class="pos-page-sub">{{ dateLine }} · 数据截至 {{ clock }}</view>
       </view>
       <view class="range-chip" hover-class="card-press" :hover-stay-time="80" @click="pickRange">
-        <pos-icon name="calendar" :size="16" color="#1D4ED8" />
+        <pos-icon name="calendar" :size="16" color="#374151" />
         <text class="range-text">{{ range }}</text>
-        <pos-icon name="chevron-down" :size="14" color="#1D4ED8" />
+        <pos-icon name="chevron-down" :size="12" color="#374151" />
       </view>
     </view>
 
     <view class="pos-body an-body">
       <!-- 营业额 / 目标 / 保本 -->
-      <view class="pos-card pos-card--ink hero">
-        <view class="hero__top">
-          <view class="hero__label-row">
-            <text class="hero__label">{{ range }}营业额</text>
-            <text v-if="compareTag" class="hero__compare" :class="{ 'hero__compare--down': compareDown }">{{ compareTag }}</text>
+      <view class="pos-card hero">
+        <view class="hero__head">
+          <text class="hero__label">{{ range }}营业额</text>
+          <view v-if="compareTag" class="hero__delta" :class="{ 'hero__delta--down': compareDown }">
+            <pos-icon
+              :name="compareDown ? 'trending-down' : 'trending-up'" :size="14"
+              :color="compareDown ? '#E5484D' : '#1D4ED8'"
+            />
+            <text class="pos-num">{{ compareTag }}</text>
+            <text class="hero__delta-note">较昨日</text>
           </view>
-          <view class="hero__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(summary.sales) }}</view>
         </view>
+        <view class="hero__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(summary.sales) }}</view>
 
-        <template v-if="goal">
-          <view class="hero__bar">
-            <view class="hero__bar-fill" :style="{ width: `${goal.percent}%` }"></view>
-            <view v-if="breakEvenPercent !== null" class="hero__bar-mark" :style="{ left: `${breakEvenPercent}%` }"></view>
+        <view v-if="goal" class="goal">
+          <view class="goal__track">
+            <view class="goal__fill" :style="{ width: `${goal.percent}%` }"></view>
+            <view v-if="breakEvenPercent !== null" class="goal__mark" :style="{ left: `${breakEvenPercent}%` }"></view>
           </view>
-          <view class="hero__marks">
+          <view class="goal__labels">
             <text v-if="breakEven != null">保本 ¥{{ fmt(breakEven) }}</text>
             <text v-else>未设固定开支</text>
             <text>日目标 ¥{{ fmt(dailyTarget) }}</text>
           </view>
-          <view class="hero__foot">
-            <text
-              class="hero__tag" :class="breakEven != null && summary.sales >= breakEven ? 'hero__tag--ok' : 'hero__tag--warn'"
-            >
-              {{ breakEvenTag }}
-            </text>
-            <text class="hero__orders">完成 {{ summary.orderCount }} 单 · 目标 {{ goal.percent }}%</text>
-          </view>
-        </template>
-        <view v-else class="hero__foot">
-          <text class="hero__tag hero__tag--warn" @click="editDailyTarget">{{ dailyTarget > 0 ? '日目标仅今日显示' : '设置日目标' }}</text>
-          <text class="hero__orders">完成 {{ summary.orderCount }} 单 · {{ summary.itemCount }} 件</text>
+        </view>
+
+        <view class="hero__foot">
+          <text
+            class="pos-tag"
+            :class="breakEven != null && summary.sales >= breakEven ? 'pos-tag--success' : 'pos-tag--warning'"
+            @click="goal ? null : editDailyTarget()"
+          >{{ breakEvenTag }}</text>
+          <text class="hero__foot-note">
+            {{ goal ? `完成 ${summary.orderCount} 单 · 目标 ${goal.percent}%` : `完成 ${summary.orderCount} 单 · ${summary.itemCount} 件` }}
+          </text>
         </view>
       </view>
 
@@ -62,44 +66,47 @@
       <!-- 毛利排行 -->
       <view class="pos-sect-head">
         <text class="pos-sect-title">毛利排行</text>
-        <text class="pos-sect-meta">TOP {{ profitRank.length || 4 }}</text>
+        <text class="pos-sect-meta">{{ range }} · 前 {{ profitRank.length || 4 }} 名</text>
       </view>
       <view v-if="profitRank.length" class="pos-card rank">
         <view v-for="(r, i) in profitRank" :key="r.productId" class="rank__row">
           <text class="rank__no pos-num">{{ i + 1 }}</text>
-          <view class="pos-grow">
-            <view class="rank__top">
-              <text class="rank__name pos-truncate">{{ r.name }}</text>
-              <text class="rank__profit pos-num">{{ signed(r.profit) }}</text>
-            </view>
-            <view class="rank__bar">
-              <view class="rank__bar-fill" :style="{ width: barWidth(r) }"></view>
-            </view>
-          </view>
+          <text class="rank__name pos-truncate">{{ r.name }}</text>
+          <view class="rank__track"><view class="rank__fill" :style="{ width: barWidth(r) }"></view></view>
+          <text class="rank__val pos-num">{{ signed(r.profit) }}</text>
         </view>
       </view>
       <view v-else class="an-empty">暂无销售数据</view>
 
       <!-- 畅销 / 滞销 -->
+      <view class="pos-sect-head">
+        <text class="pos-sect-title">畅销与滞销</text>
+        <text class="pos-sect-meta">按{{ range }}动销</text>
+      </view>
       <view class="pos-card cols">
-        <view class="cols__item">
-          <view class="cols__title">最畅销</view>
+        <view class="cols__col">
+          <view class="cols__head">
+            <pos-icon name="trending-up" :size="14" color="#2563EB" />
+            <text>畅销</text>
+          </view>
           <view v-if="top.length">
-            <view v-for="(t, i) in top.slice(0, 4)" :key="t[0]" class="cols__row">
-              <text class="cols__no pos-num">{{ i + 1 }}</text>
+            <view v-for="t in top.slice(0, 3)" :key="t[0]" class="cols__row">
               <text class="pos-grow pos-truncate cols__name">{{ nameOf(t[0]) }}</text>
-              <text class="cols__qty pos-num">{{ t[1] }}</text>
+              <text class="cols__val pos-num">{{ t[1] }}{{ unitOf(t[0]) }}</text>
             </view>
           </view>
           <view v-else class="cols__empty">暂无</view>
         </view>
         <view class="cols__divider"></view>
-        <view class="cols__item">
-          <view class="cols__title">滞销</view>
+        <view class="cols__col">
+          <view class="cols__head cols__head--down">
+            <pos-icon name="trending-down" :size="14" color="#6B7280" />
+            <text>滞销</text>
+          </view>
           <view v-if="slow.length">
-            <view v-for="p in slow.slice(0, 4)" :key="p.id" class="cols__row">
+            <view v-for="p in slow.slice(0, 3)" :key="p.id" class="cols__row">
               <text class="pos-grow pos-truncate cols__name">{{ p.name }}</text>
-              <text class="cols__qty pos-num">0</text>
+              <text class="cols__val pos-num">{{ p.stock }}{{ unitOf(p.id) }}</text>
             </view>
             <view class="cols__note">均超 5 天未动销</view>
           </view>
@@ -110,18 +117,21 @@
       <!-- 经营建议 -->
       <view class="pos-sect-head">
         <text class="pos-sect-title">经营建议</text>
-        <text class="pos-sect-meta" @click="goAdvice">全部 ›</text>
+        <text class="pos-sect-meta">按{{ range }}数据生成</text>
       </view>
-      <view v-if="tips.length" class="pos-card advice">
-        <view v-for="(t, i) in tips.slice(0, 3)" :key="i" class="advice__row" hover-class="row-hover" @click="goAdvice">
-          <view class="advice__icon" :class="`advice__icon--${tipTone(t)}`">
+      <view v-if="tips.length" class="advice-list">
+        <view
+          v-for="(t, i) in tips.slice(0, 3)" :key="i"
+          class="advice-item" hover-class="card-press" :hover-stay-time="80" @click="goAdvice"
+        >
+          <view class="advice-item__icon" :class="`advice-item__icon--${tipTone(t)}`">
             <pos-icon :name="tipIcon(t)" :size="16" :color="tipColor(t)" />
           </view>
           <view class="pos-grow">
-            <view class="advice__title">{{ tipTitle(t) }}</view>
-            <view class="advice__desc">{{ tipDesc(t) }}</view>
+            <view class="advice-item__title">{{ tipTitle(t) }}</view>
+            <view class="advice-item__desc">{{ tipDesc(t) }}</view>
           </view>
-          <pos-icon name="chevron-right" :size="16" color="#9CA3AF" />
+          <pos-icon name="chevron-right" :size="16" color="#CBD2DA" />
         </view>
       </view>
       <view v-else class="pos-card an-empty">数据还不够，多卖几单再来看建议</view>
@@ -203,7 +213,7 @@ export default {
       if (this.range !== '今日' || !(this.yesterdaySales > 0)) return ''
       const pct = ((this.summary.sales - this.yesterdaySales) / this.yesterdaySales) * 100
       const sign = pct >= 0 ? '+' : ''
-      return `${sign}${pct.toFixed(1)}% 较昨日`
+      return `${sign}${pct.toFixed(1)}%`
     },
     compareDown() {
       return this.summary.sales < this.yesterdaySales
@@ -216,9 +226,9 @@ export default {
       const s = this.summary
       return [
         { label: '毛利', value: fmt(Math.abs(s.profit)), prefix: s.profit < 0 ? '-¥' : '¥', neg: s.profit < 0, sub: `毛利率 ${this.marginRate}` },
-        { label: '订单数', value: s.orderCount, suffix: ' 单', sub: this.yesterdayOrders ? `昨日 ${this.yesterdayOrders} 单` : '暂无昨日数据' },
+        { label: '订单数', value: s.orderCount, suffix: '单', sub: this.yesterdayOrders ? `昨日 ${this.yesterdayOrders} 单` : '暂无昨日数据' },
         { label: '客单价', value: fmt(this.ticket.avgPrice), prefix: '¥', sub: this.lastWeekAvg ? `上周 ¥${fmt(this.lastWeekAvg)}` : '暂无上周数据' },
-        { label: '连带率', value: this.ticket.itemsPerOrder, suffix: ' 件/单', sub: this.topCategory ? `${this.topCategory}带动最多` : '暂无品类数据' }
+        { label: '连带率', value: this.ticket.itemsPerOrder, suffix: '件/单', sub: this.topCategory ? `${this.topCategory}带动最多` : '暂无品类数据' }
       ]
     },
     lossMakers() {
@@ -257,6 +267,13 @@ export default {
     },
     nameOf(id) {
       return this.productNames[id] || `#${id}`
+    },
+    /** 商品单位后缀（设计稿「32 瓶 / 8 包」口径）：称重商品按斤 */
+    unitOf(id) {
+      const p = this.products.find(x => x.id === id)
+      if (!p) return ''
+      if (p.unit_type === 'weight') return ' 斤'
+      return p.unit ? ` ${p.unit}` : ''
     },
     barWidth(r) {
       const max = Math.max(...this.profitRank.map(x => Math.abs(Number(x.profit))), 1)
@@ -403,87 +420,95 @@ export default {
 .an-body { padding: 0 31rpx 15rpx; gap: 15rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
 .range-chip {
   display: flex; align-items: center; gap: 8rpx; flex-shrink: 0;
-  height: 64rpx; padding: 0 19rpx; border-radius: 999rpx;
-  background: var(--pos-primary-50); border: 1rpx solid var(--pos-primary-100);
+  height: 65rpx; padding: 0 19rpx; border-radius: 999rpx;
+  background: var(--pos-card); border: 1rpx solid var(--pos-border);
 }
-.range-text { font-size: 23rpx; font-weight: 600; color: var(--pos-primary-700); }
+.range-text { font-size: 23rpx; color: var(--pos-ink-700); }
 
-.hero { padding: 19rpx 27rpx 21rpx; }
-.hero__label-row { display: flex; align-items: center; gap: 12rpx; }
-.hero__label { font-size: 21rpx; letter-spacing: 0.04em; color: var(--pos-on-ink-muted); }
-.hero__compare {
-  font-size: 17rpx; font-weight: 700; padding: 2rpx 10rpx; border-radius: 999rpx;
-  background: rgba(22, 163, 74, 0.22); color: #86EFAC;
+.hero { padding: 25rpx 27rpx 23rpx; }
+.hero__head { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; }
+.hero__label { font-size: 23rpx; letter-spacing: 0.04em; color: var(--pos-ink-500); }
+.hero__delta {
+  display: flex; align-items: center; gap: 6rpx;
+  height: 42rpx; padding: 0 13rpx; border-radius: 12rpx;
+  background: var(--pos-primary-50); color: var(--pos-primary-700);
+  font-size: 21rpx; font-weight: 600;
 }
-.hero__compare--down { background: rgba(229, 72, 77, 0.22); color: #FCA5A5; }
-.hero__amount { font-size: 84rpx; line-height: 1.05; color: var(--pos-on-ink); margin-top: 4rpx; }
-.hero__bar {
-  position: relative; height: 12rpx; border-radius: 999rpx;
-  background: var(--pos-on-ink-line); margin-top: 19rpx; overflow: hidden;
+.hero__delta--down { background: #FDECEC; color: var(--pos-state-error); }
+.hero__delta-note { color: var(--pos-ink-400); font-weight: 400; font-size: 19rpx; }
+.hero__amount { font-size: 73rpx; line-height: 1.08; color: var(--pos-ink-900); margin: 6rpx 0 23rpx; }
+.goal__track { position: relative; height: 15rpx; border-radius: 999rpx; background: var(--pos-line-soft); }
+.goal__fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-500); }
+.goal__mark {
+  position: absolute; top: -6rpx; width: 4rpx; height: 27rpx;
+  border-radius: 2rpx; background: var(--pos-ink-700); transform: translateX(-2rpx);
 }
-.hero__bar-fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-400); }
-.hero__bar-mark {
-  position: absolute; top: -6rpx; width: 2rpx; height: 24rpx;
-  background: rgba(255, 255, 255, 0.7); border-radius: 2rpx;
-}
-.hero__marks {
-  display: flex; align-items: center; justify-content: space-between; gap: 15rpx;
-  margin-top: 11rpx; font-size: 19rpx; color: var(--pos-on-ink-muted);
+.goal__labels {
+  display: flex; justify-content: space-between; gap: 15rpx;
+  margin-top: 11rpx; font-size: 19rpx; color: var(--pos-ink-500);
   font-variant-numeric: tabular-nums;
 }
-.hero__foot { display: flex; align-items: center; gap: 12rpx; margin-top: 13rpx; flex-wrap: wrap; }
-.hero__tag { font-size: 19rpx; font-weight: 600; padding: 3rpx 10rpx; border-radius: 6rpx; }
-.hero__tag--ok { background: rgba(22, 163, 74, 0.22); color: #86EFAC; }
-.hero__tag--warn { background: rgba(217, 119, 6, 0.22); color: #FCD34D; }
-.hero__orders { font-size: 19rpx; color: var(--pos-on-ink-muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+.hero__foot { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; margin-top: 17rpx; }
+.hero__foot-note { font-size: 19rpx; color: var(--pos-ink-400); font-variant-numeric: tabular-nums; }
 
 .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15rpx; }
-.kpi { padding: 19rpx 23rpx; }
-.kpi__label { font-size: 21rpx; color: var(--pos-ink-500); }
-.kpi__num { font-size: 42rpx; line-height: 1.15; color: var(--pos-ink-900); margin-top: 4rpx; }
+.kpi { padding: 17rpx 23rpx 19rpx; }
+.kpi__label { font-size: 19rpx; color: var(--pos-ink-400); letter-spacing: 0.04em; }
+.kpi__num { font-size: 36rpx; line-height: 1.2; color: var(--pos-ink-900); margin-top: 2rpx; }
 .kpi__num.is-neg { color: var(--pos-state-error); }
 .kpi__prefix { font-size: 0.62em; font-weight: 600; }
-.kpi__suffix { font-size: 21rpx; font-weight: 600; color: var(--pos-ink-500); margin-left: 4rpx; }
-.kpi__sub { font-size: 19rpx; color: var(--pos-ink-400); margin-top: 4rpx; }
+.kpi__suffix { font-size: 19rpx; font-weight: 500; color: var(--pos-ink-500); margin-left: 4rpx; }
+.kpi__sub { font-size: 17rpx; color: var(--pos-ink-400); margin-top: 2rpx; }
 
-.rank { padding: 8rpx 23rpx; }
-.rank__row { display: flex; align-items: flex-start; gap: 15rpx; padding: 15rpx 0; }
-.rank__row + .rank__row { border-top: 1rpx solid var(--pos-line-soft); }
-.rank__no {
-  width: 38rpx; height: 38rpx; flex-shrink: 0; margin-top: 2rpx;
-  border-radius: 12rpx; background: var(--pos-primary-50); color: var(--pos-primary-700);
-  font-size: 21rpx; font-weight: 700; display: flex; align-items: center; justify-content: center;
+.rank { padding: 19rpx 27rpx; display: flex; flex-direction: column; gap: 17rpx; }
+.rank__row { display: flex; align-items: center; gap: 15rpx; }
+.rank__no { width: 29rpx; flex-shrink: 0; font-size: 19rpx; font-weight: 700; color: var(--pos-ink-300); }
+.rank__name { width: 81rpx; flex-shrink: 0; font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900); }
+.rank__track { flex: 1 1 auto; min-width: 0; height: 15rpx; border-radius: 999rpx; background: var(--pos-line-soft); overflow: hidden; }
+.rank__fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-300); }
+.rank__val {
+  width: 111rpx; flex-shrink: 0; text-align: right;
+  font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900);
+  font-variant-numeric: tabular-nums;
 }
-.rank__top { display: flex; align-items: baseline; justify-content: space-between; gap: 15rpx; }
-.rank__name { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); }
-.rank__profit { font-size: 25rpx; font-weight: 700; color: var(--pos-ink-900); flex-shrink: 0; }
-.rank__bar { height: 10rpx; border-radius: 999rpx; background: var(--pos-line-soft); margin-top: 8rpx; overflow: hidden; }
-.rank__bar-fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-400); }
 
-.cols { display: flex; padding: 17rpx 19rpx; }
-.cols__item { flex: 1 1 0; min-width: 0; }
-.cols__divider { width: 1rpx; background: var(--pos-line-soft); margin: 4rpx 15rpx; }
-.cols__title { font-size: 21rpx; font-weight: 600; color: var(--pos-ink-700); letter-spacing: 0.02em; margin-bottom: 4rpx; }
-.cols__row { display: flex; align-items: center; gap: 8rpx; padding: 9rpx 0; font-size: 21rpx; color: var(--pos-ink-700); }
-.cols__row + .cols__row { border-top: 1rpx solid var(--pos-line-soft); }
-.cols__no { width: 26rpx; font-size: 19rpx; font-weight: 700; color: var(--pos-primary-600); flex-shrink: 0; }
-.cols__name { font-size: 21rpx; }
-.cols__qty { font-size: 19rpx; font-weight: 600; color: var(--pos-ink-500); flex-shrink: 0; }
-.cols__empty { font-size: 19rpx; color: var(--pos-ink-300); padding: 15rpx 0; }
-.cols__note { font-size: 17rpx; color: var(--pos-ink-400); margin-top: 6rpx; }
+.cols { display: flex; padding: 19rpx 0; }
+.cols__col { flex: 1 1 0; min-width: 0; padding: 0 23rpx; }
+.cols__divider { width: 1rpx; background: var(--pos-line-soft); flex-shrink: 0; }
+.cols__head {
+  display: flex; align-items: center; gap: 8rpx;
+  font-size: 21rpx; font-weight: 600; color: var(--pos-primary-600);
+  margin-bottom: 10rpx;
+}
+.cols__head--down { color: var(--pos-ink-500); }
+.cols__row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12rpx; padding: 4rpx 0;
+}
+.cols__name { font-size: 23rpx; color: var(--pos-ink-700); }
+.cols__val { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900); flex-shrink: 0; }
+.cols__empty { font-size: 19rpx; color: var(--pos-ink-300); padding: 4rpx 0; }
+.cols__note { font-size: 17rpx; color: var(--pos-ink-400); margin-top: 10rpx; }
 
-.advice { padding: 4rpx 19rpx; }
-.advice__row { display: flex; align-items: center; gap: 15rpx; padding: 15rpx 0; }
-.advice__row + .advice__row { border-top: 1rpx solid var(--pos-line-soft); }
-.advice__icon {
-  width: 58rpx; height: 58rpx; border-radius: 19rpx; flex-shrink: 0;
+.advice-list { display: flex; flex-direction: column; gap: 15rpx; }
+.advice-item {
+  display: flex; align-items: center; gap: 19rpx;
+  padding: 19rpx 23rpx;
+  border: 1rpx solid var(--pos-border);
+  border-radius: var(--pos-radius-large);
+  background: var(--pos-card);
+  box-shadow: var(--pos-shadow-card);
+}
+.advice-item__icon {
+  width: 61rpx; height: 61rpx; border-radius: 19rpx; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
+  background: var(--pos-primary-50); color: var(--pos-primary-600);
 }
-.advice__icon--warn { background: #FFF4E5; }
-.advice__icon--success { background: #E8F7EE; }
-.advice__icon--info { background: var(--pos-primary-50); }
-.advice__title { font-size: 24rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.35; }
-.advice__desc { font-size: 19rpx; color: var(--pos-ink-400); margin-top: 2rpx; line-height: 1.4; }
+.advice-item__icon--warn { background: var(--pos-muted); color: var(--pos-state-warning); }
+.advice-item__icon--success { background: #E8F7EE; color: var(--pos-state-success); }
+.advice-item__icon--info { background: var(--pos-primary-50); color: var(--pos-primary-600); }
+.advice-item__title { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.35; }
+.advice-item__desc { font-size: 19rpx; color: var(--pos-ink-400); margin-top: 4rpx; line-height: 1.4; }
 
 .loss { padding: 19rpx 23rpx; border-color: #FBD5D5; background: #FFF8F8; }
 .loss__title { font-size: 21rpx; color: var(--pos-ink-500); }

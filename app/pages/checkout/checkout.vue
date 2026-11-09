@@ -11,10 +11,7 @@
           <view class="pos-page-sub">单号 {{ orderNo }} · 收银员 {{ cashierName || '店主' }}</view>
         </view>
       </view>
-      <view class="hold-btn" hover-class="card-press" @click="holdOrder">
-        <pos-icon name="clock" :size="16" />
-        <text>挂单</text>
-      </view>
+      <view class="hold-btn" hover-class="card-press" @click="holdOrder">挂单</view>
     </view>
 
     <view class="pos-body co-body">
@@ -24,8 +21,10 @@
           <text class="bill__label">应收金额</text>
           <text class="bill__meta pos-num">共 {{ itemCount }} 件</text>
         </view>
-        <view class="bill__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(fromCents(payableCents)) }}</view>
-        <view v-if="discountCents > 0" class="bill__orig pos-num">原价 ¥{{ fmt(fromCents(subtotalCents)) }}</view>
+        <view class="bill__main">
+          <view class="bill__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(fromCents(payableCents)) }}</view>
+          <view v-if="discountCents > 0" class="bill__orig pos-num">原价 ¥{{ fmt(fromCents(subtotalCents)) }}</view>
+        </view>
 
         <view class="pos-divider bill__div"></view>
 
@@ -41,7 +40,7 @@
           <view class="adj__row">
             <text class="pos-tag pos-tag--success adj__tag">整单折扣</text>
             <text class="pos-grow adj__label">{{ discountLabel }}</text>
-            <text class="adj__value pos-num" :class="{ 'adj__value--cut': discountOnlyCents > 0 }">
+            <text class="adj__value pos-num" :class="{ 'adj__value--cut': discountOnlyCents > 0, 'adj__value--empty': discountOnlyCents <= 0 }">
               {{ discountOnlyCents > 0 ? `−¥${fmt(fromCents(discountOnlyCents))}` : '—' }}
             </text>
             <view class="adj__action" @click="chooseDiscount">修改</view>
@@ -50,7 +49,7 @@
           <view class="adj__row">
             <text class="pos-tag pos-tag--neutral adj__tag">抹零</text>
             <text class="pos-grow adj__label">{{ roundLabel }}</text>
-            <text class="adj__value pos-num" :class="{ 'adj__value--cut': roundCutCents > 0 }">
+            <text class="adj__value pos-num" :class="{ 'adj__value--cut': roundCutCents > 0, 'adj__value--empty': roundCutCents <= 0 }">
               {{ roundCutCents > 0 ? `−¥${fmt(fromCents(roundCutCents))}` : '—' }}
             </text>
             <view class="adj__action" @click="chooseRound">修改</view>
@@ -59,7 +58,7 @@
           <view class="adj__row">
             <text class="pos-tag pos-tag--neutral adj__tag">单品改价</text>
             <text class="pos-grow adj__label">{{ changedCount ? `${changedCount} 件已改价` : '未使用' }}</text>
-            <text class="adj__value pos-num" :class="{ 'adj__value--cut': priceCutCents > 0 }">
+            <text class="adj__value pos-num" :class="{ 'adj__value--cut': priceCutCents > 0, 'adj__value--empty': priceCutCents <= 0 }">
               {{ priceCutCents > 0 ? `−¥${fmt(fromCents(priceCutCents))}` : '—' }}
             </text>
             <view class="adj__action" @click="chooseItemPrice">去改价</view>
@@ -82,29 +81,34 @@
           <view class="pay__icon">
             <pos-icon :name="p.icon" :size="20" :color="payType === p.key ? '#1D4ED8' : '#6B7280'" />
           </view>
-          <text class="pay__name">{{ p.name }}</text>
+          <text class="pay__name pos-grow">{{ p.name }}</text>
           <view v-if="p.key === 'credit' && creditCount > 0" class="pay__badge">{{ creditCount }}</view>
-          <view v-if="payType === p.key" class="pay__check"><pos-icon name="check" :size="12" color="#FFFFFF" /></view>
+          <pos-icon v-if="payType === p.key" class="pay__check" name="check" :size="16" color="#2563EB" />
         </view>
       </view>
 
       <!-- 现金找零 -->
       <view v-if="payType === 'cash'" class="pos-card cash">
         <view class="cash__head">
-          <text class="cash__label">现金找零</text>
-          <text class="cash__meta pos-num">应收 ¥{{ fmt(fromCents(payableCents)) }}</text>
+          <text class="pos-sect-title">现金找零</text>
+          <text class="pos-sect-meta pos-num">应收 ¥{{ fmt(fromCents(payableCents)) }}</text>
         </view>
         <view class="cash__row">
-          <view>
-            <view class="cash__field-label">收到现金</view>
-            <view class="cash__num pos-amount" @click="editCash">
+          <view class="cash__field">
+            <text class="cash__label">收到现金</text>
+            <view class="cash__value pos-amount" @click="editCash">
               <text class="pos-currency">¥</text>{{ cashInput === '' ? '0.00' : fmt(Number(cashInput)) }}
             </view>
-            <view class="cash__hint">点数字可改</view>
           </view>
-          <view class="cash__change" :class="{ 'cash__change--short': cashShort }">
-            <view class="cash__change-label">{{ cashShort ? '还差' : '应找零' }}</view>
-            <view class="cash__change-num pos-amount"><text class="pos-currency">¥</text>{{ fmt(cashShort ? changeOwe : changeYuan) }}</view>
+          <view class="cash__keys">
+            <text class="cash__hint">点数字可改</text>
+            <pos-icon name="pencil" :size="14" color="#9CA3AF" />
+          </view>
+        </view>
+        <view class="cash__change" :class="{ 'cash__change--short': cashShort }">
+          <text class="cash__change-label">{{ cashShort ? '还差' : '应找零' }}</text>
+          <view class="cash__change-num pos-amount">
+            <text class="pos-currency">¥</text>{{ fmt(cashShort ? changeOwe : changeYuan) }}
           </view>
         </view>
         <view class="cash__chips">
@@ -287,6 +291,8 @@ export default {
     },
     roundLabel() {
       if (this.roundMode === 'none') return '不抹零'
+      // 设计稿口径：标签直接写抹掉金额（「抹去 ¥0.90」）
+      if (this.roundCutCents > 0) return `抹去 ¥${fmt(fromCents(this.roundCutCents))}`
       return this.roundMode === 'yuan' ? '抹到元' : '抹到角'
     },
     cashCents() {
@@ -602,72 +608,83 @@ export default {
   background: var(--pos-card); color: var(--pos-ink-700); font-size: 23rpx; flex-shrink: 0;
 }
 
-.bill { padding: 23rpx 27rpx 19rpx; }
+.bill { padding: 25rpx 27rpx 11rpx; }
 .bill__head { display: flex; align-items: baseline; justify-content: space-between; gap: 19rpx; }
 .bill__label { font-size: 23rpx; color: var(--pos-ink-500); letter-spacing: 0.04em; }
 .bill__meta { font-size: 21rpx; color: var(--pos-ink-400); }
-.bill__amount { font-size: 84rpx; line-height: 1.05; color: var(--pos-ink-900); margin-top: 6rpx; }
-.bill__orig { font-size: 21rpx; color: var(--pos-ink-400); margin-top: 6rpx; }
-.bill__div { margin-top: 19rpx; }
+.bill__main { display: flex; align-items: baseline; gap: 15rpx; margin: 4rpx 0 19rpx; }
+.bill__amount { font-size: 77rpx; line-height: 1.05; color: var(--pos-ink-900); }
+.bill__orig { font-size: 21rpx; color: var(--pos-ink-400); text-decoration: line-through; }
+.bill__div { margin-top: 0; }
 
-.adj { display: flex; flex-direction: column; }
-.adj__row { display: flex; align-items: center; gap: 12rpx; padding: 11rpx 0; min-height: 46rpx; }
+.adj { display: flex; flex-direction: column; padding: 4rpx 0 8rpx; }
+.adj__row { display: flex; align-items: center; gap: 12rpx; min-height: 69rpx; }
+.adj__row + .adj__row { border-top: 1rpx dashed var(--pos-line-soft); }
 .adj__tag { flex-shrink: 0; }
 .adj__label { font-size: 23rpx; color: var(--pos-ink-700); }
-.adj__value { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-400); text-align: right; }
+.adj__value { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); text-align: right; }
 .adj__value--cut { color: var(--pos-state-success); }
+.adj__value--empty { color: var(--pos-ink-300); font-weight: 500; }
 .adj__action {
-  min-width: 76rpx; text-align: center; font-size: 21rpx; font-weight: 600;
-  color: var(--pos-primary-700); padding: 4rpx 0 4rpx 12rpx;
+  min-width: 84rpx; height: 50rpx; padding: 0 15rpx;
+  border: 1rpx solid var(--pos-border); border-radius: 12rpx; background: var(--pos-paper-soft);
+  color: var(--pos-ink-700); font-size: 21rpx; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box;
 }
-.adj__action--off { color: var(--pos-ink-300); font-weight: 400; }
+.adj__action--off { border-color: transparent; background: transparent; color: var(--pos-ink-300); font-weight: 400; }
 
-.pay-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12rpx; }
+.pay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15rpx; }
 .pay {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 10rpx; padding: 19rpx 4rpx 15rpx; min-height: 140rpx;
-  border: 1rpx solid var(--pos-border); border-radius: 19rpx; background: var(--pos-card);
-  box-sizing: border-box;
+  position: relative; display: flex; align-items: center; gap: 15rpx;
+  height: 104rpx; padding: 0 23rpx;
+  border: 1rpx solid var(--pos-border); border-radius: var(--pos-radius-large);
+  background: var(--pos-card); box-sizing: border-box; box-shadow: var(--pos-shadow-card);
 }
-.pay.is-on { border-color: var(--pos-primary-500); background: var(--pos-primary-50); }
-.pay__icon { width: 72rpx; height: 72rpx; border-radius: 19rpx; background: var(--pos-muted); display: flex; align-items: center; justify-content: center; }
-.pay.is-on .pay__icon { background: #FFFFFF; }
-.pay__name { font-size: 23rpx; color: var(--pos-ink-700); font-weight: 500; }
+.pay.is-on { border-color: var(--pos-primary-300); background: var(--pos-primary-50); }
+.pay__icon { flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.pay__name { font-size: 25rpx; color: var(--pos-ink-700); font-weight: 600; }
 .pay.is-on .pay__name { color: var(--pos-primary-700); font-weight: 600; }
 .pay__badge {
-  position: absolute; top: 8rpx; right: 8rpx; min-width: 30rpx; height: 30rpx; padding: 0 6rpx;
-  border-radius: 999rpx; background: var(--pos-state-error); color: #FFFFFF;
-  font-size: 17rpx; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  min-width: 35rpx; height: 35rpx; padding: 0 10rpx;
+  border-radius: 999rpx; background: var(--pos-muted); color: var(--pos-ink-500);
+  font-size: 19rpx; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
 }
-.pay__check {
-  position: absolute; top: 8rpx; left: 8rpx; width: 30rpx; height: 30rpx; border-radius: 999rpx;
-  background: var(--pos-primary-500); display: flex; align-items: center; justify-content: center;
-}
+.pay__check { flex-shrink: 0; }
 
-.cash { padding: 19rpx 23rpx 21rpx; }
-.cash__head { display: flex; align-items: baseline; justify-content: space-between; gap: 15rpx; }
-.cash__label { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-900); }
-.cash__meta { font-size: 21rpx; color: var(--pos-ink-400); }
-.cash__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 19rpx; margin-top: 15rpx; }
-.cash__field-label { font-size: 21rpx; color: var(--pos-ink-500); }
-.cash__num { font-size: 58rpx; line-height: 1.1; color: var(--pos-ink-900); }
-.cash__hint { font-size: 19rpx; color: var(--pos-ink-400); margin-top: 2rpx; }
-.cash__change { text-align: right; padding: 10rpx 19rpx; border-radius: 19rpx; background: #E8F7EE; }
+.cash { padding: 23rpx 27rpx; }
+.cash__head { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; margin-bottom: 15rpx; }
+.cash__row {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 19rpx;
+  padding-bottom: 17rpx; border-bottom: 1rpx dashed var(--pos-line-soft);
+}
+.cash__field { display: flex; flex-direction: column; gap: 2rpx; min-width: 0; }
+.cash__label { font-size: 21rpx; color: var(--pos-ink-400); }
+.cash__value { font-size: 50rpx; line-height: 1.1; color: var(--pos-ink-900); }
+.cash__keys { display: flex; align-items: center; gap: 8rpx; color: var(--pos-ink-400); }
+.cash__hint { font-size: 19rpx; }
+.cash__change {
+  display: flex; align-items: center; justify-content: space-between; gap: 19rpx;
+  margin-top: 19rpx; padding: 19rpx 23rpx;
+  border-radius: var(--pos-radius-medium); background: var(--pos-primary-50);
+}
 .cash__change--short { background: #FDECEE; }
-.cash__change-label { font-size: 21rpx; color: var(--pos-state-success); font-weight: 600; }
-.cash__change--short .cash__change-label { color: var(--pos-state-error); }
-.cash__change-num { font-size: 46rpx; line-height: 1.15; color: var(--pos-state-success); }
+.cash__change-label { font-size: 25rpx; font-weight: 600; color: var(--pos-primary-700); }
+.cash__change-num { font-size: 69rpx; line-height: 1; color: var(--pos-primary-700); }
+.cash__change--short .cash__change-label,
 .cash__change--short .cash__change-num { color: var(--pos-state-error); }
-.cash__chips { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 19rpx; }
-.cash__chip { font-family: $font-number; font-weight: 600; }
+.cash__chips { display: flex; gap: 13rpx; margin-top: 19rpx; }
+.cash__chip {
+  flex: 1 1 0; justify-content: center; height: 61rpx; padding: 0 12rpx;
+  font-family: $font-number; font-weight: 600;
+}
 
 .credit { padding: 23rpx; }
 .credit__input { margin-top: 12rpx; }
 
-.ticket { display: flex; gap: 19rpx; padding: 19rpx 23rpx; align-items: stretch; }
+.ticket { display: flex; gap: 23rpx; padding: 23rpx; align-items: center; }
 .ticket__mini {
-  width: 177rpx; flex-shrink: 0; padding: 13rpx 12rpx; border-radius: 12rpx;
-  background: #FFFFFF; border: 1rpx solid var(--pos-line-soft);
+  width: 177rpx; flex-shrink: 0; padding: 15rpx 15rpx 12rpx; border-radius: 12rpx;
+  background: var(--pos-paper-soft); border: 1rpx solid var(--pos-line);
   font-family: $font-number; font-size: 15rpx; color: var(--pos-ink-700);
   display: flex; flex-direction: column;
 }
@@ -683,8 +700,8 @@ export default {
 }
 .ticket__side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .ticket__title { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); }
-.ticket__sub { font-size: 21rpx; color: var(--pos-ink-500); margin-top: 4rpx; line-height: 1.4; }
-.ticket__actions { display: flex; align-items: center; gap: 12rpx; margin-top: auto; padding-top: 15rpx; }
+.ticket__sub { font-size: 19rpx; color: var(--pos-ink-400); margin-top: 4rpx; line-height: 1.4; }
+.ticket__actions { display: flex; align-items: center; gap: 13rpx; margin-top: 15rpx; }
 .ticket__share {
   flex: 1 1 auto; height: 64rpx; border-radius: 19rpx; background: var(--pos-primary-50);
   border: 1rpx solid var(--pos-primary-100); color: var(--pos-primary-700);
@@ -693,16 +710,18 @@ export default {
 .ticket__save { width: 64rpx; height: 64rpx; border-radius: 19rpx; }
 
 .co-foot {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+  position: fixed; left: 27rpx; right: 27rpx; z-index: 55;
+  bottom: calc(19rpx + env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 23rpx;
-  padding: 15rpx 27rpx calc(15rpx + env(safe-area-inset-bottom));
-  background: var(--pos-card); border-top: 1rpx solid var(--pos-border);
+  padding: 15rpx 19rpx;
+  background: var(--pos-card); border: 1rpx solid var(--pos-border);
+  border-radius: var(--pos-radius-large); box-shadow: var(--pos-shadow-card);
   box-sizing: border-box;
 }
 .co-foot__sum { min-width: 0; flex: 1 1 auto; }
-.co-foot__label { font-size: 21rpx; color: var(--pos-ink-500); }
-.co-foot__amount { font-size: 46rpx; line-height: 1.15; color: var(--pos-ink-900); }
-.co-foot__btn { min-width: 320rpx; flex-shrink: 0; }
+.co-foot__label { display: block; font-size: 19rpx; color: var(--pos-ink-500); line-height: 1.2; }
+.co-foot__amount { font-size: 42rpx; line-height: 1.15; color: var(--pos-ink-900); }
+.co-foot__btn { min-width: 288rpx; height: 88rpx; flex-shrink: 0; }
 .co-foot__btn.is-off { opacity: 0.5; }
 
 .ok-icon {

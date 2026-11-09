@@ -113,7 +113,7 @@ await run('商品页：新建/搜索/预警/规格单位入口齐全', () => {
   assert.ok(list.includes('goAdvice'), '商品页缺少补货预警入口')
   assert.ok(list.includes('specOf'), '商品页缺少规格展示')
   const edit = read('pages/products/edit.vue')
-  for (const t of ['秤码编码', '保存并继续', '规格（选填）', '临期提醒', '拍摄商品照片', 'unit-picker']) {
+  for (const t of ['秤码编码', '保存并继续', '商品分类', '临期提醒', '拍摄商品照片', 'unit-picker']) {
     assert.ok(edit.includes(t), `编辑页缺少「${t}」`)
   }
 })

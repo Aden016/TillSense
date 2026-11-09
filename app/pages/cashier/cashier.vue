@@ -112,6 +112,7 @@
       <template v-if="quickProducts.length">
         <view class="pos-sect-head">
           <text class="pos-sect-title">快捷商品</text>
+          <text class="pos-sect-meta">常卖 · 一点即加</text>
         </view>
         <view class="quick-grid">
           <view
@@ -583,7 +584,7 @@ export default {
   box-sizing: border-box;
 }
 .quick-img {
-  width: 100%; height: 77rpx; object-fit: cover; border-radius: 12rpx;
+  width: 100%; height: 77rpx; object-fit: contain; border-radius: 12rpx;
   background: var(--pos-paper-soft); margin-bottom: 4rpx;
 }
 .quick-img--none { display: flex; align-items: center; justify-content: center; color: var(--pos-primary-400); }

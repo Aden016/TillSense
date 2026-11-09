@@ -14,19 +14,23 @@
     </view>
 
     <view class="pos-body ed-body">
-      <!-- 商品照片 -->
-      <view class="photo" hover-class="card-press" :hover-stay-time="80" @click="pickPhoto">
-        <image v-if="form.image" class="photo__img" :src="form.image" mode="aspectFill" />
-        <view v-else class="photo__empty">
-          <pos-icon name="camera" :size="22" color="#2563EB" />
-          <view class="photo__title">拍摄商品照片</view>
-          <view class="photo__sub">正面清晰照，收银时更容易找货</view>
+      <!-- 商品照片（设计稿虚线蓝框卡） -->
+      <view class="pos-card photo-card">
+        <image
+          v-if="form.image" class="photo__img" :src="form.image" mode="aspectFill"
+          @click="pickPhoto"
+        />
+        <view v-else class="photo__slot" hover-class="card-press" :hover-stay-time="80" @click="pickPhoto">
+          <view class="photo__icon">
+            <pos-icon name="camera" :size="22" color="#2563EB" />
+          </view>
+          <view class="pos-grow">
+            <view class="photo__title">拍摄商品照片</view>
+            <view class="photo__sub">正面清晰照，收银时更容易找货</view>
+            <text class="photo__pick" @click.stop="chooseGallery">从图库选择</text>
+          </view>
+          <text class="pos-tag pos-tag--neutral">选填</text>
         </view>
-        <view v-if="form.image" class="photo__retake">换一张</view>
-      </view>
-      <view class="photo__note">
-        <text class="photo__pick" @click="chooseGallery">从图库选择</text>
-        <text>选填</text>
       </view>
 
       <!-- 条码 -->
@@ -49,12 +53,7 @@
         </view>
 
         <view class="pos-field">
-          <text class="pos-label">规格（选填）</text>
-          <input class="pos-input" v-model="form.spec" placeholder="如：550ml 瓶装" placeholder-class="pos-ph" />
-        </view>
-
-        <view class="pos-field">
-          <text class="pos-label">分类</text>
+          <text class="pos-label">商品分类</text>
           <scroll-view scroll-x class="cat-scroll" :show-scrollbar="false">
             <view class="cat-row">
               <view
@@ -86,28 +85,24 @@
         <view class="margin-line">
           <text class="margin-num pos-num" :class="{ 'is-bad': marginValue < 0 }">毛利 ¥{{ fmt(profitPerUnit) }} · 毛利率 {{ marginValue }}%</text>
         </view>
-      </view>
-
-      <!-- 库存 + 货架 + 临期 -->
-      <view class="pos-card ed-card">
-        <view class="pos-field">
-          <text class="pos-label">初始库存</text>
-          <view class="stock-row">
-            <view class="stock-step" @click="stepStock(-1)"><pos-icon name="minus" :size="14" /></view>
-            <input class="pos-input stock-input pos-num" type="digit" v-model="form.stock" placeholder="0" placeholder-class="pos-ph" />
-            <view class="stock-step" @click="stepStock(1)"><pos-icon name="plus" :size="14" color="#1D4ED8" /></view>
-            <picker mode="selector" :range="units" :value="unitIndex" @change="onUnitChange">
-              <view class="unit-picker">
-                <text>{{ form.unit_type === 'weight' ? '斤' : (form.unit || '件') }}</text>
-                <pos-icon name="chevron-down" :size="14" />
-              </view>
-            </picker>
+        <view class="two-grid">
+          <view class="pos-field">
+            <text class="pos-label">初始库存</text>
+            <view class="stock-row">
+              <input class="pos-input stock-input pos-num" type="digit" v-model="form.stock" placeholder="0" placeholder-class="pos-ph" />
+              <picker mode="selector" :range="units" :value="unitIndex" @change="onUnitChange">
+                <view class="unit-picker">
+                  <text>{{ form.unit_type === 'weight' ? '斤' : (form.unit || '件') }}</text>
+                  <pos-icon name="chevron-down" :size="12" />
+                </view>
+              </picker>
+            </view>
           </view>
-        </view>
 
-        <view class="pos-field">
-          <text class="pos-label">货架号</text>
-          <input class="pos-input" v-model="form.shelf_no" placeholder="如 A2-3，方便找货" placeholder-class="pos-ph" />
+          <view class="pos-field">
+            <text class="pos-label">货架号</text>
+            <input class="pos-input" v-model="form.shelf_no" placeholder="如 A2-3" placeholder-class="pos-ph" />
+          </view>
         </view>
 
         <view class="switch-row">
@@ -129,8 +124,8 @@
         </view>
       </view>
 
-      <!-- 更多设置：保留原有 PLU / 阈值 / 快捷 / 供应商能力 -->
-      <view class="pos-card ed-card">
+      <!-- 更多设置：编辑已有商品时保留原有 PLU / 阈值 / 快捷 / 供应商能力 -->
+      <view v-if="form.id" class="pos-card ed-card">
         <view class="more-title">更多设置</view>
         <view class="switch-row">
           <view class="pos-grow">
@@ -334,10 +329,6 @@ export default {
         fail: () => {}
       })
     },
-    stepStock(d) {
-      const s = (Number(this.form.stock) || 0) + d
-      this.form.stock = Math.max(0, s)
-    },
     onUnitChange(e) {
       const unit = this.units[Number(e.detail.value)] || '件'
       this.form.unit = unit
@@ -450,24 +441,21 @@ export default {
 }
 
 /* 照片卡：虚线蓝框 */
-.photo {
-  position: relative; border: 1rpx dashed var(--pos-primary-300); border-radius: 31rpx;
-  background: var(--pos-primary-50); min-height: 190rpx;
-  display: flex; align-items: center; justify-content: center; overflow: hidden;
+.photo-card { padding: 19rpx; }
+.photo__slot {
+  display: flex; align-items: center; gap: 23rpx;
+  padding: 27rpx 23rpx;
+  border: 1rpx dashed var(--pos-primary-200); border-radius: var(--pos-radius-medium);
+  background: var(--pos-primary-50);
 }
-.photo__img { width: 100%; height: 190rpx; display: block; }
-.photo__empty { display: flex; flex-direction: column; align-items: center; gap: 6rpx; padding: 24rpx; }
-.photo__title { font-size: 25rpx; font-weight: 600; color: var(--pos-primary-700); }
-.photo__sub { font-size: 21rpx; color: var(--pos-ink-500); }
-.photo__retake {
-  position: absolute; right: 15rpx; bottom: 15rpx; padding: 6rpx 16rpx; border-radius: 999rpx;
-  background: rgba(22, 24, 29, 0.66); color: #FFFFFF; font-size: 19rpx;
+.photo__icon {
+  width: 84rpx; height: 84rpx; flex-shrink: 0; border-radius: 19rpx;
+  background: var(--pos-card); display: flex; align-items: center; justify-content: center;
 }
-.photo__note {
-  display: flex; align-items: center; justify-content: space-between;
-  font-size: 19rpx; color: var(--pos-ink-400); margin-top: -8rpx;
-}
-.photo__pick { color: var(--pos-primary-600); font-weight: 600; }
+.photo__title { font-size: 27rpx; font-weight: 600; color: var(--pos-primary-700); }
+.photo__sub { font-size: 19rpx; color: var(--pos-primary-700); opacity: 0.75; margin-top: 4rpx; }
+.photo__pick { display: inline-block; margin-top: 6rpx; font-size: 19rpx; color: var(--pos-primary-700); text-decoration: underline; }
+.photo__img { width: 100%; height: 260rpx; display: block; border-radius: var(--pos-radius-medium); }
 
 .ed-card { padding: 19rpx 23rpx 21rpx; display: flex; flex-direction: column; gap: 19rpx; }
 .code-row { display: flex; align-items: center; gap: 12rpx; }
@@ -499,13 +487,9 @@ export default {
 .margin-num { font-size: 21rpx; font-weight: 600; color: var(--pos-state-success); }
 .margin-num.is-bad { color: var(--pos-state-error); }
 
+.two-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 19rpx; }
 .stock-row { display: flex; align-items: center; gap: 12rpx; }
-.stock-input { flex: 1 1 auto; text-align: center; font-size: 31rpx; font-weight: 700; }
-.stock-step {
-  width: 77rpx; height: 92rpx; flex-shrink: 0; border-radius: 19rpx;
-  border: 1rpx solid var(--pos-border); background: var(--pos-paper-soft);
-  display: flex; align-items: center; justify-content: center;
-}
+.stock-input { width: 130rpx; flex: 0 0 auto; text-align: center; font-size: 31rpx; font-weight: 700; }
 .unit-picker {
   display: flex; align-items: center; gap: 6rpx; height: 92rpx; padding: 0 19rpx;
   border: 1rpx solid var(--pos-input); border-radius: 19rpx; background: var(--pos-card);
@@ -536,12 +520,13 @@ export default {
 .remove { text-align: center; padding: 19rpx 0 8rpx; font-size: 23rpx; color: var(--pos-state-error); }
 
 .ed-foot {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+  position: fixed; left: 27rpx; right: 27rpx; bottom: calc(19rpx + env(safe-area-inset-bottom)); z-index: 55;
   display: flex; align-items: center; gap: 15rpx;
-  padding: 15rpx 27rpx calc(15rpx + env(safe-area-inset-bottom));
-  background: var(--pos-card); border-top: 1rpx solid var(--pos-border);
+  padding: 15rpx 19rpx;
+  background: var(--pos-card); border: 1rpx solid var(--pos-border);
+  border-radius: var(--pos-radius-large); box-shadow: var(--pos-shadow-card);
   box-sizing: border-box;
 }
-.ed-foot__again { flex: 0 0 240rpx; height: 108rpx; }
-.ed-foot__save { flex: 1 1 auto; }
+.ed-foot__again { flex: 0 0 223rpx; height: 88rpx; font-size: 25rpx; }
+.ed-foot__save { flex: 1 1 auto; height: 88rpx; }
 </style>
