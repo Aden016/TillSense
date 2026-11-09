@@ -1,11 +1,8 @@
 <template>
   <view class="pos-app pos-app--safe">
-    <!-- 顶栏：店铺标识 + 标题 + 更多入口（与设计稿一致） -->
+    <!-- 顶栏：标题 + 更多入口 -->
     <view class="pos-topbar cash-topbar">
       <view class="pos-topbar__left">
-        <view class="cash-store">
-          <pos-icon name="store" :size="16" />
-        </view>
         <view class="pos-topbar__titles">
           <view class="pos-page-title">收银台</view>
           <view class="pos-page-sub">{{ shopLine }}</view>
@@ -496,18 +493,6 @@ export default {
 .cash-body { padding: 0 27rpx 15rpx; gap: 15rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
 .cash-body--settle { padding-bottom: 280rpx; }
 
-.cash-store {
-  width: 65rpx;
-  height: 65rpx;
-  border-radius: 19rpx;
-  background: var(--pos-primary-50);
-  color: var(--pos-primary-600);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1rpx solid var(--pos-primary-100);
-  flex-shrink: 0;
-}
 
 .rev { padding: 19rpx 27rpx 21rpx; }
 .rev__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 23rpx; }
