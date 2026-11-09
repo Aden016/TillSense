@@ -50,16 +50,11 @@ export default {
       manualCode: ''
     }
   },
-  onLoad(query) {
+  onLoad() {
     this._unloaded = false
     const plusScreen = typeof plus !== 'undefined' && plus ? plus.screen : null
     this.canLockOrientation = !!(plusScreen && typeof plusScreen.lockOrientation === 'function')
     this.restorePortrait()
-    // 带直扫参数时跳过选择页：收银页默认竖屏直扫，功能中心横屏直扫
-    const auto = query && query.auto
-    if (auto === 'portrait' || auto === 'landscape') {
-      this.$nextTick(() => this.startScan(auto))
-    }
   },
   onUnload() {
     this._unloaded = true

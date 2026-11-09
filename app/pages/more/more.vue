@@ -43,7 +43,6 @@ export default {
         {
           title: '日常经营',
           items: [
-            { name: '横屏扫码', desc: '横持手机扫码，条码更易对准', icon: 'scan', url: '/pages/scan/scan?auto=landscape' },
             { name: '挂单', desc: '暂存未结账的购物车，随时取回', icon: 'cart', url: '/pages/holds/holds' },
             { name: '赊账本', desc: '记录赊账与还款催收', icon: 'wallet', url: '/pages/ledger/ledger' },
             { name: '预约订货', desc: '登记预订与到货提醒', icon: 'calendar', url: '/pages/reservations/reservations' },
