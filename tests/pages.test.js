@@ -60,23 +60,20 @@ await run('功能中心：次要功能页面均已注册，入口不在 tabBar',
   assert.ok(!tabPaths.includes('pages/advice/advice'), '经营建议不应占用 tab')
 })
 
-await run('扫码直扫：进页即扫默认竖屏，横屏入口在功能中心，收银页无方向按钮', () => {
+await run('横屏扫码：扫码页提供两个直达入口且收银页无方向按钮', () => {
   const manifest = JSON.parse(readFileSync(join(appDir, 'manifest.json'), 'utf8'))
   assert.ok(manifest['app-plus'].screenOrientation.includes('landscape-primary'))
   assert.ok(pagesJson.pages.some(p => p.path === 'pages/scan/scan'))
   const scan = readFileSync(join(appDir, 'pages/scan/scan.vue'), 'utf8')
   assert.match(scan, /lockOrientation/)
-  // 进页直扫：onLoad 解析 auto 参数，默认竖屏；无方向选择卡片
-  assert.match(scan, /startScan\(this\._mode\)/)
-  assert.match(scan, /query\.auto === 'landscape' \? 'landscape' : 'portrait'/)
-  assert.doesNotMatch(scan, /scan-option|option-title/)
+  assert.match(scan, /竖屏扫码/)
+  assert.match(scan, /横屏扫码/)
+  assert.match(scan, /startScan\('portrait'\)/)
+  assert.match(scan, /startScan\('landscape'\)/)
   assert.match(scan, /scanResult/)
-  // 功能中心横屏扫码入口
-  const more = readFileSync(join(appDir, 'pages/more/more.vue'), 'utf8')
-  assert.match(more, /pages\/scan\/scan\?auto=landscape/)
   const cashier = readFileSync(join(appDir, 'pages/cashier/cashier.vue'), 'utf8')
   assert.doesNotMatch(cashier, /toggleOrientation|plus\.screen\.lockOrientation/)
-  assert.match(cashier, /pages\/scan\/scan\?auto=portrait/)
+  assert.match(cashier, /pages\/scan\/scan/)
 })
 
 await run('easycom：uni-icons 映射目标文件存在', () => {
