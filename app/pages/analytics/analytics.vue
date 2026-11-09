@@ -416,7 +416,7 @@ export default {
 
 <style lang="scss" scoped>
 /* 间距刻度（390px 稿 1px≈1.92rpx）：4/8/12/16/24px ≈ 8/15/23/31/46rpx，一律取刻度值 */
-.an-topbar { padding: 8rpx 31rpx 23rpx; }
+.an-topbar { padding: 23rpx 31rpx 23rpx; } /* 顶部：状态栏(--status-bar-height) + 12px 呼吸空间 */
 .an-body { padding: 0 31rpx 15rpx; gap: 31rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 15rpx); }
 .range-chip {
   display: flex; align-items: center; gap: 8rpx; flex-shrink: 0;
