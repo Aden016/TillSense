@@ -1,11 +1,16 @@
 <script>
 import { initDB } from '@/utils/db.js'
+import { seedDemoData } from '@/utils/seed.js'
 
 export default {
   onLaunch() {
     // #ifdef APP-PLUS
     initDB()
-      .then(() => console.log('[TillSense] 数据库就绪'))
+      .then(() => seedDemoData())
+      .then(seeded => {
+        if (seeded) console.log('[TillSense] 首次启动：已灌入演示数据')
+        else console.log('[TillSense] 数据库就绪')
+      })
       .catch(err => {
         console.error('[TillSense] 数据库初始化失败', err)
         uni.showToast({ title: '数据库初始化失败，请重启 App', icon: 'none' })
