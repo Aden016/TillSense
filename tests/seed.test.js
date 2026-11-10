@@ -90,6 +90,19 @@ await run('buildSeedSqls：SQL 数量与转义正确', () => {
   )
 })
 
+await run('buildSeedSqls：可空字段落 NULL，SQL 无 undefined/NaN 裸字面量', () => {
+  const sqls = buildSeedSqls(data)
+  sqls.forEach((s, i) => {
+    assert.ok(!/\bundefined\b/.test(s), `SQL #${i} 含 undefined：${s.slice(0, 120)}`)
+    assert.ok(!/\bNaN\b/.test(s), `SQL #${i} 含 NaN：${s.slice(0, 120)}`)
+  })
+  // 非称重商品无 plu，应落 NULL 而不是裸标识符（列序：...unit_type, plu, spec, unit...）
+  assert.ok(
+    sqls.some(s => s.startsWith('INSERT INTO products') && /'fixed', NULL, '/.test(s)),
+    '非称重商品的 plu 应为 NULL 字面量'
+  )
+})
+
 await run('buildSeedSqls：称重明细行 qty 保留斤数小数', () => {
   const sqls = buildSeedSqls(data)
   const weightItems = data.orders.flatMap(o => o.items).filter(it => it.qty % 1 !== 0)

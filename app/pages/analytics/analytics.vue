@@ -374,7 +374,7 @@ export default {
         const lwRows = await select(`SELECT IFNULL(AVG(total), 0) AS a, COUNT(*) AS c FROM orders WHERE status = 'ok' AND created_at >= ${lwStart} AND created_at < ${lwEnd}`)
         const lastSales = await select(`SELECT oi.product_id AS pid, MAX(o.created_at) AS last_at FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.status = 'ok' GROUP BY oi.product_id`)
         // 最高销量品类（用于连带率副文案）
-        const catRows = await select(`SELECT p.category AS cat, SUM(oi.qty) AS q FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id WHERE o.status = 'ok' AND created_at >= ${since} AND p.category IS NOT NULL AND p.category != '' GROUP BY p.category ORDER BY q DESC LIMIT 1`)
+        const catRows = await select(`SELECT p.category AS cat, SUM(oi.qty) AS q FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id WHERE o.status = 'ok' AND o.created_at >= ${since} AND p.category IS NOT NULL AND p.category != '' GROUP BY p.category ORDER BY q DESC LIMIT 1`)
 
         if (seq !== this._loadSeq) return // 已被更新的切换作废
 

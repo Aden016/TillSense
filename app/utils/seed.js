@@ -19,6 +19,11 @@ function money(v) {
   return (toCents(v) / 100).toFixed(2)
 }
 
+/** 可空字段转义：null/undefined 必须落成 NULL 字面量，否则会拼成裸标识符（如列名 undefined） */
+function nul(v) {
+  return v == null ? 'NULL' : esc(v)
+}
+
 /** daysBack 天前本地自然日的 hour:minute 时间戳 */
 function dayAt(now, daysBack, hour, minute) {
   const d = new Date(now)
@@ -161,7 +166,7 @@ export function buildSeedSqls(data) {
   const sqls = []
   for (const p of products) {
     sqls.push(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, plu, spec, unit, image, expire_warn_days, is_quick, supplier, category, shelf_no, expire_date, created_at, updated_at)
-      VALUES (${esc(p.barcode)}, ${esc(p.name)}, ${money(p.price)}, ${money(p.cost)}, ${p.stock}, ${p.low}, ${esc(p.unitType)}, ${esc(p.plu)}, ${esc(p.spec)}, ${esc(p.unit)}, NULL, 30, ${p.quick ? 1 : 0}, ${esc(p.supplier)}, ${esc(p.category)}, ${esc(p.shelf)}, ${esc(p.expireDate)}, ${now}, ${now})`)
+      VALUES (${esc(p.barcode)}, ${esc(p.name)}, ${money(p.price)}, ${money(p.cost)}, ${p.stock}, ${p.low}, ${esc(p.unitType)}, ${nul(p.plu)}, ${nul(p.spec)}, ${esc(p.unit)}, NULL, 30, ${p.quick ? 1 : 0}, ${nul(p.supplier)}, ${nul(p.category)}, ${nul(p.shelf)}, ${nul(p.expireDate)}, ${now}, ${now})`)
   }
   for (const o of orders) {
     sqls.push(`INSERT INTO orders (total, cost_total, pay_type, item_count, discount_total, status, created_at)
