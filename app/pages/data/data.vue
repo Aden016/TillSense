@@ -1,7 +1,7 @@
 <template>
   <view class="page">
     <view class="masthead">
-      <text class="masthead-title">导入导出</text>
+      <text class="masthead-title">数据导出</text>
     </view>
 
     <view class="section">
@@ -26,27 +26,16 @@
       </view>
     </view>
 
-    <view class="section">
-      <text class="sec-title">导入</text>
-      <view class="card exp" hover-class="card-press" :hover-stay-time="80" @click="importProducts">
-        <view class="e-left">
-          <text class="e-name">导入商品</text>
-          <text class="e-sub">按条码匹配，不动库存</text>
-        </view>
-        <text class="e-arrow">›</text>
-      </view>
-    </view>
     <pos-feedback />
   </view>
 </template>
 
 <script>
-import { showModal, showToast, showLoading, hideLoading } from '@/utils/feedback.js'
-import { select, transaction } from '@/utils/db.js'
-import { toCSV, parseCSV, buildProductUpsertSqls } from '@/utils/csv.js'
-import { buildOpLogSql } from '@/utils/oplog.js'
+import { showToast } from '@/utils/feedback.js'
+import { select } from '@/utils/db.js'
+import { toCSV } from '@/utils/csv.js'
 
-/** 导出列：导出/导入共用同一套中文表头（批次 D 补分类/货架/到期日/供应商列，导入不使用新列） */
+/** 导出列：导出用中文表头（批次 D 补分类/货架/到期日/供应商列） */
 const PRODUCT_COLS = [
   { key: '条码', label: '条码' },
   { key: '名称', label: '名称' },
@@ -111,19 +100,6 @@ function writeCSV(fileName, text) {
   })
 }
 
-/** 读本地文件为文本（utf-8） */
-function readText(path) {
-  return new Promise((resolve, reject) => {
-    plus.io.resolveLocalFileSystemURL(path, entry => {
-      entry.file(file => {
-        const reader = new plus.io.FileReader()
-        reader.onloadend = e => resolve(e.target.result)
-        reader.onerror = reject
-        reader.readAsText(file, 'utf-8')
-      }, reject)
-    }, reject)
-  })
-}
 
 export default {
   methods: {
@@ -174,43 +150,6 @@ export default {
         r.状态 = r.状态 === 'void' ? '已作废' : r.状态 === 'refunded' ? '已整单退' : '正常'
       })
       this.doExport('订单', ORDER_COLS, rows)
-    },
-    importProducts() {
-      uni.chooseFile({
-        extension: ['.csv'],
-        success: async r => {
-          try {
-            const path = r.tempFilePaths && r.tempFilePaths[0]
-            if (!path) return
-            showLoading({ title: '导入中', mask: true })
-            const text = await readText(path)
-            // 中文表头 → 纯函数英文 key
-            const rows = parseCSV(text).map(x => ({
-              barcode: x['条码'], name: x['名称'],
-              price: x['售价'], cost: x['进价'], stock: x['库存']
-            }))
-            const existRows = await select('SELECT barcode, id FROM products')
-            const existing = {}
-            existRows.forEach(p => { existing[p.barcode] = p.id })
-            const { sqls, inserted, updated, skipped } = buildProductUpsertSqls(rows, existing, Date.now())
-            if (sqls.length) {
-              sqls.push(buildOpLogSql('导入', '商品', `新增 ${inserted} / 更新 ${updated} / 跳过 ${skipped}`, Date.now()))
-              await transaction(sqls)
-            }
-            hideLoading()
-            showModal({
-              title: '导入完成',
-              content: `新增 ${inserted}，更新 ${updated}，跳过 ${skipped}`,
-              showCancel: false
-            })
-          } catch (e) {
-            hideLoading()
-            console.error('导入失败', e)
-            showToast({ title: e.message || '导入失败', icon: 'none' })
-          }
-        },
-        fail: () => {}
-      })
     }
   }
 }
@@ -222,6 +161,6 @@ export default {
 .exp { display: flex; justify-content: space-between; align-items: center; }
 .e-left { display: flex; flex-direction: column; flex: 1; }
 .e-name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
-.e-sub { font-size: 24rpx; color: rgba(45, 45, 45, 0.5); margin-top: 8rpx; }
+
 .e-arrow { font-size: 36rpx; color: rgba(45, 45, 45, 0.35); }
 </style>

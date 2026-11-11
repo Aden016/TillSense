@@ -25,44 +25,6 @@
           <view v-if="discountCents > 0" class="bill__orig pos-num">原价 ¥{{ fmt(fromCents(subtotalCents)) }}</view>
         </view>
 
-        <view class="pos-divider bill__div"></view>
-
-        <view class="adj">
-          <view class="adj__row">
-            <text class="adj__name">商品小计</text>
-            <view class="adj__right">
-              <text class="adj__value pos-num">¥{{ fmt(fromCents(subtotalCents)) }}</text>
-              <text class="adj__action adj__action--off">—</text>
-            </view>
-          </view>
-
-          <view class="adj__row">
-            <text class="pos-tag pos-tag--success adj__tag">整单折扣</text>
-            <text class="pos-grow adj__label">{{ discountLabel }}</text>
-            <text class="adj__value pos-num" :class="{ 'adj__value--cut': discountOnlyCents > 0, 'adj__value--empty': discountOnlyCents <= 0 }">
-              {{ discountOnlyCents > 0 ? `−¥${fmt(fromCents(discountOnlyCents))}` : '—' }}
-            </text>
-            <view class="adj__action" @click="chooseDiscount">修改</view>
-          </view>
-
-          <view class="adj__row">
-            <text class="pos-tag pos-tag--neutral adj__tag">抹零</text>
-            <text class="pos-grow adj__label">{{ roundLabel }}</text>
-            <text class="adj__value pos-num" :class="{ 'adj__value--cut': roundCutCents > 0, 'adj__value--empty': roundCutCents <= 0 }">
-              {{ roundCutCents > 0 ? `−¥${fmt(fromCents(roundCutCents))}` : '—' }}
-            </text>
-            <view class="adj__action" @click="chooseRound">修改</view>
-          </view>
-
-          <view class="adj__row">
-            <text class="pos-tag pos-tag--neutral adj__tag">单品改价</text>
-            <text class="pos-grow adj__label">{{ changedCount ? `${changedCount} 件已改价` : '未使用' }}</text>
-            <text class="adj__value pos-num" :class="{ 'adj__value--cut': priceCutCents > 0, 'adj__value--empty': priceCutCents <= 0 }">
-              {{ priceCutCents > 0 ? `−¥${fmt(fromCents(priceCutCents))}` : '—' }}
-            </text>
-            <view class="adj__action" @click="chooseItemPrice">去改价</view>
-          </view>
-        </view>
       </view>
 
       <view class="pos-sect-head">
@@ -117,36 +79,6 @@
         <input class="pos-input credit__input" v-model="creditName" placeholder="谁欠的" placeholder-class="pos-ph" />
       </view>
 
-      <!-- 小票预览 -->
-      <view class="pos-card ticket">
-        <view class="ticket__mini">
-          <view class="ticket__brand">{{ storeName || '我的小店' }}</view>
-          <view class="ticket__time pos-num">{{ receiptTime }}</view>
-          <view class="ticket__line"></view>
-          <view v-for="(i, idx) in cart" :key="idx" class="ticket__item">
-            <text class="pos-grow pos-truncate">{{ i.name }} ×{{ i.qty }}{{ i.unitType === 'weight' ? '斤' : '' }}</text>
-            <text class="pos-num">{{ fmt(lineTotal(i)) }}</text>
-          </view>
-          <view class="ticket__line"></view>
-          <view class="ticket__total">
-            <text>实收</text>
-            <text class="pos-num">{{ fmt(fromCents(payableCents)) }}</text>
-          </view>
-          <view class="ticket__barcode"></view>
-        </view>
-        <view class="ticket__side">
-          <view class="ticket__title">小票图片已生成</view>
-          <view class="ticket__actions">
-            <view class="ticket__share" hover-class="card-press" @click="shareReceipt">
-              <pos-icon name="share-2" :size="16" />
-              <text>分享小票</text>
-            </view>
-            <view class="pos-iconbtn ticket__save" hover-class="card-press" @click="saveReceipt">
-              <pos-icon name="download" :size="18" />
-            </view>
-          </view>
-        </view>
-      </view>
     </view>
 
     <!-- 吸底：应收 + 确认收款 -->
@@ -195,11 +127,11 @@
 </template>
 
 <script>
-import { showModal, showToast, showActionSheet, showLoading, hideLoading } from '@/utils/feedback.js'
+import { showModal, showToast, showLoading, hideLoading } from '@/utils/feedback.js'
 import { select, exec, esc, transaction } from '@/utils/db.js'
 import { fmt, toCents, fromCents } from '@/utils/money.js'
 import { buildSettleSqls, lineCents } from '@/utils/checkout.js'
-import { roundOffToJiao, roundOffToYuan, applyOrderDiscount } from '@/utils/discount.js'
+import { roundOffToJiao } from '@/utils/discount.js'
 import { buildReceiptData } from '@/utils/receipt.js'
 import { buildOpLogSql } from '@/utils/oplog.js'
 import { buildCreditCreateSqls } from '@/utils/credit.js'
@@ -219,12 +151,8 @@ export default {
   data() {
     return {
       cart: [], payOptions: PAY_OPTIONS, payType: 'cash', settling: false,
-      discountMode: 'none', rateInput: '95', cutInput: '',
-      roundMode: 'jiao',
       cashInput: '', creditName: '', creditCount: 0,
-      storeName: '', cashierName: '', orderNo: '—',
-      showSuccess: false, lastReceipt: null, receiptTempPath: '', receiptH: 400, receiptPreview: false,
-      receiptTime: ''
+      showSuccess: false, lastReceipt: null, receiptTempPath: '', receiptH: 400, receiptPreview: false
     }
   },
   onLoad() {
@@ -241,10 +169,7 @@ export default {
       return
     }
     this.cart = payload.cart
-    const d = new Date()
-    const p = n => String(n).padStart(2, '0')
-    this.receiptTime = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
-    this.loadMeta(d)
+    this.loadMeta()
   },
   computed: {
     subtotalCents() {
@@ -253,54 +178,13 @@ export default {
     itemCount() {
       return this.cart.reduce((s, i) => s + i.qty, 0)
     },
-    /** 折扣后、抹零前 */
-    afterDiscountCents() {
-      try {
-        return applyOrderDiscount({
-          subtotalCents: this.subtotalCents,
-          discountRate: this.discountMode === 'rate' ? (Number(this.rateInput) || null) : null,
-          directCut: this.discountMode === 'cut' && this.cutInput !== '' ? Number(this.cutInput) : null
-        }).finalCents
-      } catch (e) {
-        return this.subtotalCents
-      }
-    },
-    discountOnlyCents() {
-      return this.subtotalCents - this.afterDiscountCents
-    },
+    /** 结算口径：无折扣/抹零/改价入口，仅按默认规则抹到角 */
     payableCents() {
-      let final = this.afterDiscountCents
-      if (this.roundMode === 'jiao') final = roundOffToJiao(final)
-      else if (this.roundMode === 'yuan') final = roundOffToYuan(final)
-      return Math.max(0, final)
+      return Math.max(0, roundOffToJiao(this.subtotalCents))
     },
-    roundCutCents() {
-      return this.afterDiscountCents - this.payableCents
-    },
+    /** 本单优惠合计（分）：无折扣入口后即抹零差额 */
     discountCents() {
       return this.subtotalCents - this.payableCents
-    },
-    /** 本单改价造成的差额（只统计降价，用于展示优惠金额） */
-    priceCutCents() {
-      return this.cart.reduce((s, i) => {
-        const diff = toCents(i.priceOrig) - toCents(i.price)
-        return s + (diff > 0 ? diff * i.qty : 0)
-      }, 0)
-    },
-    changedCount() {
-      return this.cart.filter(i => i.price !== i.priceOrig).length
-    },
-    discountLabel() {
-      if (this.discountMode === 'none') return '未使用'
-      if (this.discountMode === 'cut') return `直减 ¥${this.cutInput || 0}`
-      const r = Number(this.rateInput) || 0
-      return `${r % 10 === 0 ? r / 10 : (r / 10).toFixed(1)} 折`
-    },
-    roundLabel() {
-      if (this.roundMode === 'none') return '不抹零'
-      // 设计稿口径：标签直接写抹掉金额（「抹去 ¥0.90」）
-      if (this.roundCutCents > 0) return `抹去 ¥${fmt(fromCents(this.roundCutCents))}`
-      return this.roundMode === 'yuan' ? '抹到元' : '抹到角'
     },
     cashCents() {
       return this.cashInput === '' ? null : toCents(Number(this.cashInput))
@@ -330,25 +214,10 @@ export default {
   methods: {
     fmt,
     fromCents,
-    lineTotal(item) {
-      return fromCents(lineCents(item))
-    },
-    /** 店铺名、收银员、当日单号、未结清赊账数 */
-    async loadMeta(d) {
+    /** 未结清赊账数：赊账支付徽标 */
+    async loadMeta() {
       try {
-        const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-        const [settings, todayOrders, credits] = await Promise.all([
-          select("SELECT key, value FROM settings WHERE key IN ('store_name', 'cashier_name')"),
-          select(`SELECT COUNT(*) AS c FROM orders WHERE created_at >= ${dayStart}`),
-          select("SELECT COUNT(*) AS c FROM credit_ledger WHERE status = 'open'")
-        ])
-        settings.forEach(r => {
-          if (r.key === 'store_name') this.storeName = r.value || ''
-          if (r.key === 'cashier_name') this.cashierName = r.value || ''
-        })
-        const seq = (Number(todayOrders[0] && todayOrders[0].c) || 0) + 1
-        const p = n => String(n).padStart(2, '0')
-        this.orderNo = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${String(seq).padStart(3, '0')}`
+        const credits = await select("SELECT COUNT(*) AS c FROM credit_ledger WHERE status = 'open'")
         this.creditCount = Number(credits[0] && credits[0].c) || 0
       } catch (e) {
         console.error('加载结算信息失败', e)
@@ -356,63 +225,6 @@ export default {
     },
     goBack() {
       uni.navigateBack()
-    },
-    /** 整单折扣：设计稿的“9.5 折 + 修改” */
-    chooseDiscount() {
-      const opts = ['不打折', '9.5 折', '9 折', '8.5 折', '8 折', '直减…']
-      showActionSheet({
-        itemList: opts,
-        success: res => {
-          const idx = res.tapIndex
-          if (idx === 0) { this.discountMode = 'none'; this.cutInput = ''; return }
-          if (idx === 5) {
-            showModal({
-              title: '直减金额', editable: true, placeholderText: '0.00',
-              success: r => {
-                if (!r.confirm) return
-                const v = Number(r.content)
-                if (!(v > 0)) { showToast({ title: '请输入大于 0 的金额', icon: 'none' }); return }
-                this.discountMode = 'cut'
-                this.cutInput = String(v)
-              }
-            })
-            return
-          }
-          const rates = ['95', '90', '85', '80']
-          this.discountMode = 'rate'
-          this.rateInput = rates[idx - 1]
-        }
-      })
-    },
-    chooseRound() {
-      const opts = ['不抹零', '抹到角', '抹到元']
-      showActionSheet({
-        itemList: opts,
-        success: res => {
-          this.roundMode = ['none', 'jiao', 'yuan'][res.tapIndex]
-        }
-      })
-    },
-    /** 单品改价：选择商品后输入新价（仅本单有效，结算留痕） */
-    chooseItemPrice() {
-      if (!this.cart.length) return
-      showActionSheet({
-        itemList: this.cart.map(i => `${i.name}（现 ¥${this.fmt(i.price)}）`),
-        success: res => {
-          const item = this.cart[res.tapIndex]
-          showModal({
-            title: `${item.name} 改价`,
-            editable: true,
-            placeholderText: String(item.price),
-            success: r => {
-              if (!r.confirm) return
-              const v = Number(r.content)
-              if (!(v > 0)) { showToast({ title: '请输入大于 0 的价格', icon: 'none' }); return }
-              item.price = v
-            }
-          })
-        }
-      })
     },
     editCash() {
       showModal({
@@ -573,11 +385,7 @@ export default {
         this.receiptPreview = true
       }))
     },
-    /** 分享小票：离线包未接微信 SDK，降级为“生成图片→预览/保存”，由用户自行转发 */
-    shareReceipt() {
-      showToast({ title: '离线包未接微信 SDK，已改为保存图片后手动发送', icon: 'none', duration: 2200 })
-      setTimeout(() => this.saveReceipt(), 600)
-    },
+
     /** 保存到相册（已生成则直接存，否则先绘制） */
     saveReceipt() {
       const save = path => uni.saveImageToPhotosAlbum({
@@ -622,23 +430,8 @@ export default {
 .bill__main { display: flex; align-items: baseline; gap: 15rpx; margin: 4rpx 0 19rpx; }
 .bill__amount { font-size: 77rpx; line-height: 1.05; color: var(--pos-ink-900); }
 .bill__orig { font-size: 21rpx; color: var(--pos-ink-400); text-decoration: line-through; }
-.bill__div { margin-top: 0; }
 
-.adj { display: flex; flex-direction: column; padding: 4rpx 0 8rpx; }
-.adj__row { display: flex; align-items: center; gap: 12rpx; min-height: 69rpx; }
-.adj__row + .adj__row { border-top: 1rpx dashed var(--pos-line-soft); }
-.adj__tag { flex-shrink: 0; }
-.adj__label { font-size: 23rpx; color: var(--pos-ink-700); }
-.adj__value { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); text-align: right; }
-.adj__value--cut { color: var(--pos-state-success); }
-.adj__value--empty { color: var(--pos-ink-300); font-weight: 500; }
-.adj__action {
-  min-width: 84rpx; height: 50rpx; padding: 0 15rpx;
-  border: 1rpx solid var(--pos-border); border-radius: 12rpx; background: var(--pos-paper-soft);
-  color: var(--pos-ink-700); font-size: 21rpx; font-weight: 600;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box;
-}
-.adj__action--off { border-color: transparent; background: transparent; color: var(--pos-ink-300); font-weight: 400; }
+
 
 .pay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15rpx; }
 .pay {
@@ -686,32 +479,6 @@ export default {
 .credit { padding: 23rpx; }
 .credit__input { margin-top: 12rpx; }
 
-.ticket { display: flex; gap: 23rpx; padding: 23rpx; align-items: center; }
-.ticket__mini {
-  width: 177rpx; flex-shrink: 0; padding: 15rpx 15rpx 12rpx; border-radius: 12rpx;
-  background: var(--pos-paper-soft); border: 1rpx solid var(--pos-line);
-  font-family: $font-number; font-size: 15rpx; color: var(--pos-ink-700);
-  display: flex; flex-direction: column;
-}
-.ticket__brand { font-size: 17rpx; font-weight: 700; text-align: center; letter-spacing: 0.06em; color: var(--pos-ink-900); }
-.ticket__time { font-size: 13rpx; text-align: center; color: var(--pos-ink-400); margin-top: 2rpx; }
-.ticket__line { height: 1rpx; background: var(--pos-line); margin: 6rpx 0; }
-.ticket__item { display: flex; align-items: center; gap: 6rpx; font-size: 14rpx; line-height: 1.5; }
-.ticket__total { display: flex; align-items: center; justify-content: space-between; font-size: 16rpx; font-weight: 700; color: var(--pos-ink-900); }
-.ticket__barcode {
-  height: 26rpx; margin-top: 8rpx;
-  background: repeating-linear-gradient(90deg, #16181D 0 2rpx, transparent 2rpx 4rpx, #16181D 4rpx 7rpx, transparent 7rpx 11rpx);
-  opacity: 0.75;
-}
-.ticket__side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-.ticket__title { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); }
-.ticket__actions { display: flex; align-items: center; gap: 13rpx; margin-top: 15rpx; }
-.ticket__share {
-  flex: 1 1 auto; height: 64rpx; border-radius: 19rpx; background: var(--pos-primary-50);
-  border: 1rpx solid var(--pos-primary-100); color: var(--pos-primary-700);
-  font-size: 23rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8rpx;
-}
-.ticket__save { width: 64rpx; height: 64rpx; border-radius: 19rpx; }
 
 .co-foot {
   position: fixed; left: 27rpx; right: 27rpx; z-index: 55;

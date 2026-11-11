@@ -153,23 +153,3 @@ export function dayProgress(todaySales, target) {
   const percent = Math.min(100, Math.round((toCents(todaySales) / toCents(target)) * 100))
   return { percent, reached: percent >= 100 }
 }
-
-// —— 批次 C：利润模拟器（功能 24） ——
-/**
- * 输入售价/进价/每月固定开支（摊到该商品的量），算毛利率与保本销量
- * @returns {{ marginPerUnit: number, margin: number, breakEvenQty: number }}
- */
-export function profitSim(price, cost, monthlyFixed) {
-  if (!(price > 0)) throw new Error('售价须大于 0')
-  if (!(cost >= 0)) throw new Error('进价不能为负')
-  if (!(monthlyFixed >= 0)) throw new Error('固定开支不能为负')
-  const marginPerUnitCents = toCents(price) - toCents(cost)
-  if (marginPerUnitCents <= 0) throw new Error('售价须大于进价')
-  const marginPerUnit = fromCents(marginPerUnitCents)
-  return {
-    marginPerUnit,
-    // 毛利率 = 每件毛利/售价，保留 4 位
-    margin: Math.round((marginPerUnitCents / toCents(price)) * 10000) / 10000,
-    breakEvenQty: Math.ceil(monthlyFixed / marginPerUnit)
-  }
-}

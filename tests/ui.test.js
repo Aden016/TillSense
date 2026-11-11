@@ -141,9 +141,9 @@ await run('收银页布局守护：扫码/手输双入口，无独立称重按�
   }
 })
 
-await run('结算页：折扣/抹零/找零/赊账/挂单/小票能力齐全', () => {
+await run('结算页：找零/赊账/挂单/小票能力齐全', () => {
   const vue = read('pages/checkout/checkout.vue')
-  for (const t of ['确认收款', '整单折扣', '抹零', '单品改价', '现金', '赊账', '找零', '挂单', '小票', '应收金额']) {
+  for (const t of ['确认收款', '现金', '赊账', '找零', '挂单', '小票', '应收金额']) {
     assert.ok(vue.includes(t), `结算页缺少「${t}」`)
   }
   assert.ok(vue.includes('buildSettleSqls'), '结算页必须复用 buildSettleSqls 业务函数')
@@ -174,7 +174,7 @@ await run('按压反馈：可点击行卡均挂 hover-class 反馈类', () => {
   const cases = [
     ['pages/products/products.vue', ['card-press', 'card-press']],
     ['pages/orders/orders.vue', ['row-hover']],
-    ['pages/data/data.vue', ['card-press', 'card-press', 'card-press', 'card-press']],
+    ['pages/data/data.vue', ['card-press', 'card-press', 'card-press']],
     ['pages/suppliers/suppliers.vue', ['row-hover']],
     ['pages/more/more.vue', ['row-hover']]
   ]

@@ -49,7 +49,7 @@ await run('功能中心：次要功能页面均已注册，入口不在 tabBar',
   const registered = new Set(pagesJson.pages.map(p => p.path))
   for (const p of [
     'pages/ledger/ledger', 'pages/reservations/reservations', 'pages/orders/orders',
-    'pages/suppliers/suppliers', 'pages/data/data', 'pages/tools/simulator',
+    'pages/suppliers/suppliers', 'pages/data/data',
     'pages/more/more', 'pages/advice/advice', 'pages/holds/holds'
   ]) {
     assert.ok(registered.has(p), `页面未注册: ${p}`)
