@@ -177,8 +177,10 @@ await run('今日营业额卡：收银台/经营页共用墨色卡样式与纯�
   // 交互：收银台箭头跳转经营分析页（tabBar 须用 switchTab），经营页箭头打开目标设置弹窗
   const cashier = read('pages/cashier/cashier.vue')
   assert.match(cashier, /pos-rev__arrow" hover-class="card-press"[^>]*@click="goTargetSetting"/, '收银台箭头应绑定 goTargetSetting')
-  assert.match(cashier, /goTargetSetting\(\)\s*\{\s*uni\.switchTab\(\{\s*url:\s*'\/pages\/analytics\/analytics'/, '收银台箭头应 switchTab 跳转经营分析页')
+  // 直达闭环：收银台写入意图标记，经营页 onShow 消费后自动打开目标设置弹窗
+  assert.match(cashier, /goTargetSetting\(\)\s*\{\s*uni\.setStorageSync\('pos_open_target_setting', '1'\)\s*uni\.switchTab\(\{\s*url:\s*'\/pages\/analytics\/analytics'/, '收银台箭头应写入意图标记并 switchTab 跳转经营分析页')
   const analytics = read('pages/analytics/analytics.vue')
+  assert.match(analytics, /onShow\(\)\s*\{[\s\S]*?getStorageSync\('pos_open_target_setting'\)[\s\S]*?removeStorageSync\('pos_open_target_setting'\)[\s\S]*?editRangeTarget\(\)/, '经营页 onShow 应消费意图标记并自动打开目标设置弹窗')
   assert.match(analytics, /pos-rev__arrow" hover-class="card-press"[^>]*@click="editRangeTarget"/, '经营页箭头应打开当前范围的周期目标设置弹窗')
   // 经营页不得再私有一份 .rev/.hero 营业额卡样式（避免两页漂移）
   const anStyle = analytics.slice(analytics.indexOf('<style'))

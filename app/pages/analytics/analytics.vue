@@ -200,7 +200,13 @@ export default {
   },
   onShow() {
     uni.hideTabBar({ animation: false })
-    this.load()
+    // 收银台日目标入口箭头直达：消费跳转意图标记，待数据加载后自动打开目标设置弹窗
+    if (uni.getStorageSync('pos_open_target_setting')) {
+      uni.removeStorageSync('pos_open_target_setting')
+      Promise.resolve(this.load()).then(() => this.editRangeTarget())
+    } else {
+      this.load()
+    }
   },
   computed: {
     summary() {

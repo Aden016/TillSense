@@ -240,8 +240,9 @@ export default {
     goMore() {
       uni.navigateTo({ url: '/pages/more/more' })
     },
-    /** 日目标设置入口（卡片右侧箭头）：跳转经营分析页（tabBar 页须用 switchTab） */
+    /** 日目标设置入口（卡片右侧箭头）：写入意图标记后跳经营分析页，由其 onShow 自动打开目标设置弹窗（tabBar 页须用 switchTab） */
     goTargetSetting() {
+      uni.setStorageSync('pos_open_target_setting', '1')
       uni.switchTab({ url: '/pages/analytics/analytics' })
     },
     /** 今日销售额、订单数与日目标（功能 21） */
