@@ -57,7 +57,7 @@
           <view class="cash__field">
             <text class="cash__label">收到现金</text>
             <view class="cash__value pos-amount" @click="editCash">
-              <text class="pos-currency">¥</text>{{ cashInput === '' ? '0.00' : fmt(Number(cashInput)) }}
+              <text class="pos-currency">¥</text>{{ cashInput === '' ? exactYuan : fmt(Number(cashInput)) }}
             </view>
           </view>
         </view>
@@ -186,14 +186,19 @@ export default {
     discountCents() {
       return this.subtotalCents - this.payableCents
     },
+    /** 收到现金：未输入时默认整钞（= 应收金额），显示与支付口径一致 */
     cashCents() {
-      return this.cashInput === '' ? null : toCents(Number(this.cashInput))
+      return this.cashInput === '' ? this.payableCents : Math.max(0, toCents(Number(this.cashInput)))
+    },
+    /** 整钞金额（元）：cashInput 为空时的默认展示值 */
+    exactYuan() {
+      return fromCents(this.payableCents)
     },
     cashShort() {
-      return this.cashCents !== null && this.cashCents < this.payableCents
+      return this.cashCents < this.payableCents
     },
     changeYuan() {
-      return this.cashCents !== null && !this.cashShort ? fromCents(this.cashCents - this.payableCents) : 0
+      return this.cashShort ? 0 : fromCents(this.cashCents - this.payableCents)
     },
     changeOwe() {
       return this.cashShort ? fromCents(this.payableCents - this.cashCents) : 0
@@ -230,7 +235,7 @@ export default {
       showModal({
         title: '收到现金',
         editable: true,
-        placeholderText: this.cashInput || '0.00',
+        placeholderText: this.cashInput || this.exactYuan,
         success: r => {
           if (!r.confirm) return
           this.cashInput = r.content === '' ? '' : String(Number(r.content) || 0)

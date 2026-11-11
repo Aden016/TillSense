@@ -192,6 +192,16 @@ await run('今日营业额卡：收银台/经营页共用墨色卡样式与纯�
   assert.doesNotMatch(anStyle, /\.hero__amount|\.hero__label\s*\{/, '经营页不应保留旧 hero 标题/金额样式，应走全局 pos-rev')
 })
 
+await run('确认收款：现金默认整钞口径一致，0 元不可直接支付', () => {
+  const vue = read('pages/checkout/checkout.vue')
+  // 未输入现金时默认整钞（= 应收金额），显示与支付口径一致，不得「显示 0 元仍放行」
+  assert.match(vue, /cashCents\(\)\s*\{\s*return this\.cashInput === '' \? this\.payableCents :/, '未输入现金应默认整钞（= 应收），不得视为已收 0 元仍放行')
+  assert.match(vue, /cashInput === '' \? exactYuan : fmt\(Number\(cashInput\)\)/, '收现金展示默认应为整钞金额而非 0 元')
+  assert.match(vue, /placeholderText: this\.cashInput \|\| this\.exactYuan/, '现金输入弹窗占位应显示整钞金额')
+  // 用户手动输入不足额（如 0）时结算被拦截
+  assert.match(vue, /if \(this\.payType === 'cash' && this\.cashShort\)/, '现金不足时结算应被拦截')
+})
+
 await run('目标设置弹窗：空输入不清空目标、非法输入与保存失败有提示（共用 target.js）', () => {
   const util = read('utils/target.js')
   // 两页共用同一弹窗实现，校验逻辑收敛在 utils/target.js
