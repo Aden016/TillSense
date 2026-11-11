@@ -413,7 +413,7 @@ export default {
 
 .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15rpx; }
 .kpi { padding: 23rpx; }
-.kpi__label { font-size: 19rpx; color: var(--pos-ink-400); letter-spacing: 0.04em; }
+.kpi__label { font-size: 19rpx; color: var(--pos-primary-600); letter-spacing: 0.04em; }
 .kpi__num { font-size: 36rpx; line-height: 1.2; color: var(--pos-ink-900); margin-top: 2rpx; }
 .kpi__num.is-neg { color: var(--pos-state-error); }
 .kpi__prefix { font-size: 0.62em; font-weight: 600; }
