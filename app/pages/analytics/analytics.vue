@@ -52,9 +52,8 @@
           </text>
         </view>
 
-        <view class="pos-rev__cta" hover-class="card-press" :hover-stay-time="80" @click="editDailyTarget">
-          <pos-icon name="pencil" :size="14" />
-          <text>制定日目标</text>
+        <view class="pos-rev__arrow" hover-class="card-press" :hover-stay-time="80" @click="editDailyTarget">
+          <pos-icon name="chevron-right" :size="20" />
         </view>
       </view>
 

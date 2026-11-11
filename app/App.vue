@@ -453,7 +453,7 @@ page,
 .pos-card--ink { background: var(--pos-ink-900); border-color: var(--pos-ink-900); color: #FFFFFF; }
 
 /* 今日营业额模块（收银台/经营页共用）：样式提取自收银台墨色卡，两页像素级一致 */
-.pos-rev { padding: 19rpx 27rpx 21rpx; }
+.pos-rev { position: relative; padding: 19rpx 61rpx 21rpx 27rpx; }
 .pos-rev__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 23rpx; }
 .pos-rev__label { font-size: 21rpx; letter-spacing: 0.06em; color: var(--pos-on-ink-muted); margin-bottom: 6rpx; }
 .pos-rev__amount { font-size: 56rpx; line-height: 1.05; color: var(--pos-on-ink); white-space: nowrap; }
@@ -469,12 +469,12 @@ page,
   font-variant-numeric: tabular-nums;
 }
 .pos-rev__gap { color: var(--pos-primary-300); font-size: 21rpx; font-weight: 700; }
-/* 制定日目标入口：墨色卡上的幽灵按钮，两页共用同一套样式 */
-.pos-rev__cta {
-  display: flex; align-items: center; justify-content: center; gap: 8rpx;
-  height: 60rpx; margin-top: 15rpx; border-radius: var(--pos-radius-small);
-  border: 1rpx solid var(--pos-on-ink-line);
-  color: var(--pos-on-ink); font-size: 23rpx; font-weight: 600;
+/* 制定日目标触发控件：纯右箭头，无边框/背景/文字，固定于卡片右侧垂直居中（两页共用） */
+.pos-rev__arrow {
+  position: absolute; top: 50%; right: 8rpx; transform: translateY(-50%);
+  width: 61rpx; height: 61rpx;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--pos-on-ink-muted);
 }
 
 .pos-sect-head {

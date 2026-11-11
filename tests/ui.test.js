@@ -159,24 +159,27 @@ await run('经营页：营业额/毛利/排行/建议/对比能力齐全', () =>
   assert.ok(vue.includes('buildAdvice'), '经营页建议必须复用 buildAdvice 规则函数')
 })
 
-await run('今日营业额卡：收银台/经营页共用墨色卡样式与「制定日目标」入口', () => {
+await run('今日营业额卡：收银台/经营页共用墨色卡样式与纯箭头目标设置入口', () => {
   const appVue = read('App.vue')
   // 样式提取到 App.vue 全局，两页共用同一套类，保证像素级一致
-  for (const cls of ['.pos-rev {', '.pos-rev__label', '.pos-rev__amount', '.pos-rev__foot', '.pos-rev__cta']) {
+  for (const cls of ['.pos-rev {', '.pos-rev__label', '.pos-rev__amount', '.pos-rev__foot', '.pos-rev__arrow']) {
     assert.ok(appVue.includes(cls), `App.vue 缺少共用营业额卡样式 ${cls}`)
   }
   for (const rel of ['pages/cashier/cashier.vue', 'pages/analytics/analytics.vue']) {
     const vue = read(rel)
     assert.ok(vue.includes('pos-card pos-card--ink pos-rev'), `${rel} 营业额卡应为墨色共用卡片`)
-    assert.ok(vue.includes('pos-rev__cta'), `${rel} 营业额卡缺少「制定日目标」入口按钮`)
-    assert.ok(vue.includes('制定日目标'), `${rel} 缺少按钮文案「制定日目标」`)
-    assert.ok(vue.includes('hover-class="card-press"'), `${rel} 入口按钮缺少按压反馈`)
+    assert.ok(vue.includes('pos-rev__arrow'), `${rel} 营业额卡缺少纯箭头目标设置入口`)
+    // 纯箭头控件：唯一视觉元素为 chevron-right，无边框/背景/文字标签
+    assert.match(vue, /pos-rev__arrow"[^>]*>\s*<pos-icon name="chevron-right"/, `${rel} 箭头控件应仅含 chevron-right 图标`)
+    assert.ok(!vue.includes('制定日目标'), `${rel} 箭头控件不应带文字标签`)
+    assert.ok(vue.includes('hover-class="card-press"'), `${rel} 箭头控件缺少按压反馈`)
   }
-  // 交互：收银台按钮跳转经营分析页（tabBar 须用 switchTab），经营页按钮打开目标设置弹窗
+  // 交互：收银台箭头跳转经营分析页（tabBar 须用 switchTab），经营页箭头打开目标设置弹窗
   const cashier = read('pages/cashier/cashier.vue')
-  assert.match(cashier, /goTargetSetting\(\)\s*\{\s*uni\.switchTab\(\{\s*url:\s*'\/pages\/analytics\/analytics'/, '收银台按钮应 switchTab 跳转经营分析页')
+  assert.match(cashier, /pos-rev__arrow" hover-class="card-press"[^>]*@click="goTargetSetting"/, '收银台箭头应绑定 goTargetSetting')
+  assert.match(cashier, /goTargetSetting\(\)\s*\{\s*uni\.switchTab\(\{\s*url:\s*'\/pages\/analytics\/analytics'/, '收银台箭头应 switchTab 跳转经营分析页')
   const analytics = read('pages/analytics/analytics.vue')
-  assert.match(analytics, /pos-rev__cta" hover-class="card-press"[^>]*@click="editDailyTarget"/, '经营页按钮应打开「每日营业额目标」设置弹窗')
+  assert.match(analytics, /pos-rev__arrow" hover-class="card-press"[^>]*@click="editDailyTarget"/, '经营页箭头应打开「每日营业额目标」设置弹窗')
   // 经营页不得再私有一份 .rev/.hero 营业额卡样式（避免两页漂移）
   const anStyle = analytics.slice(analytics.indexOf('<style'))
   assert.doesNotMatch(anStyle, /\.hero__amount|\.hero__label\s*\{/, '经营页不应保留旧 hero 标题/金额样式，应走全局 pos-rev')

@@ -37,9 +37,8 @@
         <view v-else class="pos-rev__foot">
           <text>已完成 {{ todayOrders }} 单</text>
         </view>
-        <view class="pos-rev__cta" hover-class="card-press" :hover-stay-time="80" @click="goTargetSetting">
-          <pos-icon name="pencil" :size="14" />
-          <text>制定日目标</text>
+        <view class="pos-rev__arrow" hover-class="card-press" :hover-stay-time="80" @click="goTargetSetting">
+          <pos-icon name="chevron-right" :size="20" />
         </view>
       </view>
 
@@ -241,7 +240,7 @@ export default {
     goMore() {
       uni.navigateTo({ url: '/pages/more/more' })
     },
-    /** 制定日目标入口：跳转经营分析页（tabBar 页须用 switchTab） */
+    /** 日目标设置入口（卡片右侧箭头）：跳转经营分析页（tabBar 页须用 switchTab） */
     goTargetSetting() {
       uni.switchTab({ url: '/pages/analytics/analytics' })
     },
