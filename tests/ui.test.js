@@ -179,7 +179,7 @@ await run('今日营业额卡：收银台/经营页共用墨色卡样式与纯�
   assert.match(cashier, /pos-rev__arrow" hover-class="card-press"[^>]*@click="goTargetSetting"/, '收银台箭头应绑定 goTargetSetting')
   assert.match(cashier, /goTargetSetting\(\)\s*\{\s*uni\.switchTab\(\{\s*url:\s*'\/pages\/analytics\/analytics'/, '收银台箭头应 switchTab 跳转经营分析页')
   const analytics = read('pages/analytics/analytics.vue')
-  assert.match(analytics, /pos-rev__arrow" hover-class="card-press"[^>]*@click="editDailyTarget"/, '经营页箭头应打开「每日营业额目标」设置弹窗')
+  assert.match(analytics, /pos-rev__arrow" hover-class="card-press"[^>]*@click="editRangeTarget"/, '经营页箭头应打开当前范围的周期目标设置弹窗')
   // 经营页不得再私有一份 .rev/.hero 营业额卡样式（避免两页漂移）
   const anStyle = analytics.slice(analytics.indexOf('<style'))
   assert.doesNotMatch(anStyle, /\.hero__amount|\.hero__label\s*\{/, '经营页不应保留旧 hero 标题/金额样式，应走全局 pos-rev')
@@ -187,13 +187,34 @@ await run('今日营业额卡：收银台/经营页共用墨色卡样式与纯�
 
 await run('目标设置弹窗：空输入不清空目标、非法输入与保存失败有提示', () => {
   const vue = read('pages/analytics/analytics.vue')
-  // 空输入视为取消：先 trim 判空再 Number，防止 Number('') === 0 静默清空 daily_target
-  assert.match(vue, /editDailyTarget\(\)\s*\{[\s\S]*?const raw = String\(r\.content \|\| ''\)\.trim\(\)\s*if \(!raw\) return/, '日目标弹窗空输入应视为取消，不得落库为 0')
+  // 空输入视为取消：先 trim 判空再 Number，防止 Number('') === 0 静默清空目标
+  assert.match(vue, /editRangeTarget\(\)\s*\{[\s\S]*?const raw = String\(r\.content \|\| ''\)\.trim\(\)\s*if \(!raw\) return/, '目标弹窗空输入应视为取消，不得落库为 0')
   // 非法输入（负数/非数字）应 toast 提示，而非静默返回
-  assert.match(vue, /editDailyTarget\(\)\s*\{[\s\S]*?Number\.isFinite\(v\)[\s\S]*?请输入有效金额/, '日目标弹窗非法输入应有「请输入有效金额」提示')
+  assert.match(vue, /editRangeTarget\(\)\s*\{[\s\S]*?Number\.isFinite\(v\)[\s\S]*?请输入有效金额/, '目标弹窗非法输入应有「请输入有效金额」提示')
   // 保存失败应有 toast（与 editFixedCost 行为对齐）
-  const fn = vue.slice(vue.indexOf('editDailyTarget()'), vue.indexOf('async load()'))
-  assert.match(fn, /保存失败/, '日目标保存失败应有「保存失败」提示')
+  const fn = vue.slice(vue.indexOf('editRangeTarget()'), vue.indexOf('async load()'))
+  assert.match(fn, /保存失败/, '目标保存失败应有「保存失败」提示')
+})
+
+await run('周期目标：营业额目标随时间范围切换（今日/本周/本月/近7日/近30日各归各）', () => {
+  const vue = read('pages/analytics/analytics.vue')
+  // 五个范围各自独立的目标设置键，读写按当前范围路由
+  for (const k of ['daily_target', 'weekly_target', 'monthly_target', 'rolling7_target', 'rolling30_target']) {
+    assert.ok(vue.includes(`'${k}'`), `经营页缺少周期目标键 ${k}`)
+  }
+  assert.ok(vue.includes('RANGE_TARGET_KEY'), '缺少范围→目标键映射')
+  assert.match(vue, /RANGE_TARGET_TITLE\[this\.range\]/, '目标弹窗标题应随范围变化')
+  assert.match(vue, /RANGE_TARGET_KEY\[this\.range\]/, '目标读写应按当前范围路由')
+  // 进度条跟随当前范围目标，不再只限「今日」
+  assert.match(vue, /dayProgress\(this\.summary\.sales, this\.currentTarget\)/, '目标进度应基于当前范围的周期目标')
+  // 保本刻度线按日口径，只叠加在「今日」进度条上
+  assert.match(vue, /range !== '今日'[\s\S]{0,80}return null/, '保本刻度线应仅限「今日」范围')
+  // 范围标签文案：今日→日目标，其余→「本周目标」等
+  assert.match(vue, /range === '今日' \? '日目标' : range \+ '目标'/, '目标标签文案应随范围变化')
+  // 收银台今日卡仍只读日目标，不受周期目标影响
+  const cashier = read('pages/cashier/cashier.vue')
+  assert.ok(cashier.includes("'daily_target'"), '收银台今日卡应继续读取 daily_target')
+  assert.ok(!cashier.includes('weekly_target'), '收银台不应读取周期目标键')
 })
 
 await run('商品页：新建/搜索/预警/规格单位入口齐全', () => {

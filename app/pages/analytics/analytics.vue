@@ -35,8 +35,8 @@
             <view v-if="breakEvenPercent !== null" class="goal__mark" :style="{ left: `${breakEvenPercent}%` }"></view>
           </view>
           <view class="goal__labels">
-            <text v-if="breakEven != null">保本 ¥{{ fmt(breakEven) }}</text>
-            <text>日目标 ¥{{ fmt(dailyTarget) }}</text>
+            <text v-if="breakEven != null && range === '今日'">保本 ¥{{ fmt(breakEven) }}</text>
+            <text>{{ range === '今日' ? '日目标' : range + '目标' }} ¥{{ fmt(currentTarget) }}</text>
           </view>
         </view>
 
@@ -45,14 +45,14 @@
             v-if="breakEven != null"
             class="pos-tag"
             :class="summary.sales >= breakEven ? 'pos-tag--success' : 'pos-tag--warning'"
-            @click="goal ? null : editDailyTarget()"
+            @click="goal ? null : editRangeTarget()"
           >{{ breakEvenTag }}</text>
           <text class="hero__foot-note">
             {{ goal ? `完成 ${summary.orderCount} 单 · 目标 ${goal.percent}%` : `完成 ${summary.orderCount} 单 · ${summary.itemCount} 件` }}
           </text>
         </view>
 
-        <view class="pos-rev__arrow" hover-class="card-press" :hover-stay-time="80" @click="editDailyTarget">
+        <view class="pos-rev__arrow" hover-class="card-press" :hover-stay-time="80" @click="editRangeTarget">
           <pos-icon name="chevron-right" :size="20" />
         </view>
       </view>
@@ -166,13 +166,30 @@ import { fmt, toCents } from '@/utils/money.js'
 
 const DAY = 24 * 60 * 60 * 1000
 
+/** 各时间范围对应的周期目标设置键：切到哪个范围就编辑/展示哪个范围的目标 */
+const RANGE_TARGET_KEY = {
+  '今日': 'daily_target',
+  '本周': 'weekly_target',
+  '本月': 'monthly_target',
+  '近7日': 'rolling7_target',
+  '近30日': 'rolling30_target'
+}
+/** 目标设置弹窗标题随范围变化 */
+const RANGE_TARGET_TITLE = {
+  '今日': '每日营业额目标',
+  '本周': '本周营业额目标',
+  '本月': '本月营业额目标',
+  '近7日': '近7日营业额目标',
+  '近30日': '近30日营业额目标'
+}
+
 export default {
   data() {
     return {
       range: '今日',
       tabs: ['今日', '本周', '本月', '近7日', '近30日'],
       orders: [], items: [], refunds: [], products: [], top: [], slow: [],
-      productNames: {}, profitRank: [], fixedCost: 0, dailyTarget: 0,
+      productNames: {}, profitRank: [], fixedCost: 0, targets: {},
       yesterdaySales: 0, yesterdayOrders: 0, lastWeekAvg: 0,
       topCategory: '',
       weekTopQty: 0
@@ -195,12 +212,21 @@ export default {
     breakEven() {
       return breakEvenSales(this.fixedCost, this.summary.sales, this.summary.profit)
     },
-    /** 日目标进度只在“今日”窗口展示，避免口径混乱 */
-    goal() {
-      return this.range === '今日' ? dayProgress(this.summary.sales, this.dailyTarget) : null
+    /** 日目标（收银台今日卡与保本刻度口径仍用日目标） */
+    dailyTarget() {
+      return this.targets.daily_target || 0
     },
+    /** 当前时间范围对应的周期目标 */
+    currentTarget() {
+      return this.targets[RANGE_TARGET_KEY[this.range]] || 0
+    },
+    /** 周期目标进度跟随当前时间范围，各范围目标独立 */
+    goal() {
+      return dayProgress(this.summary.sales, this.currentTarget)
+    },
+    /** 保本刻度线按日口径，只叠加在「今日」目标进度条上，避免跨范围口径混乱 */
     breakEvenPercent() {
-      if (!this.goal || this.breakEven == null || !(this.dailyTarget > 0)) return null
+      if (this.range !== '今日' || !this.goal || this.breakEven == null || !(this.dailyTarget > 0)) return null
       return Math.min(100, Math.round((toCents(this.breakEven) / toCents(this.dailyTarget)) * 100))
     },
     breakEvenTag() {
@@ -330,11 +356,13 @@ export default {
         }
       })
     },
-    editDailyTarget() {
+    /** 编辑当前时间范围对应的周期目标（标题/读写键随范围变化） */
+    editRangeTarget() {
+      const key = RANGE_TARGET_KEY[this.range]
       showModal({
-        title: '每日营业额目标',
+        title: RANGE_TARGET_TITLE[this.range] || '营业额目标',
         editable: true,
-        placeholderText: String(this.dailyTarget || ''),
+        placeholderText: String(this.currentTarget || ''),
         success: async r => {
           if (!r.confirm) return
           // 空输入视为取消：Number('') === 0，直接落库会把目标静默清空
@@ -347,12 +375,12 @@ export default {
           }
           try {
             await transaction([
-              `INSERT OR REPLACE INTO settings (key, value) VALUES ('daily_target', ${esc(String(v))})`
+              `INSERT OR REPLACE INTO settings (key, value) VALUES ('${key}', ${esc(String(v))})`
             ])
-            this.dailyTarget = v
+            this.targets = { ...this.targets, [key]: v }
             showToast({ title: '已保存', icon: 'success' })
           } catch (e) {
-            console.error('保存日目标失败', e)
+            console.error('保存周期目标失败', e)
             showToast({ title: '保存失败', icon: 'none' })
           }
         }
@@ -361,14 +389,16 @@ export default {
     async load() {
       const seq = (this._loadSeq = (this._loadSeq + 1) || 1)
       try {
-        const settings = await select(`SELECT key, value FROM settings WHERE key IN ('fixed_cost', 'daily_target')`)
+        const settings = await select(`SELECT key, value FROM settings WHERE key IN ('fixed_cost', 'daily_target', 'weekly_target', 'monthly_target', 'rolling7_target', 'rolling30_target')`)
         const settingOf = k => {
           const row = settings.find(r => r.key === k)
           const v = Number(row && row.value)
           return Number.isFinite(v) && v > 0 ? v : 0
         }
         this.fixedCost = settingOf('fixed_cost')
-        this.dailyTarget = settingOf('daily_target')
+        const targets = {}
+        for (const k of Object.values(RANGE_TARGET_KEY)) targets[k] = settingOf(k)
+        this.targets = targets
 
         const since = rangeSince(this.range)
         const d = new Date()
