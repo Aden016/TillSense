@@ -87,8 +87,8 @@
         </view>
         <view class="cols__divider"></view>
         <view class="cols__col">
-          <view class="cols__head cols__head--down">
-            <pos-icon name="trending-down" :size="14" color="#6B7280" />
+          <view class="cols__head">
+            <pos-icon name="trending-down" :size="14" color="#2563EB" />
             <text>滞销</text>
           </view>
           <view v-if="slow.length">
@@ -440,7 +440,6 @@ export default {
   font-size: 21rpx; font-weight: 600; color: var(--pos-primary-600);
   margin-bottom: 8rpx;
 }
-.cols__head--down { color: var(--pos-ink-500); }
 .cols__row {
   display: flex; align-items: baseline; justify-content: space-between;
   gap: 8rpx; padding: 4rpx 0;
