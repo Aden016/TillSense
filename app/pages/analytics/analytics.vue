@@ -12,46 +12,30 @@
     </view>
 
     <view class="pos-body an-body">
-      <!-- 营业额 / 目标 / 保本（墨色卡样式与收银台「今日营业额」模块一致，共用 pos-rev） -->
+      <!-- 营业额卡：内容结构与收银台「今日营业额」模块完全一致（右上目标达成模块/进度条/foot 文案），仅标签随时间范围变化 -->
       <view class="pos-card pos-card--ink pos-rev">
         <view class="pos-rev__top">
           <view>
             <view class="pos-rev__label">{{ range }}营业额</view>
             <view class="pos-rev__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(summary.sales) }}</view>
           </view>
-          <view v-if="compareTag" class="hero__delta" :class="{ 'hero__delta--down': compareDown }">
-            <pos-icon
-              :name="compareDown ? 'trending-down' : 'trending-up'" :size="14"
-              :color="compareDown ? '#FF9B9B' : '#FFFFFF'"
-            />
-            <text class="pos-num">{{ compareTag }}</text>
-            <text class="hero__delta-note">较昨日</text>
+          <view v-if="currentTarget > 0" class="pos-rev__goal">
+            <view class="pos-rev__goal-num pos-num">{{ goal ? goal.percent : 0 }}<text class="pos-rev__goal-unit">%</text></view>
+            <view class="pos-rev__goal-label">{{ range === '今日' ? '日目标达成' : range + '目标达成' }}</view>
           </view>
         </view>
-
-        <view v-if="goal" class="goal">
-          <view class="goal__track">
-            <view class="goal__fill" :style="{ width: `${goal.percent}%` }"></view>
-            <view v-if="breakEvenPercent !== null" class="goal__mark" :style="{ left: `${breakEvenPercent}%` }"></view>
+        <template v-if="currentTarget > 0">
+          <view class="pos-rev__bar">
+            <view class="pos-rev__bar-fill" :style="{ width: `${goal ? goal.percent : 0}%` }"></view>
           </view>
-          <view class="goal__labels">
-            <text v-if="breakEven != null && range === '今日'">保本 ¥{{ fmt(breakEven) }}</text>
-            <text>{{ range === '今日' ? '日目标' : range + '目标' }} ¥{{ fmt(currentTarget) }}</text>
+          <view class="pos-rev__foot">
+            <text>目标 ¥{{ fmt(currentTarget) }} · 已完成 {{ summary.orderCount }} 单</text>
+            <text class="pos-rev__gap">{{ goal && goal.reached ? '已达成' : `还差 ¥${fmt(targetGap)}` }}</text>
           </view>
+        </template>
+        <view v-else class="pos-rev__foot">
+          <text>已完成 {{ summary.orderCount }} 单</text>
         </view>
-
-        <view class="pos-rev__foot">
-          <text
-            v-if="breakEven != null"
-            class="pos-tag"
-            :class="summary.sales >= breakEven ? 'pos-tag--success' : 'pos-tag--warning'"
-            @click="goal ? null : editRangeTarget()"
-          >{{ breakEvenTag }}</text>
-          <text class="hero__foot-note">
-            {{ goal ? `完成 ${summary.orderCount} 单 · 目标 ${goal.percent}%` : `完成 ${summary.orderCount} 单 · ${summary.itemCount} 件` }}
-          </text>
-        </view>
-
         <view class="pos-rev__arrow" hover-class="card-press" :hover-stay-time="80" @click="editRangeTarget">
           <pos-icon name="chevron-right" :size="20" />
         </view>
@@ -162,7 +146,7 @@ import {
 } from '@/utils/stats.js'
 import { buildAdvice } from '@/utils/advice.js'
 import { shelfStatus } from '@/utils/shelflife.js'
-import { fmt, toCents } from '@/utils/money.js'
+import { fmt } from '@/utils/money.js'
 import { promptTargetEdit } from '@/utils/target.js'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -191,7 +175,7 @@ export default {
       tabs: ['今日', '本周', '本月', '近7日', '近30日'],
       orders: [], items: [], refunds: [], products: [], top: [], slow: [],
       productNames: {}, profitRank: [], fixedCost: 0, targets: {},
-      yesterdaySales: 0, yesterdayOrders: 0, lastWeekAvg: 0,
+      yesterdayOrders: 0, lastWeekAvg: 0,
       topCategory: '',
       weekTopQty: 0
     }
@@ -213,10 +197,6 @@ export default {
     breakEven() {
       return breakEvenSales(this.fixedCost, this.summary.sales, this.summary.profit)
     },
-    /** 日目标（收银台今日卡与保本刻度口径仍用日目标） */
-    dailyTarget() {
-      return this.targets.daily_target || 0
-    },
     /** 当前时间范围对应的周期目标 */
     currentTarget() {
       return this.targets[RANGE_TARGET_KEY[this.range]] || 0
@@ -225,24 +205,9 @@ export default {
     goal() {
       return dayProgress(this.summary.sales, this.currentTarget)
     },
-    /** 保本刻度线按日口径，只叠加在「今日」目标进度条上，避免跨范围口径混乱 */
-    breakEvenPercent() {
-      if (this.range !== '今日' || !this.goal || this.breakEven == null || !(this.dailyTarget > 0)) return null
-      return Math.min(100, Math.round((toCents(this.breakEven) / toCents(this.dailyTarget)) * 100))
-    },
-    breakEvenTag() {
-      const diff = this.summary.sales - this.breakEven
-      return diff >= 0 ? `已超保本 ¥${fmt(diff)}` : `还差 ¥${fmt(Math.abs(diff))} 保本`
-    },
-    /** 较昨日：昨日为 0 时不显示，避免除零和无意义文案 */
-    compareTag() {
-      if (this.range !== '今日' || !(this.yesterdaySales > 0)) return ''
-      const pct = ((this.summary.sales - this.yesterdaySales) / this.yesterdaySales) * 100
-      const sign = pct >= 0 ? '+' : ''
-      return `${sign}${pct.toFixed(1)}%`
-    },
-    compareDown() {
-      return this.summary.sales < this.yesterdaySales
+    /** 距当前周期目标还差的营业额（与收银台今日卡同口径） */
+    targetGap() {
+      return Math.max(0, this.currentTarget - this.summary.sales)
     },
     marginRate() {
       const s = this.summary
@@ -408,7 +373,6 @@ export default {
         this.items = items
         this.refunds = refunds
         this.products = products
-        this.yesterdaySales = Number(yRows[0] && yRows[0].s) || 0
         this.yesterdayOrders = Number(yRows[0] && yRows[0].c) || 0
         this.lastWeekAvg = Number(lwRows[0] && lwRows[0].a) || 0
         this.topCategory = (catRows[0] && catRows[0].cat) || ''
@@ -445,27 +409,7 @@ export default {
 }
 .range-text { font-size: 23rpx; color: var(--pos-ink-700); }
 
-/* 营业额墨色卡：卡片骨架走全局 .pos-card--ink / .pos-rev，仅保留页内特有元素样式 */
-.hero__delta {
-  display: flex; align-items: center; gap: 8rpx; flex-shrink: 0; padding-top: 4rpx;
-  height: 42rpx; padding-right: 15rpx; padding-left: 15rpx; border-radius: var(--pos-radius-small);
-  background: var(--pos-on-ink-line); color: #FFFFFF;
-  font-size: 21rpx; font-weight: 600;
-}
-.hero__delta--down { color: #FF9B9B; }
-.hero__delta-note { color: var(--pos-on-ink-muted); font-weight: 400; font-size: 19rpx; }
-.goal__track { position: relative; height: 15rpx; border-radius: 999rpx; background: var(--pos-on-ink-line); margin-top: 15rpx; }
-.goal__fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-400); }
-.goal__mark {
-  position: absolute; top: -6rpx; width: 4rpx; height: 27rpx;
-  border-radius: 2rpx; background: #FFFFFF; transform: translateX(-2rpx);
-}
-.goal__labels {
-  display: flex; justify-content: space-between; gap: 15rpx;
-  margin-top: 8rpx; font-size: 19rpx; color: var(--pos-on-ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-.hero__foot-note { font-size: 19rpx; color: var(--pos-on-ink-muted); font-variant-numeric: tabular-nums; }
+/* 营业额墨色卡：样式与内容结构完全走全局 .pos-card--ink / .pos-rev（与收银台共用），页内无特有样式 */
 
 .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15rpx; }
 .kpi { padding: 23rpx; }

@@ -151,12 +151,16 @@ await run('结算页：找零/赊账/挂单/小票能力齐全', () => {
   assert.ok(vue.includes('INSERT INTO holds'), '挂单必须落库到 holds 表')
 })
 
-await run('经营页：营业额/毛利/排行/建议/对比能力齐全', () => {
+await run('经营页：营业额/毛利/排行/建议能力齐全，营业卡与收银台同构', () => {
   const vue = read('pages/analytics/analytics.vue')
-  for (const t of ['经营分析', '毛利排行', '经营建议', '保本', '客单价', '连带率', '较昨日', '滞销']) {
+  for (const t of ['经营分析', '毛利排行', '经营建议', '客单价', '连带率', '滞销']) {
     assert.ok(vue.includes(t), `经营页缺少「${t}」`)
   }
   assert.ok(vue.includes('buildAdvice'), '经营页建议必须复用 buildAdvice 规则函数')
+  // 营业额卡内容结构与收银台完全对齐：不再有保本/较昨日等收银台没有的数据项
+  assert.ok(!vue.includes('较昨日'), '营业额卡不应再有「较昨日」增幅（收银台卡无此项）')
+  assert.ok(!vue.includes('保本'), '营业额卡不应再有保本数据（收银台卡无此项）')
+  assert.ok(!vue.includes('hero__delta') && !vue.includes('goal__mark'), '营业额卡特有样式应随数据项一并移除')
 })
 
 await run('今日营业额卡：收银台/经营页共用墨色卡样式与纯箭头目标设置入口', () => {
@@ -213,10 +217,11 @@ await run('周期目标：营业额目标随时间范围切换（今日/本周/�
   assert.match(vue, /RANGE_TARGET_KEY\[this\.range\]/, '目标读写应按当前范围路由')
   // 进度条跟随当前范围目标，不再只限「今日」
   assert.match(vue, /dayProgress\(this\.summary\.sales, this\.currentTarget\)/, '目标进度应基于当前范围的周期目标')
-  // 保本刻度线按日口径，只叠加在「今日」进度条上
-  assert.match(vue, /range !== '今日'[\s\S]{0,80}return null/, '保本刻度线应仅限「今日」范围')
-  // 范围标签文案：今日→日目标，其余→「本周目标」等
-  assert.match(vue, /range === '今日' \? '日目标' : range \+ '目标'/, '目标标签文案应随范围变化')
+  // 右上目标达成模块与收银台一致：今日→日目标达成，其余→「本周目标达成」等
+  assert.match(vue, /range === '今日' \? '日目标达成' : range \+ '目标达成'/, '目标达成标签文案应随范围变化且与收银台同构')
+  // 与收银台一致的 foot 文案：目标金额 + 已完成单数 + 还差金额
+  assert.match(vue, /目标 ¥\{\{ fmt\(currentTarget\) \}\} · 已完成 \{\{ summary\.orderCount \}\} 单/, 'foot 应与收银台同文案结构')
+  assert.match(vue, /targetGap\(\)\s*\{\s*return Math\.max\(0, this\.currentTarget - this\.summary\.sales\)/, '还差金额应与收银台同口径')
   // 收银台今日卡仍只读日目标，不受周期目标影响
   const cashier = read('pages/cashier/cashier.vue')
   assert.ok(cashier.includes("'daily_target'"), '收银台今日卡应继续读取 daily_target')
