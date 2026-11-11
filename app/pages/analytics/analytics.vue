@@ -163,6 +163,7 @@ import {
 import { buildAdvice } from '@/utils/advice.js'
 import { shelfStatus } from '@/utils/shelflife.js'
 import { fmt, toCents } from '@/utils/money.js'
+import { promptTargetEdit } from '@/utils/target.js'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -200,13 +201,7 @@ export default {
   },
   onShow() {
     uni.hideTabBar({ animation: false })
-    // 收银台日目标入口箭头直达：消费跳转意图标记，待数据加载后自动打开目标设置弹窗
-    if (uni.getStorageSync('pos_open_target_setting')) {
-      uni.removeStorageSync('pos_open_target_setting')
-      Promise.resolve(this.load()).then(() => this.editRangeTarget())
-    } else {
-      this.load()
-    }
+    this.load()
   },
   computed: {
     summary() {
@@ -362,34 +357,16 @@ export default {
         }
       })
     },
-    /** 编辑当前时间范围对应的周期目标（标题/读写键随范围变化） */
+    /** 编辑当前时间范围对应的周期目标（标题/读写键随范围变化，弹窗逻辑走共用 target.js） */
     editRangeTarget() {
       const key = RANGE_TARGET_KEY[this.range]
-      showModal({
+      promptTargetEdit({
         title: RANGE_TARGET_TITLE[this.range] || '营业额目标',
-        editable: true,
-        placeholderText: String(this.currentTarget || ''),
-        success: async r => {
-          if (!r.confirm) return
-          // 空输入视为取消：Number('') === 0，直接落库会把目标静默清空
-          const raw = String(r.content || '').trim()
-          if (!raw) return
-          const v = Number(raw)
-          if (!Number.isFinite(v) || !(v >= 0)) {
-            showToast({ title: '请输入有效金额', icon: 'none' })
-            return
-          }
-          try {
-            await transaction([
-              `INSERT OR REPLACE INTO settings (key, value) VALUES ('${key}', ${esc(String(v))})`
-            ])
-            this.targets = { ...this.targets, [key]: v }
-            showToast({ title: '已保存', icon: 'success' })
-          } catch (e) {
-            console.error('保存周期目标失败', e)
-            showToast({ title: '保存失败', icon: 'none' })
-          }
-        }
+        key,
+        current: this.currentTarget
+      }).then(v => {
+        if (v === null) return
+        this.targets = { ...this.targets, [key]: v }
       })
     },
     async load() {

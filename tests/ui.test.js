@@ -174,28 +174,32 @@ await run('今日营业额卡：收银台/经营页共用墨色卡样式与纯�
     assert.ok(!vue.includes('制定日目标'), `${rel} 箭头控件不应带文字标签`)
     assert.ok(vue.includes('hover-class="card-press"'), `${rel} 箭头控件缺少按压反馈`)
   }
-  // 交互：收银台箭头跳转经营分析页（tabBar 须用 switchTab），经营页箭头打开目标设置弹窗
+  // 交互：收银台箭头不跳页，直接弹出日目标设置弹窗（原生弹窗任意页面可调）
   const cashier = read('pages/cashier/cashier.vue')
   assert.match(cashier, /pos-rev__arrow" hover-class="card-press"[^>]*@click="goTargetSetting"/, '收银台箭头应绑定 goTargetSetting')
-  // 直达闭环：收银台写入意图标记，经营页 onShow 消费后自动打开目标设置弹窗
-  assert.match(cashier, /goTargetSetting\(\)\s*\{\s*uni\.setStorageSync\('pos_open_target_setting', '1'\)\s*uni\.switchTab\(\{\s*url:\s*'\/pages\/analytics\/analytics'/, '收银台箭头应写入意图标记并 switchTab 跳转经营分析页')
+  assert.match(cashier, /goTargetSetting\(\)[\s\S]{0,120}promptTargetEdit\(\{[\s\S]{0,80}title: '每日营业额目标'[\s\S]{0,40}key: 'daily_target'/, '收银台箭头应直弹每日营业额目标弹窗并写 daily_target')
+  assert.ok(!cashier.includes('switchTab'), '收银台设置日目标不应再跳转经营页')
+  assert.ok(!cashier.includes('pos_open_target_setting'), '跳页意图标记方案已废弃，不应残留')
   const analytics = read('pages/analytics/analytics.vue')
-  assert.match(analytics, /onShow\(\)\s*\{[\s\S]*?getStorageSync\('pos_open_target_setting'\)[\s\S]*?removeStorageSync\('pos_open_target_setting'\)[\s\S]*?editRangeTarget\(\)/, '经营页 onShow 应消费意图标记并自动打开目标设置弹窗')
+  assert.ok(!analytics.includes('pos_open_target_setting'), '经营页不应残留跳页意图标记逻辑')
   assert.match(analytics, /pos-rev__arrow" hover-class="card-press"[^>]*@click="editRangeTarget"/, '经营页箭头应打开当前范围的周期目标设置弹窗')
   // 经营页不得再私有一份 .rev/.hero 营业额卡样式（避免两页漂移）
   const anStyle = analytics.slice(analytics.indexOf('<style'))
   assert.doesNotMatch(anStyle, /\.hero__amount|\.hero__label\s*\{/, '经营页不应保留旧 hero 标题/金额样式，应走全局 pos-rev')
 })
 
-await run('目标设置弹窗：空输入不清空目标、非法输入与保存失败有提示', () => {
-  const vue = read('pages/analytics/analytics.vue')
+await run('目标设置弹窗：空输入不清空目标、非法输入与保存失败有提示（共用 target.js）', () => {
+  const util = read('utils/target.js')
+  // 两页共用同一弹窗实现，校验逻辑收敛在 utils/target.js
   // 空输入视为取消：先 trim 判空再 Number，防止 Number('') === 0 静默清空目标
-  assert.match(vue, /editRangeTarget\(\)\s*\{[\s\S]*?const raw = String\(r\.content \|\| ''\)\.trim\(\)\s*if \(!raw\) return/, '目标弹窗空输入应视为取消，不得落库为 0')
+  assert.match(util, /const raw = String\(r\.content \|\| ''\)\.trim\(\)\s*if \(!raw\) return/, '目标弹窗空输入应视为取消，不得落库为 0')
   // 非法输入（负数/非数字）应 toast 提示，而非静默返回
-  assert.match(vue, /editRangeTarget\(\)\s*\{[\s\S]*?Number\.isFinite\(v\)[\s\S]*?请输入有效金额/, '目标弹窗非法输入应有「请输入有效金额」提示')
+  assert.match(util, /Number\.isFinite\(v\)[\s\S]*?请输入有效金额/, '目标弹窗非法输入应有「请输入有效金额」提示')
   // 保存失败应有 toast（与 editFixedCost 行为对齐）
-  const fn = vue.slice(vue.indexOf('editRangeTarget()'), vue.indexOf('async load()'))
-  assert.match(fn, /保存失败/, '目标保存失败应有「保存失败」提示')
+  assert.match(util, /保存失败/, '目标保存失败应有「保存失败」提示')
+  // 经营页 editRangeTarget 应委托共用弹窗
+  const vue = read('pages/analytics/analytics.vue')
+  assert.match(vue, /editRangeTarget\(\)[\s\S]{0,160}promptTargetEdit\(/, '经营页应复用共用目标设置弹窗')
 })
 
 await run('周期目标：营业额目标随时间范围切换（今日/本周/本月/近7日/近30日各归各）', () => {

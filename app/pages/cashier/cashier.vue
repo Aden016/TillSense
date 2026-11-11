@@ -182,6 +182,7 @@ import { fmt, toCents, fromCents } from '@/utils/money.js'
 import { lineCents } from '@/utils/checkout.js'
 import { parseScaleCode } from '@/utils/scalecode.js'
 import { dayProgress, rangeSince } from '@/utils/stats.js'
+import { promptTargetEdit } from '@/utils/target.js'
 
 /** 购物车跨页传递：结算页读取后负责写入订单，返回时由 done 标记清空 */
 const CHECKOUT_CART_KEY = 'ts_checkout_cart'
@@ -240,10 +241,10 @@ export default {
     goMore() {
       uni.navigateTo({ url: '/pages/more/more' })
     },
-    /** 日目标设置入口（卡片右侧箭头）：写入意图标记后跳经营分析页，由其 onShow 自动打开目标设置弹窗（tabBar 页须用 switchTab） */
+    /** 日目标设置入口（卡片右侧箭头）：直接弹出设置弹窗，无需跳转经营页 */
     goTargetSetting() {
-      uni.setStorageSync('pos_open_target_setting', '1')
-      uni.switchTab({ url: '/pages/analytics/analytics' })
+      promptTargetEdit({ title: '每日营业额目标', key: 'daily_target', current: this.dailyTarget })
+        .then(v => { if (v !== null) this.loadTarget() })
     },
     /** 今日销售额、订单数与日目标（功能 21） */
     async loadTarget() {
