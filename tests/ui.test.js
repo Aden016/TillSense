@@ -185,6 +185,17 @@ await run('今日营业额卡：收银台/经营页共用墨色卡样式与纯�
   assert.doesNotMatch(anStyle, /\.hero__amount|\.hero__label\s*\{/, '经营页不应保留旧 hero 标题/金额样式，应走全局 pos-rev')
 })
 
+await run('目标设置弹窗：空输入不清空目标、非法输入与保存失败有提示', () => {
+  const vue = read('pages/analytics/analytics.vue')
+  // 空输入视为取消：先 trim 判空再 Number，防止 Number('') === 0 静默清空 daily_target
+  assert.match(vue, /editDailyTarget\(\)\s*\{[\s\S]*?const raw = String\(r\.content \|\| ''\)\.trim\(\)\s*if \(!raw\) return/, '日目标弹窗空输入应视为取消，不得落库为 0')
+  // 非法输入（负数/非数字）应 toast 提示，而非静默返回
+  assert.match(vue, /editDailyTarget\(\)\s*\{[\s\S]*?Number\.isFinite\(v\)[\s\S]*?请输入有效金额/, '日目标弹窗非法输入应有「请输入有效金额」提示')
+  // 保存失败应有 toast（与 editFixedCost 行为对齐）
+  const fn = vue.slice(vue.indexOf('editDailyTarget()'), vue.indexOf('async load()'))
+  assert.match(fn, /保存失败/, '日目标保存失败应有「保存失败」提示')
+})
+
 await run('商品页：新建/搜索/预警/规格单位入口齐全', () => {
   const list = read('pages/products/products.vue')
   assert.ok(list.includes("url: '/pages/products/edit'"), '商品页缺少新建入口')

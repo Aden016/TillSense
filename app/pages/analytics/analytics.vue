@@ -337,8 +337,14 @@ export default {
         placeholderText: String(this.dailyTarget || ''),
         success: async r => {
           if (!r.confirm) return
-          const v = Number(r.content)
-          if (!(v >= 0)) return
+          // 空输入视为取消：Number('') === 0，直接落库会把目标静默清空
+          const raw = String(r.content || '').trim()
+          if (!raw) return
+          const v = Number(raw)
+          if (!Number.isFinite(v) || !(v >= 0)) {
+            showToast({ title: '请输入有效金额', icon: 'none' })
+            return
+          }
           try {
             await transaction([
               `INSERT OR REPLACE INTO settings (key, value) VALUES ('daily_target', ${esc(String(v))})`
@@ -347,6 +353,7 @@ export default {
             showToast({ title: '已保存', icon: 'success' })
           } catch (e) {
             console.error('保存日目标失败', e)
+            showToast({ title: '保存失败', icon: 'none' })
           }
         }
       })
