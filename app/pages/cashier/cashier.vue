@@ -13,29 +13,33 @@
     </view>
 
     <view class="pos-body cash-body pos-has-nav" :class="{ 'cash-body--settle': cart.length }">
-      <!-- 今日营业额 / 日目标进度（目标在经营分析页设置） -->
-      <view class="pos-card pos-card--ink rev">
-        <view class="rev__top">
+      <!-- 今日营业额 / 日目标进度（目标在经营分析页设置，样式为两页共用的 pos-rev） -->
+      <view class="pos-card pos-card--ink pos-rev">
+        <view class="pos-rev__top">
           <view>
-            <view class="rev__label">今日营业额</view>
-            <view class="rev__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(todaySales) }}</view>
+            <view class="pos-rev__label">今日营业额</view>
+            <view class="pos-rev__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(todaySales) }}</view>
           </view>
-          <view v-if="dailyTarget > 0" class="rev__goal">
-            <view class="rev__goal-num pos-num">{{ progress ? progress.percent : 0 }}<text class="rev__goal-unit">%</text></view>
-            <view class="rev__goal-label">日目标达成</view>
+          <view v-if="dailyTarget > 0" class="pos-rev__goal">
+            <view class="pos-rev__goal-num pos-num">{{ progress ? progress.percent : 0 }}<text class="pos-rev__goal-unit">%</text></view>
+            <view class="pos-rev__goal-label">日目标达成</view>
           </view>
         </view>
         <template v-if="dailyTarget > 0">
-          <view class="rev__bar">
-            <view class="rev__bar-fill" :style="{ width: `${progress ? progress.percent : 0}%` }"></view>
+          <view class="pos-rev__bar">
+            <view class="pos-rev__bar-fill" :style="{ width: `${progress ? progress.percent : 0}%` }"></view>
           </view>
-          <view class="rev__foot">
+          <view class="pos-rev__foot">
             <text>目标 ¥{{ fmt(dailyTarget) }} · 已完成 {{ todayOrders }} 单</text>
-            <text class="rev__gap">{{ progress && progress.reached ? '已达成' : `还差 ¥${fmt(todayTargetGap)}` }}</text>
+            <text class="pos-rev__gap">{{ progress && progress.reached ? '已达成' : `还差 ¥${fmt(todayTargetGap)}` }}</text>
           </view>
         </template>
-        <view v-else class="rev__foot">
+        <view v-else class="pos-rev__foot">
           <text>已完成 {{ todayOrders }} 单</text>
+        </view>
+        <view class="pos-rev__cta" hover-class="card-press" :hover-stay-time="80" @click="goTargetSetting">
+          <pos-icon name="pencil" :size="14" />
+          <text>制定日目标</text>
         </view>
       </view>
 
@@ -237,6 +241,10 @@ export default {
     goMore() {
       uni.navigateTo({ url: '/pages/more/more' })
     },
+    /** 制定日目标入口：跳转经营分析页（tabBar 页须用 switchTab） */
+    goTargetSetting() {
+      uni.switchTab({ url: '/pages/analytics/analytics' })
+    },
     /** 今日销售额、订单数与日目标（功能 21） */
     async loadTarget() {
       try {
@@ -431,24 +439,6 @@ export default {
 .cash-topbar { padding: 31rpx 27rpx 15rpx; }
 .cash-body { padding: 0 27rpx 15rpx; gap: 15rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 16rpx); }
 .cash-body--settle { padding-bottom: 280rpx; }
-
-
-.rev { padding: 19rpx 27rpx 21rpx; }
-.rev__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 23rpx; }
-.rev__label { font-size: 21rpx; letter-spacing: 0.06em; color: var(--pos-on-ink-muted); margin-bottom: 6rpx; }
-.rev__amount { font-size: 56rpx; line-height: 1.05; color: var(--pos-on-ink); white-space: nowrap; }
-.rev__goal { text-align: right; flex-shrink: 0; padding-top: 4rpx; }
-.rev__goal-num { font-size: 40rpx; font-weight: 700; line-height: 1.1; color: var(--pos-primary-200); }
-.rev__goal-unit { font-size: 23rpx; margin-left: 2rpx; }
-.rev__goal-label { font-size: 19rpx; color: var(--pos-on-ink-muted); letter-spacing: 0.04em; }
-.rev__bar { height: 10rpx; border-radius: 999rpx; background: var(--pos-on-ink-line); margin-top: 19rpx; overflow: hidden; }
-.rev__bar-fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-400); transition: width 0.3s ease; }
-.rev__foot {
-  display: flex; align-items: center; justify-content: space-between; gap: 15rpx;
-  margin-top: 13rpx; font-size: 19rpx; color: var(--pos-on-ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-.rev__gap { color: var(--pos-primary-300); font-size: 21rpx; font-weight: 700; }
 
 .scan { background: var(--pos-paper-soft); }
 .scan__main { display: flex; align-items: center; gap: 19rpx; padding: 13rpx 23rpx 13rpx 19rpx; min-height: 108rpx; }

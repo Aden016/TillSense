@@ -12,20 +12,22 @@
     </view>
 
     <view class="pos-body an-body">
-      <!-- 营业额 / 目标 / 保本 -->
-      <view class="pos-card hero">
-        <view class="hero__head">
-          <text class="hero__label">{{ range }}营业额</text>
+      <!-- 营业额 / 目标 / 保本（墨色卡样式与收银台「今日营业额」模块一致，共用 pos-rev） -->
+      <view class="pos-card pos-card--ink pos-rev">
+        <view class="pos-rev__top">
+          <view>
+            <view class="pos-rev__label">{{ range }}营业额</view>
+            <view class="pos-rev__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(summary.sales) }}</view>
+          </view>
           <view v-if="compareTag" class="hero__delta" :class="{ 'hero__delta--down': compareDown }">
             <pos-icon
               :name="compareDown ? 'trending-down' : 'trending-up'" :size="14"
-              :color="compareDown ? '#E5484D' : '#1D4ED8'"
+              :color="compareDown ? '#FF9B9B' : '#FFFFFF'"
             />
             <text class="pos-num">{{ compareTag }}</text>
             <text class="hero__delta-note">较昨日</text>
           </view>
         </view>
-        <view class="hero__amount pos-amount"><text class="pos-currency">¥</text>{{ fmt(summary.sales) }}</view>
 
         <view v-if="goal" class="goal">
           <view class="goal__track">
@@ -38,7 +40,7 @@
           </view>
         </view>
 
-        <view class="hero__foot">
+        <view class="pos-rev__foot">
           <text
             v-if="breakEven != null"
             class="pos-tag"
@@ -48,6 +50,11 @@
           <text class="hero__foot-note">
             {{ goal ? `完成 ${summary.orderCount} 单 · 目标 ${goal.percent}%` : `完成 ${summary.orderCount} 单 · ${summary.itemCount} 件` }}
           </text>
+        </view>
+
+        <view class="pos-rev__cta" hover-class="card-press" :hover-stay-time="80" @click="editDailyTarget">
+          <pos-icon name="pencil" :size="14" />
+          <text>制定日目标</text>
         </view>
       </view>
 
@@ -419,31 +426,27 @@ export default {
 }
 .range-text { font-size: 23rpx; color: var(--pos-ink-700); }
 
-.hero { padding: 23rpx; }
-.hero__head { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; }
-.hero__label { font-size: 23rpx; letter-spacing: 0.04em; color: var(--pos-ink-500); }
+/* 营业额墨色卡：卡片骨架走全局 .pos-card--ink / .pos-rev，仅保留页内特有元素样式 */
 .hero__delta {
-  display: flex; align-items: center; gap: 8rpx;
-  height: 42rpx; padding: 0 15rpx; border-radius: var(--pos-radius-small);
-  background: var(--pos-primary-50); color: var(--pos-primary-700);
+  display: flex; align-items: center; gap: 8rpx; flex-shrink: 0; padding-top: 4rpx;
+  height: 42rpx; padding-right: 15rpx; padding-left: 15rpx; border-radius: var(--pos-radius-small);
+  background: var(--pos-on-ink-line); color: #FFFFFF;
   font-size: 21rpx; font-weight: 600;
 }
-.hero__delta--down { background: #FDECEC; color: var(--pos-state-error); }
-.hero__delta-note { color: var(--pos-ink-400); font-weight: 400; font-size: 19rpx; }
-.hero__amount { font-size: 73rpx; line-height: 1.08; color: var(--pos-ink-900); margin: 8rpx 0 23rpx; }
-.goal__track { position: relative; height: 15rpx; border-radius: 999rpx; background: var(--pos-line-soft); }
-.goal__fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-500); }
+.hero__delta--down { color: #FF9B9B; }
+.hero__delta-note { color: var(--pos-on-ink-muted); font-weight: 400; font-size: 19rpx; }
+.goal__track { position: relative; height: 15rpx; border-radius: 999rpx; background: var(--pos-on-ink-line); margin-top: 15rpx; }
+.goal__fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-400); }
 .goal__mark {
   position: absolute; top: -6rpx; width: 4rpx; height: 27rpx;
-  border-radius: 2rpx; background: var(--pos-ink-700); transform: translateX(-2rpx);
+  border-radius: 2rpx; background: #FFFFFF; transform: translateX(-2rpx);
 }
 .goal__labels {
   display: flex; justify-content: space-between; gap: 15rpx;
-  margin-top: 8rpx; font-size: 19rpx; color: var(--pos-ink-500);
+  margin-top: 8rpx; font-size: 19rpx; color: var(--pos-on-ink-muted);
   font-variant-numeric: tabular-nums;
 }
-.hero__foot { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; margin-top: 15rpx; }
-.hero__foot-note { font-size: 19rpx; color: var(--pos-ink-400); font-variant-numeric: tabular-nums; }
+.hero__foot-note { font-size: 19rpx; color: var(--pos-on-ink-muted); font-variant-numeric: tabular-nums; }
 
 .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15rpx; }
 .kpi { padding: 23rpx; }
