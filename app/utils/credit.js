@@ -12,11 +12,11 @@ function esc(v) {
 }
 
 /**
- * 记一笔赊账（结算事务后调用，order_id 可为 null=手工登记）
+ * 记一笔赊账（收银结算事务后调用，orderId 为关联订单号；历史手工登记数据 order_id 为 NULL）
  * @param {string} customer 客户名（必填）
  * @param {number} amount 欠款金额（>0）
  * @param {string} note 备注（可空）
- * @param {number|null} orderId 关联订单号
+ * @param {number|null} orderId 关联订单号（历史手工登记数据为 NULL）
  */
 export function buildCreditCreateSqls(customer, amount, note, orderId, now) {
   const name = String(customer || '').trim()
