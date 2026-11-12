@@ -65,7 +65,7 @@ process.exit(failed ? 1 : 0)
 - [ ] **Step 2: 运行测试确认失败（红灯）**
 
 Run: `node tests/data-export.test.js`
-Expected: `3 passed, 3 failed`（当前 data.vue 仍是 `_doc/` + `uni.shareWithSystem` 实现，3 条断言全部 FAIL）
+Expected: `0 passed, 3 failed`（当前 data.vue 仍是 `_doc/` + `uni.shareWithSystem` 实现，3 条用例全部 FAIL，退出码 1）
 
 ---
 
@@ -123,7 +123,7 @@ function writeCSV(fileName, text) {
 - [ ] **Step 2: 运行测试确认前两条通过**
 
 Run: `node tests/data-export.test.js`
-Expected: `1 passed, 2 failed`（"写入公共目录"与"绝对路径"两条通过；分享断言仍 FAIL，因为 `doExport` 未改）
+Expected: `2 passed, 1 failed`（"写入公共目录"与"绝对路径"两条通过；分享断言仍 FAIL，因为 `doExport` 未改）
 
 ---
 
