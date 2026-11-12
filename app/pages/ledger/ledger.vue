@@ -4,48 +4,42 @@
       <text class="masthead-title">赊账本</text>
     </view>
 
-    <!-- 按客户聚合 -->
-    <view v-if="byCustomer.length" class="section">
-      <text class="sec-title">谁欠多少</text>
-      <view class="card list-card">
-        <view v-for="c in byCustomer" :key="c.customer" class="c-row">
-          <text class="c-name">{{ c.customer }}</text>
-          <text class="c-sub num">{{ c.times }} 笔</text>
-          <text class="c-total num">¥{{ fmt(c.total) }}</text>
-        </view>
-      </view>
-    </view>
-
+    <!-- 欠款总览：按客户分组，一级行=汇总，展开=未还明细+还款记录 -->
     <view class="section">
       <view class="sec-head">
-        <text class="sec-title">未还明细</text>
-        <text class="add-link" @click="openAdd">＋ 手工登记</text>
+        <text class="sec-title">欠款总览</text>
       </view>
-      <view v-if="rows.length" class="card list-card">
-        <view v-for="r in rows" :key="r.id" class="r-row">
-          <view class="r-left">
-            <text class="r-name">{{ r.customer }}<text v-if="r.note" class="r-note">（{{ r.note }}）</text></text>
-            <text class="r-time">{{ fmtTime(r.created_at) }}</text>
+      <view v-if="groups.length" class="card list-card">
+        <view v-for="g in groups" :key="g.customer" class="g-block">
+          <view class="c-row" @click="toggle(g.customer)">
+            <text class="c-arrow">{{ expanded[g.customer] ? '▾' : '▸' }}</text>
+            <text class="c-name">{{ g.customer }}</text>
+            <text class="c-sub num">{{ g.openTimes }} 笔</text>
+            <text class="c-total num">¥{{ fmt(g.openTotal) }}</text>
           </view>
-          <text class="r-amount num">¥{{ fmt(r.amount) }}</text>
-          <text class="r-settle" @click="settle(r)">收款</text>
+          <view v-if="expanded[g.customer]" class="g-detail">
+            <view v-for="r in g.openRows" :key="r.id" class="r-row">
+              <view class="r-left">
+                <text class="r-name">未还<text v-if="r.note" class="r-note">（{{ r.note }}）</text></text>
+                <text class="r-time">{{ fmtTime(r.created_at) }}</text>
+              </view>
+              <text class="r-amount num">¥{{ fmt(r.amount) }}</text>
+              <text class="r-settle" @click.stop="settle(r)">收款</text>
+            </view>
+            <view v-if="g.settledRows.length" class="settled-block">
+              <text class="settled-title">已还清</text>
+              <view v-for="r in g.settledRows" :key="'s' + r.id" class="r-row">
+                <view class="r-left">
+                  <text class="r-name">还款</text>
+                  <text class="r-time">{{ fmtTime(r.settled_at) }}</text>
+                </view>
+                <text class="r-amount num">¥{{ fmt(r.amount) }}</text>
+              </view>
+            </view>
+          </view>
         </view>
       </view>
       <text v-else class="empty">没有未还欠款</text>
-    </view>
-
-    <!-- 手工登记欠款：底部 sheet -->
-    <view v-if="showAdd" class="mask" @click="showAdd = false">
-      <view class="sheet" @click.stop>
-        <text class="sheet-title">登记欠款</text>
-        <input class="sheet-input" v-model="addName" placeholder="客户名（必填）" />
-        <input class="sheet-input num" type="digit" v-model="addAmount" placeholder="金额" />
-        <input class="sheet-input" v-model="addNote" placeholder="备注（选填）" />
-        <view class="sheet-btns">
-          <view class="btn-bone" @click="showAdd = false">取消</view>
-          <view class="btn-ink" @click="confirmAdd">登记</view>
-        </view>
-      </view>
     </view>
     <pos-feedback />
   </view>
@@ -54,14 +48,14 @@
 <script>
 import { showModal, showToast } from '@/utils/feedback.js'
 import { select, transaction } from '@/utils/db.js'
-import { buildCreditCreateSqls, buildCreditSettleSqls } from '@/utils/credit.js'
+import { buildCreditSettleSqls, groupCreditByCustomer } from '@/utils/credit.js'
 import { fmt } from '@/utils/money.js'
 
 export default {
   data() {
     return {
-      rows: [], byCustomer: [],
-      showAdd: false, addName: '', addAmount: '', addNote: ''
+      groups: [],
+      expanded: {}
     }
   },
   onShow() {
@@ -77,35 +71,20 @@ export default {
     },
     async load() {
       try {
-        this.rows = await select(
-          `SELECT id, customer, amount, note, order_id, created_at FROM credit_ledger
-           WHERE status = 'open' ORDER BY id DESC`
+        // 单条 SQL：未还明细 + 有欠款客户的全部还款历史，前端 O(n) 分组
+        const rows = await select(
+          `SELECT id, customer, amount, note, order_id, status, created_at, settled_at FROM credit_ledger
+           WHERE status = 'open'
+              OR customer IN (SELECT DISTINCT customer FROM credit_ledger WHERE status = 'open')
+           ORDER BY id DESC`
         )
-        this.byCustomer = await select(
-          `SELECT customer, COUNT(*) AS times, SUM(amount) AS total FROM credit_ledger
-           WHERE status = 'open' GROUP BY customer ORDER BY total DESC`
-        )
+        this.groups = groupCreditByCustomer(rows)
       } catch (e) {
         console.error('加载赊账失败', e)
       }
     },
-    openAdd() {
-      this.addName = ''
-      this.addAmount = ''
-      this.addNote = ''
-      this.showAdd = true
-    },
-    async confirmAdd() {
-      try {
-        const amount = Number(this.addAmount)
-        await transaction(buildCreditCreateSqls(this.addName, amount, this.addNote, null, Date.now()))
-        showToast({ title: '已登记', icon: 'success' })
-        this.showAdd = false
-        this.load()
-      } catch (e) {
-        console.error('登记失败', e)
-        showToast({ title: e.message || '登记失败', icon: 'none' })
-      }
+    toggle(name) {
+      this.expanded = { ...this.expanded, [name]: !this.expanded[name] }
     },
     settle(r) {
       showModal({
@@ -131,17 +110,17 @@ export default {
 <style lang="scss" scoped>
 .section { margin-top: 32rpx; }
 .sec-title { font-size: 28rpx; font-weight: 600; color: $color-ink; }
-.sec-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16rpx; }
-.add-link { font-size: 26rpx; color: $color-coal; font-weight: 600; padding: 8rpx 0; transition: opacity 120ms ease; }
-.add-link:active { opacity: 0.5; }
+.sec-head { margin-bottom: 16rpx; }
 .list-card { padding: 8rpx 24rpx; }
 
+.g-block + .g-block { border-top: 1rpx solid rgba(45, 45, 45, 0.08); }
 .c-row { display: flex; align-items: center; gap: 20rpx; padding: 24rpx 0; font-size: 28rpx; }
-.c-row + .c-row { border-top: 1rpx solid rgba(45, 45, 45, 0.08); }
+.c-arrow { color: rgba(45, 45, 45, 0.4); font-size: 24rpx; }
 .c-name { flex: 1; color: $color-ink; font-weight: 600; }
 .c-sub { color: rgba(45, 45, 45, 0.5); font-size: 24rpx; }
 .c-total { font-weight: 700; color: $color-coal; }
 
+.g-detail { padding-bottom: 12rpx; }
 .r-row { display: flex; align-items: center; gap: 16rpx; padding: 20rpx 0; }
 .r-row + .r-row { border-top: 1rpx solid rgba(45, 45, 45, 0.06); }
 .r-left { flex: 1; display: flex; flex-direction: column; }
@@ -156,10 +135,7 @@ export default {
 }
 .r-settle:active { transform: scale(0.94); background: $press-bg; }
 
-/* 底部半屏面板：遮罩/面板骨架样式已收敛到 App.vue 全局，此处仅保留页面特有 */
-.sheet-input {
-  margin-top: 20rpx; height: 88rpx; background: $color-bone; border-radius: $radius;
-  padding: 0 24rpx; font-size: 30rpx; color: $color-ink;
-}
-.sheet-title { margin-bottom: 8rpx; }
+.settled-block { margin-top: 8rpx; padding-top: 4rpx; }
+.settled-title { font-size: 22rpx; color: rgba(45, 45, 45, 0.4); font-weight: 600; }
+.settled-block .r-name { color: rgba(45, 45, 45, 0.6); }
 </style>

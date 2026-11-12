@@ -106,9 +106,26 @@ await run('样式去重：页面不再重复定义 .mask / .sheet 骨架', () =>
     const vue = read(rel)
     assert.doesNotMatch(vue, /\.mask\s*\{/, `${rel} 仍重复定义 .mask`)
     assert.doesNotMatch(vue, /\.sheet\s*\{/, `${rel} 仍重复定义 .sheet`)
-    // 页面特有输入框/金额样式保留（高度与字号页面间存在差异）
-    assert.match(vue, /\.sheet-input\s*\{/, `${rel} 缺少页面特有 .sheet-input`)
+    // 页面特有输入框样式保留（高度与字号页面间存在差异）；赊账本已移除手工登记 sheet，不再有输入框
+    if (rel !== 'pages/ledger/ledger.vue') {
+      assert.match(vue, /\.sheet-input\s*\{/, `${rel} 缺少页面特有 .sheet-input`)
+    }
   }
+})
+
+await run('赊账本：欠款总览按客户分组合并展示，无手动登记入口', () => {
+  const vue = read('pages/ledger/ledger.vue')
+  // 模块合并：一级行=客户汇总，展开=未还明细+还款记录，复用 groupCreditByCustomer 纯函数
+  assert.ok(vue.includes('groupCreditByCustomer'), '赊账本应复用 groupCreditByCustomer 分组')
+  assert.ok(vue.includes('欠款总览'), '赊账本缺少「欠款总览」合并模块')
+  assert.match(vue, /SELECT[\s\S]*status[\s\S]*settled_at[\s\S]*FROM credit_ledger/, '单条 SQL 应取出含还款历史的完整字段')
+  // 手动登记已下线：赊账欠款一律由结算页自动记账产生
+  assert.ok(!vue.includes('手工登记'), '赊账本不应再有手动登记入口')
+  for (const t of ['openAdd', 'confirmAdd', 'showAdd', 'byCustomer', 'buildCreditCreateSqls', 'sheet-input']) {
+    assert.ok(!vue.includes(t), `赊账本不应残留手动登记逻辑 ${t}`)
+  }
+  // 收款流程保留：确认弹窗 + buildCreditSettleSqls 事务
+  assert.ok(vue.includes('buildCreditSettleSqls'), '赊账本应保留收款事务')
 })
 
 await run('设计稿 1:1：pos 设计系统、图标与商品图资源齐备', () => {
