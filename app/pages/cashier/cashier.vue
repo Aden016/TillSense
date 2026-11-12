@@ -113,7 +113,7 @@
             <image v-if="p.image" class="quick-img" :src="p.image" mode="aspectFill" />
             <view v-else class="quick-img quick-img--none"><pos-icon name="package" :size="22" /></view>
             <text class="quick-name">{{ p.name }}</text>
-            <text class="quick-price pos-num">¥{{ fmt(p.price) }}{{ p.unit_type === 'weight' ? '/斤' : '' }}</text>
+            <text class="quick-price pos-num">¥{{ fmt(p.price) }}/{{ priceUnit(p) }}</text>
           </view>
         </view>
       </template>
@@ -250,11 +250,16 @@ export default {
     async loadTarget() {
       try {
         const since = rangeSince('今日')
-        const [rows, setting] = await Promise.all([
+        const [rows, refunds, setting] = await Promise.all([
           select(`SELECT COUNT(*) AS c, IFNULL(SUM(total), 0) AS s FROM orders WHERE created_at >= ${since} AND status = 'ok'`),
+          select(`SELECT IFNULL(SUM(r.amount), 0) AS s FROM refunds r
+                  JOIN orders o ON o.id = r.order_id
+                  WHERE r.created_at >= ${since} AND o.status = 'ok'`),
           select(`SELECT value FROM settings WHERE key = 'daily_target'`)
         ])
-        this.todaySales = Number(rows[0] && rows[0].s) || 0
+        const grossCents = toCents(rows[0] && rows[0].s)
+        const refundCents = toCents(refunds[0] && refunds[0].s)
+        this.todaySales = fromCents(Math.max(0, grossCents - refundCents))
         this.todayOrders = Number(rows[0] && rows[0].c) || 0
         const t = Number(setting.length && setting[0].value)
         this.dailyTarget = Number.isFinite(t) && t > 0 ? t : 0
@@ -264,6 +269,11 @@ export default {
     },
     lineTotal(item) {
       return fromCents(lineCents(item))
+    },
+    /** 快捷商品价格单位：称重按斤，固定商品使用档案单位 */
+    priceUnit(p) {
+      if ((p.unit_type || 'fixed') === 'weight') return '斤'
+      return p.unit || '件'
     },
     isOver(item) {
       return item.unitType !== 'weight' && item.qty > item.stock

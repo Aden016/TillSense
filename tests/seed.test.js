@@ -48,15 +48,13 @@ await run('makeSeedData：刻意覆盖作废/优惠/赊账场景', () => {
   assert.strictEqual(creditOrders.length, 1, '恰好 1 笔赊账订单')
 })
 
-await run('makeSeedData：赊账/预约/挂单/配置齐备', () => {
+await run('makeSeedData：赊账/挂单/配置齐备', () => {
   const creditOrder = data.orders.find(o => o.payType === 'credit' && o.status === 'ok')
   const linked = data.credits.find(c => c.orderCreatedAt === creditOrder.createdAt)
   assert.ok(linked, '赊账订单有对应赊账记录')
   assert.strictEqual(toCents(linked.amount), toCents(creditOrder.total), '赊账金额=订单总额')
   assert.strictEqual(linked.status, 'open')
   assert.ok(data.credits.some(c => c.status === 'settled'), '有已结清赊账')
-  assert.strictEqual(data.reservations.filter(r => r.status === 'open').length, 2, '2 条待备货预约')
-  assert.strictEqual(data.reservations.filter(r => r.status === 'done').length, 1, '1 条已完成预约')
   assert.ok(data.purchases.length >= 3, '有采购入库流水')
   for (const row of data.hold.cart) {
     assert.ok(row.barcode && row.name && row.unitType && row.priceOrig != null, '挂单购物车行符合收银页契约')
@@ -74,7 +72,6 @@ await run('buildSeedSqls：SQL 数量与转义正确', () => {
   assert.strictEqual(count(/^INSERT INTO orders /m), data.orders.length, '订单 INSERT 数量')
   assert.strictEqual(count(/INSERT INTO order_items /), itemCount, '明细 INSERT 数量 = Σ行数')
   assert.strictEqual(count(/^INSERT INTO credit_ledger /m), data.credits.length, '赊账 INSERT 数量')
-  assert.strictEqual(count(/^INSERT INTO reservations /m), data.reservations.length, '预约 INSERT 数量')
   assert.strictEqual(count(/^INSERT INTO purchases /m), data.purchases.length, '采购 INSERT 数量')
   assert.strictEqual(count(/^INSERT OR REPLACE INTO settings /m), data.settings.length, '配置 INSERT 数量')
   // 挂单 cart 是 JSON 字符串，经 esc 转义后应可还原

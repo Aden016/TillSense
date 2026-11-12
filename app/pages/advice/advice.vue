@@ -56,16 +56,34 @@ export default {
         const products = await select('SELECT * FROM products WHERE is_active = 1')
         this.lowStock = lowStockProducts(products)
         const since = rangeSince('近7日')
-        const items = await select(
-          `SELECT product_id, qty FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since} AND status = 'ok')`
-        )
+        const items = (await select(
+          `SELECT oi.product_id, oi.qty,
+             IFNULL((
+               SELECT SUM(r.qty) FROM refunds r
+               WHERE r.order_id = oi.order_id AND r.product_id = oi.product_id
+             ), 0) AS refunded_qty
+           FROM order_items oi JOIN orders o ON o.id = oi.order_id
+           WHERE o.created_at >= ${since} AND o.status = 'ok'`
+        )).map(it => ({ ...it, qty: Math.max(0, Number(it.qty) - Number(it.refunded_qty || 0)) }))
+          .filter(it => it.qty > 0)
         // 批次 C（功能 22）：保本提醒 + 亏本畅销提醒
         const [fixedRows, todayOrders, todayRefunds, detailItems] = await Promise.all([
           select(`SELECT value FROM settings WHERE key = 'fixed_cost'`),
           select(`SELECT total, cost_total, item_count FROM orders WHERE created_at >= ${rangeSince('今日')} AND status = 'ok'`),
-          select(`SELECT amount, cost FROM refunds WHERE created_at >= ${rangeSince('今日')}`),
-          select(`SELECT oi.product_id, oi.name, oi.price, oi.cost, oi.qty FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.created_at >= ${since} AND o.status = 'ok'`)
+          select(`SELECT r.amount, r.cost FROM refunds r
+                  JOIN orders o ON o.id = r.order_id
+                  WHERE r.created_at >= ${rangeSince('今日')} AND o.status = 'ok'`),
+          select(`SELECT oi.product_id, oi.name, oi.price, oi.cost, oi.qty,
+                    IFNULL((
+                      SELECT SUM(r.qty) FROM refunds r
+                      WHERE r.order_id = oi.order_id AND r.product_id = oi.product_id
+                    ), 0) AS refunded_qty
+                  FROM order_items oi JOIN orders o ON o.id = oi.order_id
+                  WHERE o.created_at >= ${since} AND o.status = 'ok'`)
         ])
+        const netDetails = detailItems
+          .map(it => ({ ...it, qty: Math.max(0, Number(it.qty) - Number(it.refunded_qty || 0)) }))
+          .filter(it => it.qty > 0)
         const fc = Number(fixedRows.length && fixedRows[0].value)
         const fixedCost = Number.isFinite(fc) && fc > 0 ? fc : 0
         const todaySummary = summarize(todayOrders, todayRefunds)
@@ -75,7 +93,7 @@ export default {
           top: topSellers(items, 5),
           slow: slowMovers(items, products),
           breakEven: required != null ? { required, sales: todaySummary.sales } : null,
-          lossMakers: pickLossMakers(profitRanking(detailItems)),
+          lossMakers: pickLossMakers(profitRanking(netDetails)),
           // 临期/过期提醒（功能 13）：全量在售商品按到期日过滤
           expiring: (() => {
             const expired = products.filter(p => shelfStatus(p) === 'expired').length

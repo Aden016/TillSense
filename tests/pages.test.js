@@ -48,12 +48,13 @@ await run('页面：结算页与经营分析页已注册，旧统计页已下线
 await run('功能中心：次要功能页面均已注册，入口不在 tabBar', () => {
   const registered = new Set(pagesJson.pages.map(p => p.path))
   for (const p of [
-    'pages/ledger/ledger', 'pages/reservations/reservations', 'pages/orders/orders',
+    'pages/ledger/ledger', 'pages/orders/orders',
     'pages/suppliers/suppliers', 'pages/data/data',
     'pages/more/more', 'pages/advice/advice', 'pages/holds/holds'
   ]) {
     assert.ok(registered.has(p), `页面未注册: ${p}`)
   }
+  assert.ok(!registered.has('pages/reservations/reservations'), '预约订货页面应已下线')
   const tabPaths = pagesJson.tabBar.list.map(t => t.pagePath)
   assert.ok(!tabPaths.includes('pages/more/more'), '功能中心不应占用 tab')
   assert.ok(!tabPaths.includes('pages/advice/advice'), '经营建议不应占用 tab')

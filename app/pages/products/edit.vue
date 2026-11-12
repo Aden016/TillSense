@@ -100,8 +100,8 @@
         </view>
       </view>
 
-      <!-- 更多设置：编辑已有商品时保留原有 PLU / 阈值 / 快捷 / 供应商能力 -->
-      <view v-if="form.id" class="pos-card ed-card">
+      <!-- 更多设置：新建与编辑商品均可配置 PLU / 阈值 / 快捷 / 供应商 -->
+      <view class="pos-card ed-card">
         <view class="more-title">更多设置</view>
         <view class="switch-row">
           <view class="pos-grow">

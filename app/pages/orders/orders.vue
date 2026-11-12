@@ -17,17 +17,18 @@
         </view>
         <view class="o-right">
           <text v-if="o.status === 'void'" class="tag void">已作废</text>
-          <text v-else-if="o.status === 'refunded'" class="tag refunded">已整单退</text>
-          <text class="o-total num">¥{{ fmt(o.total) }}</text>
+          <text v-else-if="o.status === 'refunded' || isFullyRefunded(o)" class="tag refunded">已退完</text>
+          <text class="o-total num">¥{{ fmt(netTotal(o)) }}</text>
         </view>
       </view>
 
       <!-- 展开明细 -->
       <view v-if="expandedId === o.id" class="o-detail">
-        <view v-if="!items.length" class="empty">加载中…</view>
-        <view v-for="it in items" :key="it.id" class="item-row">
+        <view v-if="loadingItems" class="empty">加载中…</view>
+        <view v-else-if="!visibleItems.length" class="empty">暂无剩余商品</view>
+        <view v-for="it in visibleItems" :key="it.id" class="item-row">
           <text class="i-name">{{ it.name }}</text>
-          <text class="i-qty num">×{{ it.qty }}</text>
+          <text class="i-qty num">×{{ remainingQty(it) }} {{ unitLabel(it) }}</text>
           <text class="i-price num">¥{{ fmt(it.price) }}</text>
           <text
             v-if="o.status === 'ok'"
@@ -36,7 +37,7 @@
           >退</text>
         </view>
 
-        <view v-if="o.status === 'ok'" class="o-actions">
+        <view v-if="o.status === 'ok' && !isFullyRefunded(o)" class="o-actions">
           <view class="act-btn" @click="voidOrder(o)">作废</view>
           <view class="act-btn" @click="refundOrder(o)">整单退货</view>
         </view>
@@ -47,7 +48,7 @@
     <view v-if="refundTarget" class="mask" @click="refundTarget = null">
       <view class="sheet" @click.stop>
         <text class="sheet-title">{{ refundTarget.name }} · 退货</text>
-        <text class="sheet-sub num">购买 {{ refundTarget.qty }} {{ refundTarget.unit_type === 'weight' ? '斤' : '件' }} · 单价 ¥{{ fmt(refundTarget.price) }}</text>
+        <text class="sheet-sub num">剩余可退 {{ remainingQty(refundTarget) }} {{ unitLabel(refundTarget) }} · 单价 ¥{{ fmt(refundTarget.price) }}</text>
         <input class="sheet-input num" type="digit" focus v-model="refundQty" placeholder="退货数量" />
         <text class="sheet-amount num">冲减 ¥{{ fmt(refundAmount) }}</text>
         <view class="sheet-btns">
@@ -74,6 +75,7 @@ export default {
       orders: [],
       expandedId: null,
       items: [],
+      loadingItems: false,
       refundTarget: null,
       refundQty: ''
     }
@@ -82,6 +84,12 @@ export default {
     /** 单商品退货冲减金额 = 单价 × 退货数量 */
     refundAmount() {
       return (Number(this.refundTarget && this.refundTarget.price) || 0) * (Number(this.refundQty) || 0)
+    },
+    /** 已全部退完的明细不在订单中继续展示 */
+    visibleItems() {
+      const order = this.orders.find(o => o.id === this.expandedId)
+      if (order && order.status === 'refunded') return []
+      return this.items.filter(it => this.remainingQty(it) > 0)
     }
   },
   onShow() {
@@ -101,7 +109,14 @@ export default {
     async load() {
       try {
         this.orders = await select(
-          `SELECT o.*, (SELECT COUNT(*) FROM order_items WHERE order_id = o.id) AS line_count
+          `SELECT o.*,
+             IFNULL((SELECT SUM(amount) FROM refunds WHERE order_id = o.id), 0) AS refund_total,
+             (SELECT COUNT(*) FROM order_items oi
+              WHERE oi.order_id = o.id
+                AND oi.qty > IFNULL((
+                  SELECT SUM(r.qty) FROM refunds r
+                  WHERE r.order_id = oi.order_id AND r.product_id = oi.product_id
+                ), 0)) AS line_count
            FROM orders o ORDER BY o.id DESC LIMIT 100`
         )
       } catch (e) {
@@ -115,17 +130,44 @@ export default {
         return
       }
       this.expandedId = o.id
+      await this.loadDetail(o.id)
+    },
+    async loadDetail(orderId) {
+      this.loadingItems = true
       this.items = []
       try {
-        // 明细带 unit_type：称重商品退货不回库存（refund.js 契约）
+        // 明细带单位与累计退款数量：页面按剩余数量展示，并防止重复超退
         this.items = await select(
-          `SELECT oi.*, p.unit_type FROM order_items oi
+          `SELECT oi.*, p.unit_type, p.unit,
+             IFNULL((
+               SELECT SUM(r.qty) FROM refunds r
+               WHERE r.order_id = oi.order_id AND r.product_id = oi.product_id
+             ), 0) AS refunded_qty
+           FROM order_items oi
            LEFT JOIN products p ON p.id = oi.product_id
-           WHERE oi.order_id = ${o.id} ORDER BY oi.id`
+           WHERE oi.order_id = ${orderId} ORDER BY oi.id`
         )
       } catch (e) {
         console.error('加载明细失败', e)
+      } finally {
+        this.loadingItems = false
       }
+    },
+    remainingQty(it) {
+      return Math.max(0, (Number(it.qty) || 0) - (Number(it.refunded_qty) || 0))
+    },
+    unitLabel(it) {
+      return it.unit_type === 'weight' ? '斤' : (it.unit || '件')
+    },
+    refundTotal(o) {
+      return Math.max(0, Number(o.refund_total) || 0)
+    },
+    netTotal(o) {
+      if (o.status === 'refunded') return 0
+      return Math.max(0, (Number(o.total) || 0) - this.refundTotal(o))
+    },
+    isFullyRefunded(o) {
+      return o.status === 'refunded' || Number(o.line_count) === 0
     },
     voidOrder(o) {
       showModal({
@@ -147,13 +189,14 @@ export default {
       })
     },
     refundOrder(o) {
+      const amount = this.netTotal(o)
       showModal({
         title: '整单退货',
-        content: `订单 #${o.id} 全部商品回库存，报表冲减 ¥${fmt(o.total)}`,
+        content: `订单 #${o.id} 剩余商品回库存，报表冲减 ¥${fmt(amount)}`,
         success: async r => {
           if (!r.confirm) return
           try {
-            await transaction(buildRefundOrderSqls(o, this.items, Date.now()))
+            await transaction(buildRefundOrderSqls({ ...o, net_total: amount }, this.items, Date.now()))
             showToast({ title: '已退货', icon: 'success' })
             this.expandedId = null
             this.items = []
@@ -186,9 +229,9 @@ export default {
             await transaction(buildItemRefundSqls(order, target, qty, Date.now()))
             showToast({ title: '已退货', icon: 'success' })
             this.refundTarget = null
-            // 重载明细与列表（库存/状态可能变化）
+            // 重载明细与列表（库存/状态/剩余数量可能变化），保持当前订单展开
             await this.load()
-            await this.toggle(order)
+            await this.loadDetail(order.id)
           } catch (e) {
             console.error('单商品退货失败', e)
             showToast({ title: e.message || '退货失败', icon: 'none' })

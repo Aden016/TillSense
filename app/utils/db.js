@@ -117,18 +117,6 @@ export async function initDB() {
     total REAL DEFAULT 0,
     created_at INTEGER
   )`)
-  // 批次 D：预约订货（功能 31）。status: open|done
-  await exec(`CREATE TABLE IF NOT EXISTS reservations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    customer TEXT,
-    phone TEXT,
-    product_name TEXT NOT NULL,
-    qty REAL DEFAULT 1,
-    note TEXT,
-    status TEXT DEFAULT 'open',
-    created_at INTEGER,
-    done_at INTEGER
-  )`)
   await ensureColumns()
 }
 
