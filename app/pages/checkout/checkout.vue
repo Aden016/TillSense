@@ -336,7 +336,7 @@ export default {
         if (this.holdId) sqls.push(`DELETE FROM holds WHERE id = ${this.holdId}`)
         await transaction(sqls) // 失败整体回滚，购物车保留
         const rows = await select('SELECT * FROM orders ORDER BY id DESC LIMIT 1')
-        // 赊账记账（功能 29）：结算成功后单独事务，失败提示手工补记（订单已成立，不回滚）
+        // 赊账记账（功能 29）：结算成功后单独事务，失败提示重试（订单已成立，不回滚）
         if (this.payType === 'credit') {
           try {
             await transaction(buildCreditCreateSqls(this.creditName, rows[0].total, `订单#${rows[0].id}`, rows[0].id, now))

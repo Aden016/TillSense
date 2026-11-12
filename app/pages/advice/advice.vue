@@ -72,7 +72,9 @@ export default {
           select(`SELECT total, cost_total, item_count FROM orders WHERE created_at >= ${rangeSince('今日')} AND status = 'ok' AND pay_type != 'credit'`),
           select(`SELECT r.amount, r.cost FROM refunds r
                   JOIN orders o ON o.id = r.order_id
-                  WHERE r.created_at >= ${rangeSince('今日')} AND o.status = 'ok' AND o.pay_type != 'credit'`),
+                  LEFT JOIN credit_ledger cl ON cl.order_id = o.id
+                  WHERE r.created_at >= ${rangeSince('今日')} AND o.status = 'ok'
+                    AND (o.pay_type != 'credit' OR cl.status = 'settled')`),
           select(`SELECT cl.amount, IFNULL(o.cost_total, 0) AS cost
                   FROM credit_ledger cl
                   LEFT JOIN orders o ON cl.order_id = o.id
@@ -83,7 +85,7 @@ export default {
                       WHERE r.order_id = oi.order_id AND r.product_id = oi.product_id
                     ), 0) AS refunded_qty
                   FROM order_items oi JOIN orders o ON o.id = oi.order_id
-                  WHERE o.created_at >= ${since} AND o.status = 'ok'`)
+                  WHERE o.created_at >= ${since} AND o.status = 'ok' AND o.pay_type != 'credit'`)
         ])
         const netDetails = detailItems
           .map(it => ({ ...it, qty: Math.max(0, Number(it.qty) - Number(it.refunded_qty || 0)) }))

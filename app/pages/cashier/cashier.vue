@@ -254,7 +254,9 @@ export default {
           select(`SELECT COUNT(*) AS c, IFNULL(SUM(total), 0) AS s FROM orders WHERE created_at >= ${since} AND status = 'ok' AND pay_type != 'credit'`),
           select(`SELECT IFNULL(SUM(r.amount), 0) AS s FROM refunds r
                   JOIN orders o ON o.id = r.order_id
-                  WHERE r.created_at >= ${since} AND o.status = 'ok' AND o.pay_type != 'credit'`),
+                  LEFT JOIN credit_ledger cl ON cl.order_id = o.id
+                  WHERE r.created_at >= ${since} AND o.status = 'ok'
+                    AND (o.pay_type != 'credit' OR cl.status = 'settled')`),
           select(`SELECT IFNULL(SUM(amount), 0) AS s FROM credit_ledger WHERE status = 'settled' AND settled_at >= ${since}`),
           select(`SELECT value FROM settings WHERE key = 'daily_target'`)
         ])
