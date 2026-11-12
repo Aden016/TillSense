@@ -150,7 +150,7 @@ const PAY_OPTIONS = [
 export default {
   data() {
     return {
-      cart: [], payOptions: PAY_OPTIONS, payType: 'cash', settling: false,
+      cart: [], holdId: null, payOptions: PAY_OPTIONS, payType: 'cash', settling: false,
       cashInput: '', creditName: '', creditCount: 0,
       showSuccess: false, lastReceipt: null, receiptTempPath: '', receiptH: 400, receiptPreview: false
     }
@@ -169,6 +169,7 @@ export default {
       return
     }
     this.cart = payload.cart
+    this.holdId = Number(payload.holdId) || null
     this.loadMeta()
   },
   computed: {
@@ -250,7 +251,14 @@ export default {
     async holdOrder() {
       if (!this.cart.length) return
       try {
-        await exec(`INSERT INTO holds (cart, total, created_at) VALUES (${esc(JSON.stringify(this.cart))}, ${fromCents(this.subtotalCents)}, ${Date.now()})`)
+        const now = Date.now()
+        const cartJson = esc(JSON.stringify(this.cart))
+        const total = fromCents(this.subtotalCents)
+        if (this.holdId) {
+          await exec(`UPDATE holds SET cart = ${cartJson}, total = ${total}, created_at = ${now} WHERE id = ${this.holdId}`)
+        } else {
+          await exec(`INSERT INTO holds (cart, total, created_at) VALUES (${cartJson}, ${total}, ${now})`)
+        }
         uni.setStorageSync(DONE_KEY, Date.now())
         uni.removeStorageSync(CART_KEY)
         showToast({ title: '已挂单，可在“更多-挂单”取回', icon: 'none' })
@@ -287,6 +295,8 @@ export default {
             sqls.push(buildOpLogSql('改价', i.name, `¥${i.priceOrig} → ¥${i.price}`, now))
           }
         }
+        // 挂单取回后只有收款成功才删除，退出结算页或结算失败时仍可再次取单
+        if (this.holdId) sqls.push(`DELETE FROM holds WHERE id = ${this.holdId}`)
         await transaction(sqls) // 失败整体回滚，购物车保留
         const rows = await select('SELECT * FROM orders ORDER BY id DESC LIMIT 1')
         // 赊账记账（功能 29）：结算成功后单独事务，失败提示手工补记（订单已成立，不回滚）

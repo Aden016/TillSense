@@ -8,30 +8,41 @@
       <view v-for="(s, i) in rows" :key="s.supplier" class="s-row fade-up" :style="{ animationDelay: `${i * 30}ms` }" hover-class="row-hover" :hover-stay-time="80" @click="toggle(s)">
         <view class="s-left">
           <text class="s-name">{{ s.supplier }}</text>
-          <text class="s-sub num">{{ s.times }} 次进货</text>
+          <text class="s-sub num">{{ s.product_count }} 个商品 · {{ s.times }} 次进货</text>
         </view>
         <text class="s-total num">¥{{ fmt(s.total) }}</text>
       </view>
-      <!-- 展开：该供应商最近进货明细 -->
-      <view v-if="detail && detail.length" class="s-detail">
-        <view v-for="p in detail" :key="p.id" class="d-row">
-          <text class="d-name">{{ p.name }}</text>
-          <text class="d-sub num">×{{ p.qty }} @ ¥{{ fmt(p.cost) }}</text>
-          <text class="d-time">{{ fmtTime(p.created_at) }}</text>
+
+      <!-- 展开：该供应商关联的商品与最近进货明细 -->
+      <view v-if="expanded && (linkedProducts.length || detail.length)" class="s-detail">
+        <view v-if="linkedProducts.length" class="d-section">
+          <text class="d-section-title">关联商品</text>
+          <view v-for="p in linkedProducts" :key="p.id" class="d-row">
+            <text class="d-name">{{ p.name }}</text>
+            <text class="d-sub num">库存 {{ p.stock }}{{ unitOf(p) }}</text>
+          </view>
+        </view>
+        <view v-if="detail.length" class="d-section">
+          <text class="d-section-title">最近进货</text>
+          <view v-for="p in detail" :key="`purchase-${p.id}`" class="d-row">
+            <text class="d-name">{{ p.name }}</text>
+            <text class="d-sub num">×{{ p.qty }} @ ¥{{ fmt(p.cost) }}</text>
+            <text class="d-time">{{ fmtTime(p.created_at) }}</text>
+          </view>
         </view>
       </view>
     </view>
-    <text v-else class="empty">暂无进货记录 · 商品入库时填供应商</text>
+    <text v-else class="empty">暂无供应商 · 新建商品或商品入库时填写供应商</text>
   </view>
 </template>
 
 <script>
-import { select } from '@/utils/db.js'
+import { select, esc } from '@/utils/db.js'
 import { fmt } from '@/utils/money.js'
 
 export default {
   data() {
-    return { rows: [], detail: [], expanded: null }
+    return { rows: [], linkedProducts: [], detail: [], expanded: null }
   },
   onShow() {
     this.load()
@@ -47,9 +58,23 @@ export default {
     async load() {
       try {
         this.rows = await select(
-          `SELECT supplier, COUNT(*) AS times, SUM(qty * cost) AS total FROM purchases
-           WHERE supplier IS NOT NULL AND supplier != ''
-           GROUP BY supplier ORDER BY total DESC`
+          `SELECT supplier, SUM(times) AS times, SUM(total) AS total,
+             SUM(product_count) AS product_count
+           FROM (
+             SELECT TRIM(supplier) AS supplier, 0 AS times, 0 AS total,
+               COUNT(*) AS product_count
+             FROM products
+             WHERE supplier IS NOT NULL AND TRIM(supplier) != ''
+             GROUP BY TRIM(supplier)
+             UNION ALL
+             SELECT TRIM(supplier) AS supplier, COUNT(*) AS times,
+               IFNULL(SUM(qty * cost), 0) AS total, 0 AS product_count
+             FROM purchases
+             WHERE supplier IS NOT NULL AND TRIM(supplier) != ''
+             GROUP BY TRIM(supplier)
+           )
+           GROUP BY supplier
+           ORDER BY product_count DESC, total DESC, supplier`
         )
       } catch (e) {
         console.error('加载供应商失败', e)
@@ -58,20 +83,33 @@ export default {
     async toggle(s) {
       if (this.expanded === s.supplier) {
         this.expanded = null
+        this.linkedProducts = []
         this.detail = []
         return
       }
       this.expanded = s.supplier
+      this.linkedProducts = []
+      this.detail = []
       try {
-        this.detail = await select(
-          `SELECT pu.id, pu.qty, pu.cost, pu.created_at, p.name FROM purchases pu
-           LEFT JOIN products p ON p.id = pu.product_id
-           WHERE pu.supplier = '${s.supplier.replace(/'/g, "''")}'
-           ORDER BY pu.id DESC LIMIT 20`
-        )
+        const supplier = esc(s.supplier)
+        const [linkedProducts, detail] = await Promise.all([
+          select(`SELECT id, name, stock, unit, unit_type FROM products
+                  WHERE TRIM(supplier) = ${supplier}
+                  ORDER BY is_active DESC, id DESC LIMIT 20`),
+          select(`SELECT pu.id, pu.qty, pu.cost, pu.created_at, p.name FROM purchases pu
+                  LEFT JOIN products p ON p.id = pu.product_id
+                  WHERE TRIM(pu.supplier) = ${supplier}
+                  ORDER BY pu.id DESC LIMIT 20`)
+        ])
+        this.linkedProducts = linkedProducts
+        this.detail = detail
       } catch (e) {
-        console.error('加载进货明细失败', e)
+        console.error('加载供应商明细失败', e)
       }
+    },
+    unitOf(p) {
+      if (p.unit_type === 'weight') return ' 斤'
+      return p.unit ? ` ${p.unit}` : ''
     }
   }
 }
@@ -87,6 +125,8 @@ export default {
 .s-total { font-size: 32rpx; font-weight: 700; color: $color-coal; }
 
 .s-detail { border-top: $line; padding: 8rpx 0 16rpx; }
+.d-section + .d-section { margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx dashed rgba(45, 45, 45, 0.08); }
+.d-section-title { display: block; font-size: 22rpx; font-weight: 600; color: rgba(45, 45, 45, 0.5); padding: 8rpx 0 4rpx; }
 .d-row { display: flex; align-items: center; gap: 16rpx; padding: 14rpx 0; font-size: 26rpx; }
 .d-name { flex: 1; color: $color-ink; }
 .d-sub { color: rgba(45, 45, 45, 0.65); }

@@ -69,7 +69,7 @@ export default {
       const p = n => String(n).padStart(2, '0')
       return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
     },
-    /** 取单：写回购物车存储并直达结算页，同时删除该挂单避免重复取 */
+    /** 取单：只载入结算页；确认收款成功后才由结算页删除挂单 */
     async resume(h) {
       const cart = this.cartOf(h)
       if (!cart.length) {
@@ -77,9 +77,12 @@ export default {
         return
       }
       try {
-        await exec(`DELETE FROM holds WHERE id = ${h.id}`)
-        uni.setStorageSync('ts_checkout_cart', JSON.stringify({ cart, createdAt: Date.now() }))
-        uni.redirectTo({ url: '/pages/checkout/checkout' })
+        uni.setStorageSync('ts_checkout_cart', JSON.stringify({
+          cart,
+          holdId: h.id,
+          createdAt: Date.now()
+        }))
+        uni.navigateTo({ url: '/pages/checkout/checkout' })
       } catch (e) {
         console.error('取单失败', e)
         showToast({ title: '取单失败', icon: 'none' })

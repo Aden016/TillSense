@@ -249,6 +249,48 @@ await run('商品页：新建/搜索/预警/规格单位入口齐全', () => {
   }
 })
 
+await run('新建商品：更多设置与供应商字段不再只对编辑态显示', () => {
+  const edit = read('pages/products/edit.vue')
+  assert.ok(!edit.includes('<view v-if="form.id" class="pos-card ed-card">'), '更多设置不应仅在编辑已有商品时显示')
+  assert.match(edit, /更多设置：新建与编辑商品均可配置[\s\S]*?<text class="pos-label">供应商<\/text>/, '新建商品应可填写供应商')
+})
+
+await run('供应商页：新建商品填写的供应商也会进入列表', () => {
+  const suppliers = read('pages/suppliers/suppliers.vue')
+  assert.match(suppliers, /SELECT TRIM\(supplier\) AS supplier[\s\S]*?FROM products[\s\S]*?UNION ALL[\s\S]*?FROM purchases/, '供应商应合并商品档案与进货记录')
+  assert.match(suppliers, /product_count/, '供应商行应显示关联商品数')
+  assert.match(suppliers, /linkedProducts[\s\S]*?FROM products[\s\S]*?TRIM\(supplier\)/, '展开供应商时应显示商品档案')
+})
+
+await run('挂单：退出结算不丢单，确认收款成功后才删除', () => {
+  const holds = read('pages/holds/holds.vue')
+  const checkout = read('pages/checkout/checkout.vue')
+  const resume = holds.slice(holds.indexOf('async resume'), holds.indexOf('\n    remove(h) {'))
+  assert.ok(!resume.includes('DELETE FROM holds'), '取单进入结算页时不得提前删除挂单')
+  assert.match(resume, /holdId:\s*h\.id/, '取单应携带挂单 ID 供收款成功后清理')
+  assert.match(resume, /uni\.navigateTo\(\{ url: '\/pages\/checkout\/checkout' \}\)/, '退出结算应返回挂单列表')
+  assert.match(checkout, /this\.holdId = Number\(payload\.holdId\)/, '结算页应接收挂单 ID')
+  assert.match(checkout, /if \(this\.holdId\) sqls\.push\(`DELETE FROM holds WHERE id = \$\{this\.holdId\}`\)/, '只有结算事务成功时才删除挂单')
+})
+
+await run('单品退货：按剩余数量展示，订单金额与营业额同步冲减', () => {
+  const orders = read('pages/orders/orders.vue')
+  const cashier = read('pages/cashier/cashier.vue')
+  const analytics = read('pages/analytics/analytics.vue')
+  assert.match(orders, /refunded_qty/, '订单明细应读取累计已退数量')
+  assert.match(orders, /visibleItems\(\)[\s\S]*?remainingQty\(it\) > 0/, '全部退完的商品不应继续展示')
+  assert.match(orders, /refund_total/, '订单列表应计算累计退款金额')
+  assert.match(orders, /netTotal\(o\)/, '订单列表应展示冲减后的金额')
+  assert.match(cashier, /FROM refunds r[\s\S]*?o\.status = 'ok'/, '收银台今日营业额应扣减有效订单退款')
+  assert.match(analytics, /refunds r[\s\S]*?o\.status = 'ok'/, '经营分析应只冲减仍有效订单的退款')
+})
+
+await run('快捷商品：价格单位覆盖斤、瓶、袋等全部档案单位', () => {
+  const cashier = read('pages/cashier/cashier.vue')
+  assert.match(cashier, /\{\{ priceUnit\(p\) \}\}/, '快捷商品价格应展示档案单位')
+  assert.match(cashier, /priceUnit\(p\)[\s\S]*?return '斤'[\s\S]*?return p\.unit \|\| '件'/, '称重与固定商品都应返回单位')
+})
+
 await run('按压反馈：可点击行卡均挂 hover-class 反馈类', () => {
   const cases = [
     ['pages/products/products.vue', ['card-press', 'card-press']],

@@ -36,18 +36,32 @@ await run('buildRefundOrderSqls：状态置 refunded + 退货日志', () => {
 await run('buildItemRefundSqls：refunds 行 + 回库存 + 日志，金额分位整算', () => {
   const item = { product_id: 1, name: '可乐', qty: 3, price: 3.5, cost: 2, unit_type: 'fixed' }
   const sqls = buildItemRefundSqls(order, item, 1, now)
-  assert.strictEqual(sqls.length, 3)
+  assert.strictEqual(sqls.length, 4)
   assert.match(sqls[0], /INSERT INTO refunds/, 'refunds 行先写')
   assert.match(sqls[0], /order_id, product_id, name, qty, amount, cost, created_at/)
   assert.match(sqls[0], /7, 1, '可乐', 1, 3\.5, 2,/, 'amount=3.5×1、cost=2×1')
   assert.match(sqls[1], /stock = stock \+ 1, updated_at = 1700000000000 WHERE id = 1/)
-  assert.match(sqls[2], /'退货'/)
+  assert.match(sqls[2], /UPDATE orders SET status = 'refunded'/, '全部退完时结束订单')
+  assert.match(sqls[3], /'退货'/)
 })
 await run('buildItemRefundSqls：称重商品只冲金额不回库存', () => {
   const item = { product_id: 9, name: '散糖', qty: 1.5, price: 13.6, cost: 10, unit_type: 'weight' }
   const sqls = buildItemRefundSqls(order, item, 0.5, now)
-  assert.strictEqual(sqls.length, 2, 'refunds 行 + 日志，无回库存')
+  assert.strictEqual(sqls.length, 3, 'refunds 行 + 状态更新 + 日志，无回库存')
   assert.match(sqls[0], /6\.8/, '13.6 × 0.5 = 6.8')
+})
+await run('buildItemRefundSqls：已退数量计入上限，不能重复超退', () => {
+  const item = { product_id: 1, name: '可乐', qty: 3, refunded_qty: 2, price: 3.5, cost: 2, unit_type: 'fixed' }
+  assert.throws(() => buildItemRefundSqls(order, item, 2, now), /剩余可退/)
+  assert.doesNotThrow(() => buildItemRefundSqls(order, item, 1, now))
+})
+await run('buildRefundOrderSqls：部分退款后只回剩余库存', () => {
+  const partialItems = [
+    { ...items[0], qty: 3, refunded_qty: 1 }
+  ]
+  const sqls = buildRefundOrderSqls({ ...order, net_total: 7 }, partialItems, now)
+  assert.ok(sqls.some(s => /stock = stock \+ 2/.test(s)), '只回剩余 2 件')
+  assert.ok(!sqls.some(s => /stock = stock \+ 3/.test(s)), '不得重复回已退 1 件')
 })
 await run('buildItemRefundSqls：qty 超购买数量抛错', () => {
   const item = { product_id: 1, name: '可乐', qty: 2, price: 3.5, cost: 2, unit_type: 'fixed' }
@@ -61,7 +75,7 @@ await run('单引号商品名转义', () => {
   const item = { product_id: 1, name: "O'Kola", qty: 2, price: 3.5, cost: 2, unit_type: 'fixed' }
   const sqls = buildItemRefundSqls(order, item, 1, now)
   assert.match(sqls[0], /'O''Kola'/)
-  assert.match(sqls[2], /'O''Kola'/)
+  assert.match(sqls[3], /'O''Kola'/)
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

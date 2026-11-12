@@ -357,15 +357,43 @@ export default {
 
         // 窗口内订单 + 明细 + 退货 + 商品
         const orders = await select(`SELECT * FROM orders WHERE created_at >= ${since} AND status = 'ok' ORDER BY id DESC`)
-        const items = await select(`SELECT * FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at >= ${since} AND status = 'ok')`)
-        const refunds = await select(`SELECT amount, cost FROM refunds WHERE created_at >= ${since}`)
+        const items = (await select(`SELECT oi.*,
+            IFNULL((
+              SELECT SUM(r.qty) FROM refunds r
+              WHERE r.order_id = oi.order_id AND r.product_id = oi.product_id
+            ), 0) AS refunded_qty
+          FROM order_items oi
+          JOIN orders o ON o.id = oi.order_id
+          WHERE o.created_at >= ${since} AND o.status = 'ok'`))
+          .map(it => ({ ...it, qty: Math.max(0, Number(it.qty) - Number(it.refunded_qty || 0)) }))
+          .filter(it => it.qty > 0)
+        const refunds = await select(`SELECT r.amount, r.cost FROM refunds r
+          JOIN orders o ON o.id = r.order_id
+          WHERE r.created_at >= ${since} AND o.status = 'ok'`)
         const products = await select('SELECT * FROM products')
         // 对比数据：昨日、上周客单价、各商品最近销售时间（滞销口径改为超 5 天未动销）
         const yRows = await select(`SELECT COUNT(*) AS c, IFNULL(SUM(total), 0) AS s FROM orders WHERE status = 'ok' AND created_at >= ${yStart} AND created_at < ${todayStart}`)
         const lwRows = await select(`SELECT IFNULL(AVG(total), 0) AS a, COUNT(*) AS c FROM orders WHERE status = 'ok' AND created_at >= ${lwStart} AND created_at < ${lwEnd}`)
-        const lastSales = await select(`SELECT oi.product_id AS pid, MAX(o.created_at) AS last_at FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.status = 'ok' GROUP BY oi.product_id`)
+        const lastSales = await select(`SELECT oi.product_id AS pid, MAX(o.created_at) AS last_at
+          FROM order_items oi JOIN orders o ON o.id = oi.order_id
+          WHERE o.status = 'ok'
+            AND oi.qty > IFNULL((
+              SELECT SUM(r.qty) FROM refunds r
+              WHERE r.order_id = oi.order_id AND r.product_id = oi.product_id
+            ), 0)
+          GROUP BY oi.product_id`)
         // 最高销量品类（用于连带率副文案）
-        const catRows = await select(`SELECT p.category AS cat, SUM(oi.qty) AS q FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id WHERE o.status = 'ok' AND o.created_at >= ${since} AND p.category IS NOT NULL AND p.category != '' GROUP BY p.category ORDER BY q DESC LIMIT 1`)
+        const catRows = await select(`SELECT p.category AS cat,
+            SUM(oi.qty - IFNULL((
+              SELECT SUM(r.qty) FROM refunds r
+              WHERE r.order_id = oi.order_id AND r.product_id = oi.product_id
+            ), 0)) AS q
+          FROM order_items oi
+          JOIN orders o ON o.id = oi.order_id
+          JOIN products p ON p.id = oi.product_id
+          WHERE o.status = 'ok' AND o.created_at >= ${since}
+            AND p.category IS NOT NULL AND p.category != ''
+          GROUP BY p.category HAVING q > 0 ORDER BY q DESC LIMIT 1`)
 
         if (seq !== this._loadSeq) return // 已被更新的切换作废
 

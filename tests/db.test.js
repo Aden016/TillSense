@@ -148,15 +148,15 @@ await run('initDB：建 settings 键值表', async () => {
   assert.match(tables, /key TEXT PRIMARY KEY/, 'key 为主键')
 })
 
-// —— 批次 D：赊账/预约表与商品扩展列 ——
-await run('initDB：建 credit_ledger/reservations 两张新表', async () => {
+// —— 批次 D：赊账表与商品扩展列 ——
+await run('initDB：建 credit_ledger 表，预约表不再创建', async () => {
   executed.length = 0
   const { initDB } = await import('../app/utils/db.js')
   await initDB()
   const tables = executed.filter(s => s.startsWith('CREATE TABLE IF NOT EXISTS')).join('\n')
   assert.match(tables, /CREATE TABLE IF NOT EXISTS credit_ledger/, '含 credit_ledger')
-  assert.match(tables, /CREATE TABLE IF NOT EXISTS reservations/, '含 reservations')
-  assert.match(tables, /status TEXT DEFAULT 'open'/, '两表均有 open 状态默认值')
+  assert.doesNotMatch(tables, /CREATE TABLE IF NOT EXISTS reservations/, '预约功能已下线')
+  assert.match(tables, /status TEXT DEFAULT 'open'/, 'credit_ledger 含 open 状态默认值')
 })
 await run('ensureColumns：products 缺 supplier/category/shelf_no/expire_date 时补齐', async () => {
   executed.length = 0

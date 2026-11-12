@@ -1,7 +1,7 @@
 /**
  * 演示数据灌入（首次启动且库为空时自动执行）
  * 覆盖面：商品（含称重/低库存/临期）/ 近7日订单与明细（含作废/优惠/赊账）/
- * 赊账本 / 预约订货 / 采购入库 / 挂单 / 日目标与固定开支配置
+ * 赊账本 / 采购入库 / 挂单 / 日目标与固定开支配置
  * 分层保证可测：
  *   makeSeedData(now)   纯函数：生成结构化模拟数据（确定性无随机，金额分位整算）
  *   buildSeedSqls(data) 纯函数：转 SQL 数组，调用方包进 transaction()
@@ -124,12 +124,6 @@ export function makeSeedData(now) {
     orderCreatedAt: null, status: 'settled',
     createdAt: dayAt(now, 2, 15, 30), settledAt: dayAt(now, 1, 10, 20)
   })
-  // 预约订货：2 条待备货 + 1 条已完成
-  const reservations = [
-    { customer: '王姐', phone: '13800001234', productName: '王老吉 310ml', qty: 2, note: '周五来取', status: 'open', createdAt: dayAt(now, 0, 8, 30), doneAt: null },
-    { customer: '刘哥', phone: '13900005678', productName: '心相印抽纸', qty: 1, note: '', status: 'open', createdAt: dayAt(now, 1, 10, 15), doneAt: null },
-    { customer: '张阿姨', phone: '13700004321', productName: '乐事薯片 原味', qty: 3, note: '已通知取货', status: 'done', createdAt: dayAt(now, 2, 16, 40), doneAt: dayAt(now, 1, 9, 5) }
-  ]
   // 采购入库：近几日的补货流水（供应商与商品档案一致）
   const purchases = [
     { barcode: '6901234500017', qty: 24, cost: 1.20, supplier: '清源饮品', createdAt: dayAt(now, 3, 8, 10) },
@@ -157,12 +151,12 @@ export function makeSeedData(now) {
     { key: 'daily_target', value: '800' },
     { key: 'fixed_cost', value: '120' }
   ]
-  return { now, products, orders, credits, reservations, purchases, hold, settings }
+  return { now, products, orders, credits, purchases, hold, settings }
 }
 
 /** 结构化数据 → SQL 数组。商品外键一律用 barcode/created_at 子查询定位，保证事务内自洽 */
 export function buildSeedSqls(data) {
-  const { now, products, orders, credits, reservations, purchases, hold, settings } = data
+  const { now, products, orders, credits, purchases, hold, settings } = data
   const sqls = []
   for (const p of products) {
     sqls.push(`INSERT INTO products (barcode, name, price, cost, stock, low_stock_threshold, unit_type, plu, spec, unit, image, expire_warn_days, is_quick, supplier, category, shelf_no, expire_date, created_at, updated_at)
@@ -179,10 +173,6 @@ export function buildSeedSqls(data) {
   for (const c of credits) {
     sqls.push(`INSERT INTO credit_ledger (customer, amount, note, order_id, status, created_at, settled_at)
       VALUES (${esc(c.customer)}, ${money(c.amount)}, ${esc(c.note)}, ${c.orderCreatedAt != null ? `(SELECT id FROM orders WHERE created_at = ${c.orderCreatedAt})` : 'NULL'}, ${esc(c.status)}, ${c.createdAt}, ${c.settledAt != null ? c.settledAt : 'NULL'})`)
-  }
-  for (const r of reservations) {
-    sqls.push(`INSERT INTO reservations (customer, phone, product_name, qty, note, status, created_at, done_at)
-      VALUES (${esc(r.customer)}, ${esc(r.phone)}, ${esc(r.productName)}, ${r.qty}, ${esc(r.note)}, ${esc(r.status)}, ${r.createdAt}, ${r.doneAt != null ? r.doneAt : 'NULL'})`)
   }
   for (const pu of purchases) {
     sqls.push(`INSERT INTO purchases (product_id, qty, cost, supplier, created_at)

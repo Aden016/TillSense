@@ -43,7 +43,6 @@ export default {
           items: [
             { name: '挂单', desc: '暂存未结账的购物车，随时取回', icon: 'cart', url: '/pages/holds/holds' },
             { name: '赊账本', desc: '记录赊账与还款催收', icon: 'wallet', url: '/pages/ledger/ledger' },
-            { name: '预约订货', desc: '登记预订与到货提醒', icon: 'calendar', url: '/pages/reservations/reservations' },
             { name: '订单记录', desc: '查流水 · 退货 / 作废', icon: 'list', url: '/pages/orders/orders' }
           ]
         },

@@ -115,11 +115,11 @@ await run('静态扫描：页面零原生弹窗 / 零原生 picker / 零原生 s
   assert.deepEqual(offenders, [])
 })
 
-await run('浮层挂载：11 个使用反馈的页面均已挂 <pos-feedback />', () => {
+await run('浮层挂载：10 个使用反馈的页面均已挂 <pos-feedback />', () => {
   const pages = [
     'pages/cashier/cashier.vue', 'pages/checkout/checkout.vue', 'pages/products/edit.vue',
     'pages/analytics/analytics.vue', 'pages/orders/orders.vue', 'pages/ledger/ledger.vue',
-    'pages/reservations/reservations.vue', 'pages/data/data.vue', 'pages/more/more.vue',
+    'pages/data/data.vue', 'pages/more/more.vue',
     'pages/holds/holds.vue', 'pages/advice/advice.vue'
   ]
   for (const rel of pages) {
