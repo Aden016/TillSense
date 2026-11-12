@@ -27,6 +27,25 @@ await run('summarize：负毛利分位整算正确', () => {
   const s = summarize([{ total: 5, cost_total: 8, item_count: 1 }])
   assert.strictEqual(s.profit, -3)
 })
+await run('summarize：还款计入营业额与毛利（现金口径）', () => {
+  const orders = [{ total: 100, cost_total: 60, item_count: 1 }]
+  const creditSettled = [{ amount: 35.5, cost: 20 }]
+  const s = summarize(orders, [], creditSettled)
+  assert.strictEqual(s.sales, 135.5)   // 100 + 35.5
+  assert.strictEqual(s.profit, 55.5)   // (100-60) + (35.5-20)
+  assert.strictEqual(s.orderCount, 1)  // 还款不计订单数
+  assert.strictEqual(s.itemCount, 1)
+})
+await run('summarize：还款 cost 缺省按 0（手工登记欠款无成本）', () => {
+  const s = summarize([], [], [{ amount: 10, cost: null }])
+  assert.strictEqual(s.sales, 10)
+  assert.strictEqual(s.profit, 10)
+})
+await run('summarize：多笔还款累加', () => {
+  const s = summarize([], [], [{ amount: 10, cost: 6 }, { amount: 5, cost: 3 }])
+  assert.strictEqual(s.sales, 15)
+  assert.strictEqual(s.profit, 6)
+})
 
 // —— slowMovers ——
 const products = [

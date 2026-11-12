@@ -26,9 +26,11 @@ export function slowMovers(recentItems, products) {
   return products.filter(p => p.is_active === 1 && !soldIds.has(p.id))
 }
 
-/** 时间范围内订单汇总：分位整算避免浮点误差；refunds 为窗口内单商品退货行（功能 7 报表冲减） */
-export function summarize(orders, refunds = []) {
+/** 时间范围内订单汇总：分位整算避免浮点误差；refunds 为窗口内单商品退货行（功能 7 报表冲减）；
+ *  creditSettled 为窗口内已还款行 {amount, cost}（现金口径：赊账单下单不计入，还款按收款时间累入） */
+export function summarize(orders, refunds = [], creditSettled = []) {
   let totalCents = 0, costCents = 0, itemCount = 0, refundCents = 0, refundCostCents = 0
+  let creditSalesCents = 0, creditCostCents = 0
   for (const o of orders) {
     totalCents += toCents(o.total)
     costCents += toCents(o.cost_total)
@@ -38,9 +40,13 @@ export function summarize(orders, refunds = []) {
     refundCents += toCents(r.amount)
     refundCostCents += toCents(r.cost)
   }
+  for (const c of creditSettled || []) {
+    creditSalesCents += toCents(c.amount)
+    creditCostCents += toCents(c.cost)
+  }
   return {
-    sales: fromCents(totalCents - refundCents),
-    profit: fromCents(totalCents - costCents - (refundCents - refundCostCents)),
+    sales: fromCents(totalCents - refundCents + creditSalesCents),
+    profit: fromCents(totalCents - costCents - (refundCents - refundCostCents) + (creditSalesCents - creditCostCents)),
     orderCount: orders.length,
     itemCount
   }
