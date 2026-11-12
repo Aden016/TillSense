@@ -1,5 +1,7 @@
 # 数据导出分享失败修复实施计划
 
+> **已废弃（2026-11-12 第三轮真机反馈）**：本计划中的 `uni.shareWithSystem({ filePath })` 与 `plus.share.sendWithSystem({ pictures })` 均不能正确分享 CSV 文件。最终实现以 `docs/superpowers/specs/2026-11-12-data-export-fix-design.md` 的 Android FileProvider + `Intent.ACTION_SEND` 方案为准。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 修复 Android 真机导出 CSV 后分享报"获取资源失败"的问题——文件改写公共下载目录 `_downloads/export/`，分享改用 `plus.share.sendWithSystem`。

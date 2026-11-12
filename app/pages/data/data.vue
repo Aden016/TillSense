@@ -76,21 +76,24 @@ function fmtTime(ts) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
-/** 文件名时间戳：20261106-1532 */
+/** 文件名时间戳：20261106-153245 */
 function stamp() {
   const d = new Date()
   const p = n => String(n).padStart(2, '0')
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
 }
 
-/** 写文本到 _downloads/export/<fileName>（公共下载目录），返回 _downloads 相对路径供系统分享 */
+/** 写文本到 _downloads/export/<fileName>（公共下载目录），返回系统文件分享可用的绝对路径 */
 function writeCSV(fileName, text) {
   return new Promise((resolve, reject) => {
     plus.io.resolveLocalFileSystemURL('_downloads/', dir => {
       dir.getDirectory('export', { create: true }, expDir => {
         expDir.getFile(fileName, { create: true }, fileEntry => {
           fileEntry.createWriter(writer => {
-            writer.onwrite = () => resolve('_downloads/export/' + fileName)
+            writer.onwrite = () => {
+              const absolutePath = plus.io.convertLocalFileSystemURL(fileEntry.fullPath)
+              resolve(absolutePath.replace(/^file:\/\//, ''))
+            }
             writer.onerror = reject
             writer.write(text)
           }, reject)
@@ -98,6 +101,33 @@ function writeCSV(fileName, text) {
       }, reject)
     }, reject)
   })
+}
+
+/**
+ * Android 系统分享只接受 content:// URI。DCloud 基础运行库已声明
+ * <packageName>.dc.fileprovider，可直接把公共下载目录中的 CSV 作为附件分享。
+ */
+function shareExportFile(filePath, fileName) {
+  if (typeof plus === 'undefined' || plus.os.name !== 'Android') {
+    throw new Error('当前平台暂不支持文件分享')
+  }
+  const main = plus.android.runtimeMainActivity()
+  const Intent = plus.android.importClass('android.content.Intent')
+  const ClipData = plus.android.importClass('android.content.ClipData')
+  const File = plus.android.importClass('java.io.File')
+  const FileProvider = plus.android.importClass('androidx.core.content.FileProvider')
+  const file = new File(filePath)
+  if (!file.exists()) throw new Error('导出文件不存在')
+
+  const authority = String(main.getPackageName()) + '.dc.fileprovider'
+  const uri = FileProvider.getUriForFile(main, authority, file)
+  const intent = new Intent(Intent.ACTION_SEND)
+  intent.setType('text/csv')
+  intent.putExtra(Intent.EXTRA_STREAM, uri)
+  intent.putExtra(Intent.EXTRA_SUBJECT, fileName)
+  intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+  intent.setClipData(ClipData.newUri(main.getContentResolver(), fileName, uri))
+  main.startActivity(Intent.createChooser(intent, '分享导出文件'))
 }
 
 
@@ -111,12 +141,14 @@ export default {
       try {
         // \uFEFF BOM：Excel 识别 UTF-8 中文
         const csv = '\uFEFF' + toCSV(rows, columns)
-        const filePath = await writeCSV(`${type}-${stamp()}.csv`, csv)
-        // uni.shareWithSystem 传 _downloads 相对路径：以"文件"方式调起系统分享，
-        // 微信/QQ 收到的是可打开的 CSV 文件（share SDK 的 pictures 参数会按图片分享，不可用）
-        uni.shareWithSystem({ filePath, success: () => {}, fail: () => {
+        const fileName = `${type}-${stamp()}.csv`
+        const filePath = await writeCSV(fileName, csv)
+        try {
+          shareExportFile(filePath, fileName)
+        } catch (e) {
+          console.error('分享失败', e)
           showToast({ title: '分享面板调起失败，文件已保存到 下载/export 目录', icon: 'none' })
-        } })
+        }
       } catch (e) {
         console.error('导出失败', e)
         showToast({ title: '导出失败', icon: 'none' })
