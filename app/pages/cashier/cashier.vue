@@ -256,7 +256,7 @@ export default {
                   JOIN orders o ON o.id = r.order_id
                   LEFT JOIN credit_ledger cl ON cl.order_id = o.id
                   WHERE r.created_at >= ${since} AND o.status = 'ok'
-                    AND (o.pay_type != 'credit' OR cl.status = 'settled')`),
+                    AND (o.pay_type != 'credit' OR (cl.status = 'settled' AND r.created_at > cl.settled_at))`),
           select(`SELECT IFNULL(SUM(amount), 0) AS s FROM credit_ledger WHERE status = 'settled' AND settled_at >= ${since}`),
           select(`SELECT value FROM settings WHERE key = 'daily_target'`)
         ])

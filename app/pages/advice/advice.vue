@@ -74,7 +74,7 @@ export default {
                   JOIN orders o ON o.id = r.order_id
                   LEFT JOIN credit_ledger cl ON cl.order_id = o.id
                   WHERE r.created_at >= ${rangeSince('今日')} AND o.status = 'ok'
-                    AND (o.pay_type != 'credit' OR cl.status = 'settled')`),
+                    AND (o.pay_type != 'credit' OR (cl.status = 'settled' AND r.created_at > cl.settled_at))`),
           select(`SELECT cl.amount, IFNULL(o.cost_total, 0) AS cost
                   FROM credit_ledger cl
                   LEFT JOIN orders o ON cl.order_id = o.id

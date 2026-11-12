@@ -371,7 +371,7 @@ export default {
           JOIN orders o ON o.id = r.order_id
           LEFT JOIN credit_ledger cl ON cl.order_id = o.id
           WHERE r.created_at >= ${since} AND o.status = 'ok'
-            AND (o.pay_type != 'credit' OR cl.status = 'settled')`)
+            AND (o.pay_type != 'credit' OR (cl.status = 'settled' AND r.created_at > cl.settled_at))`)
         // 窗口内赊账还款（现金口径：还款按收款时间计入营业额）
         const creditSettled = await select(`SELECT cl.amount, IFNULL(o.cost_total, 0) AS cost
           FROM credit_ledger cl
