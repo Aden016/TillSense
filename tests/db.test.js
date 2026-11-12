@@ -13,10 +13,13 @@ const executed = []
 let failOn = null      // 脚本化失败：执行到该 SQL 时 reject（null 表示全部成功）
 let failError = null   // 注入的原始错误对象
 let pragmaCols = { products: [], orders: [], order_items: [] }  // PRAGMA 返回的列
+let sqliteOpen = false // 模拟原生侧同名连接是否已打开（热同步重入场景）
+let openCalls = 0      // openDatabase 调用次数
 
 globalThis.plus = {
   sqlite: {
-    openDatabase({ success }) { success() },
+    openDatabase({ success }) { openCalls++; sqliteOpen = true; success() },
+    isOpen({ name }) { return name === 'tillsense' && sqliteOpen },
     executeSql({ sql, success, fail }) {
       executed.push(sql)
       if (failOn && sql === failOn) fail(failError)
@@ -29,7 +32,20 @@ globalThis.plus = {
   }
 }
 
-const { transaction, ensureColumns } = await import('../app/utils/db.js')
+const { transaction, ensureColumns, openDB } = await import('../app/utils/db.js')
+
+// —— openDB：热同步（差量编译）重入幂等 ——
+await run('openDB：未打开时调用 openDatabase 并成功', async () => {
+  sqliteOpen = false; openCalls = 0
+  await openDB()
+  assert.strictEqual(openCalls, 1, '未打开应正常 openDatabase')
+})
+
+await run('openDB：已打开（热同步重入）时复用连接，不再 openDatabase', async () => {
+  sqliteOpen = true; openCalls = 0
+  await openDB()
+  assert.strictEqual(openCalls, 0, 'isOpen 为真不应再 open（否则 -1402 Same Name Already Open）')
+})
 
 await run('transaction：全部成功则按序执行到 COMMIT', async () => {
   executed.length = 0
