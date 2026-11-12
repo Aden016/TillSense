@@ -19,16 +19,11 @@ await run('导出：CSV 写入公共下载目录 _downloads/export/', () => {
   assert.ok(!src.includes("resolveLocalFileSystemURL('_doc/'"), '不应再写私有 _doc/ 目录')
 })
 
-await run('导出：分享使用 convertLocalFileSystemURL 真实绝对路径', () => {
-  assert.ok(src.includes('plus.io.convertLocalFileSystemURL(fileEntry.fullPath)'), '应返回真实绝对路径')
-  assert.ok(!src.includes('fileEntry.toLocalURL()'), '不应再使用相对 URL')
-})
-
-await run('导出：分享改用 plus.share.sendWithSystem，失败提示兜底', () => {
-  assert.ok(src.includes('plus.share.sendWithSystem'), '应使用 plus.share.sendWithSystem')
-  assert.ok(src.includes('pictures: [absPath]'), '分享参数应为绝对路径数组')
-  assert.ok(src.includes('分享面板调起失败'), '分享失败应有文件兜底提示')
-  assert.ok(!src.includes('uni.shareWithSystem'), '不应再使用 uni.shareWithSystem')
+await run('导出：分享使用 uni.shareWithSystem 传 _downloads 相对路径（文件方式）', () => {
+  assert.ok(src.includes("resolve('_downloads/export/' + fileName)"), '应返回 _downloads/export/ 相对路径')
+  assert.ok(src.includes('uni.shareWithSystem({ filePath'), '应使用 uni.shareWithSystem 以文件方式分享')
+  assert.ok(!src.includes('plus.share.sendWithSystem'), '不应使用 plus.share.sendWithSystem（pictures 会按图片分享）')
+  assert.ok(!src.includes('toLocalURL()'), '不应传 file:// 协议路径（会导致获取资源失败）')
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)
