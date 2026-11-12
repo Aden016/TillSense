@@ -83,14 +83,14 @@ function stamp() {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
 }
 
-/** 写文本到 _doc/export/<fileName>，返回可分享的绝对路径 */
+/** 写文本到 _downloads/export/<fileName>（公共下载目录，系统分享可读），返回真实绝对路径 */
 function writeCSV(fileName, text) {
   return new Promise((resolve, reject) => {
-    plus.io.resolveLocalFileSystemURL('_doc/', dir => {
+    plus.io.resolveLocalFileSystemURL('_downloads/', dir => {
       dir.getDirectory('export', { create: true }, expDir => {
         expDir.getFile(fileName, { create: true }, fileEntry => {
           fileEntry.createWriter(writer => {
-            writer.onwrite = () => resolve(fileEntry.toLocalURL())
+            writer.onwrite = () => resolve(plus.io.convertLocalFileSystemURL(fileEntry.fullPath))
             writer.onerror = reject
             writer.write(text)
           }, reject)
@@ -111,10 +111,16 @@ export default {
       try {
         // \uFEFF BOM：Excel 识别 UTF-8 中文
         const csv = '\uFEFF' + toCSV(rows, columns)
-        const filePath = await writeCSV(`${type}-${stamp()}.csv`, csv)
-        uni.shareWithSystem({ filePath, success: () => {}, fail: () => {
-          showToast({ title: '已写入 _doc/export/', icon: 'none' })
-        } })
+        const absPath = await writeCSV(`${type}-${stamp()}.csv`, csv)
+        // plus.share.sendWithSystem：直接调系统分享面板发文件；
+        // 失败不视为导出失败——文件已在公共下载目录，用户可自行获取
+        plus.share.sendWithSystem({
+          pictures: [absPath],
+          href: '',
+          title: ''
+        }, () => {}, () => {
+          showToast({ title: '分享面板调起失败，文件已保存到 下载/export 目录', icon: 'none' })
+        })
       } catch (e) {
         console.error('导出失败', e)
         showToast({ title: '导出失败', icon: 'none' })
