@@ -25,13 +25,14 @@
       <!-- 展开明细 -->
       <view v-if="expandedId === o.id" class="o-detail">
         <view v-if="loadingItems" class="empty">加载中…</view>
-        <view v-else-if="!visibleItems.length" class="empty">暂无剩余商品</view>
-        <view v-for="it in visibleItems" :key="it.id" class="item-row">
+        <view v-else-if="!items.length" class="empty">暂无商品</view>
+        <view v-for="it in items" :key="it.id" class="item-row">
           <text class="i-name">{{ it.name }}</text>
-          <text class="i-qty num">×{{ remainingQty(it) }} {{ unitLabel(it) }}</text>
+          <text class="i-qty num">×{{ displayQty(it, o) }} {{ unitLabel(it) }}</text>
           <text class="i-price num">¥{{ fmt(it.price) }}</text>
+          <text v-if="isItemRefunded(it, o)" class="i-refunded">已退</text>
           <text
-            v-if="o.status === 'ok'"
+            v-if="o.status === 'ok' && remainingQty(it) > 0"
             class="i-refund"
             @click.stop="openItemRefund(it)"
           >退</text>
@@ -84,12 +85,6 @@ export default {
     /** 单商品退货冲减金额 = 单价 × 退货数量 */
     refundAmount() {
       return (Number(this.refundTarget && this.refundTarget.price) || 0) * (Number(this.refundQty) || 0)
-    },
-    /** 已全部退完的明细不在订单中继续展示 */
-    visibleItems() {
-      const order = this.orders.find(o => o.id === this.expandedId)
-      if (order && order.status === 'refunded') return []
-      return this.items.filter(it => this.remainingQty(it) > 0)
     }
   },
   onShow() {
@@ -111,12 +106,13 @@ export default {
         this.orders = await select(
           `SELECT o.*,
              IFNULL((SELECT SUM(amount) FROM refunds WHERE order_id = o.id), 0) AS refund_total,
+             (SELECT COUNT(*) FROM order_items WHERE order_id = o.id) AS line_count,
              (SELECT COUNT(*) FROM order_items oi
               WHERE oi.order_id = o.id
                 AND oi.qty > IFNULL((
                   SELECT SUM(r.qty) FROM refunds r
                   WHERE r.order_id = oi.order_id AND r.product_id = oi.product_id
-                ), 0)) AS line_count
+                ), 0)) AS remaining_line_count
            FROM orders o ORDER BY o.id DESC LIMIT 100`
         )
       } catch (e) {
@@ -156,6 +152,13 @@ export default {
     remainingQty(it) {
       return Math.max(0, (Number(it.qty) || 0) - (Number(it.refunded_qty) || 0))
     },
+    displayQty(it, order) {
+      const qty = order.status === 'refunded' ? 0 : this.remainingQty(it)
+      return Math.round(qty * 1000) / 1000
+    },
+    isItemRefunded(it, order) {
+      return order.status === 'refunded' || this.remainingQty(it) <= 1e-9
+    },
     unitLabel(it) {
       return it.unit_type === 'weight' ? '斤' : (it.unit || '件')
     },
@@ -167,7 +170,7 @@ export default {
       return Math.max(0, (Number(o.total) || 0) - this.refundTotal(o))
     },
     isFullyRefunded(o) {
-      return o.status === 'refunded' || Number(o.line_count) === 0
+      return o.status === 'refunded' || Number(o.remaining_line_count) === 0
     },
     voidOrder(o) {
       showModal({
@@ -270,6 +273,11 @@ export default {
   transition: transform 120ms $ease-standard, background-color 120ms ease;
 }
 .i-refund:active { transform: scale(0.94); background: $press-bg; }
+.i-refunded {
+  padding: 6rpx 16rpx; border-radius: 999rpx;
+  background: rgba(45, 45, 45, 0.06); font-size: 22rpx;
+  color: rgba(45, 45, 45, 0.48); font-weight: 600;
+}
 
 .o-actions { display: flex; gap: 20rpx; margin-top: 20rpx; }
 .act-btn {
