@@ -8,7 +8,7 @@
       <view v-for="(s, i) in rows" :key="s.supplier" class="s-row fade-up" :style="{ animationDelay: `${i * 30}ms` }" hover-class="row-hover" :hover-stay-time="80" @click="toggle(s)">
         <view class="s-left">
           <text class="s-name">{{ s.supplier }}</text>
-          <text class="s-sub num">{{ s.product_count }} 个商品 · {{ s.times }} 次进货</text>
+          <text class="s-sub num">{{ supplierMeta(s) }}</text>
         </view>
         <text class="s-total num">¥{{ fmt(s.total) }}</text>
       </view>
@@ -55,17 +55,27 @@ export default {
       const p = n => String(n).padStart(2, '0')
       return `${d.getMonth() + 1}-${p(d.getDate())}`
     },
+    supplierMeta(s) {
+      const products = `${s.product_count} 个商品`
+      return s.times > 0 ? `${products} · ${s.times} 次进货` : `${products} · 库存估值`
+    },
     async load() {
       try {
         this.rows = await select(
           `SELECT supplier, SUM(times) AS times, SUM(total) AS total,
              SUM(product_count) AS product_count
            FROM (
-             SELECT TRIM(supplier) AS supplier, 0 AS times, 0 AS total,
+             SELECT TRIM(p.supplier) AS supplier, 0 AS times,
+               IFNULL(SUM(
+                 CASE WHEN NOT EXISTS (
+                   SELECT 1 FROM purchases pu WHERE pu.product_id = p.id
+                 ) THEN IFNULL(p.stock, 0) * IFNULL(p.cost, 0)
+                 ELSE 0 END
+               ), 0) AS total,
                COUNT(*) AS product_count
-             FROM products
-             WHERE supplier IS NOT NULL AND TRIM(supplier) != ''
-             GROUP BY TRIM(supplier)
+             FROM products p
+             WHERE p.supplier IS NOT NULL AND TRIM(p.supplier) != ''
+             GROUP BY TRIM(p.supplier)
              UNION ALL
              SELECT TRIM(supplier) AS supplier, COUNT(*) AS times,
                IFNULL(SUM(qty * cost), 0) AS total, 0 AS product_count

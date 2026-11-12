@@ -294,8 +294,10 @@ await run('新建商品：更多设置与供应商字段不再只对编辑态显
 
 await run('供应商页：新建商品填写的供应商也会进入列表', () => {
   const suppliers = read('pages/suppliers/suppliers.vue')
-  assert.match(suppliers, /SELECT TRIM\(supplier\) AS supplier[\s\S]*?FROM products[\s\S]*?UNION ALL[\s\S]*?FROM purchases/, '供应商应合并商品档案与进货记录')
+  assert.match(suppliers, /SELECT TRIM\((?:p\.)?supplier\) AS supplier[\s\S]*?FROM products[\s\S]*?UNION ALL[\s\S]*?FROM purchases/, '供应商应合并商品档案与进货记录')
   assert.match(suppliers, /product_count/, '供应商行应显示关联商品数')
+  assert.match(suppliers, /NOT EXISTS \([\s\S]*?FROM purchases pu[\s\S]*?p\.stock, 0\) \* IFNULL\(p\.cost, 0\)/, '无进货流水的供应商应显示库存成本金额')
+  assert.match(suppliers, /supplierMeta\(s\)[\s\S]*?库存估值/, '无进货流水时应明确标注库存估值')
   assert.match(suppliers, /linkedProducts[\s\S]*?FROM products[\s\S]*?TRIM\(supplier\)/, '展开供应商时应显示商品档案')
 })
 
