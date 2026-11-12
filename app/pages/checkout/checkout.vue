@@ -79,6 +79,36 @@
         <input class="pos-input credit__input" v-model="creditName" placeholder="谁欠的" placeholder-class="pos-ph" />
       </view>
 
+      <!-- 订单明细：确认前核对，填充吸底条上方留白 -->
+      <view class="pos-card detail">
+        <view class="pos-sect-head detail__head">
+          <text class="pos-sect-title">订单明细</text>
+          <text class="pos-sect-meta pos-num">共 {{ itemCount }} 件</text>
+        </view>
+        <scroll-view scroll-y class="detail__list">
+          <template v-for="(item, idx) in cart" :key="item.barcode">
+            <view class="pos-divider" v-if="idx > 0"></view>
+            <view class="detail-row">
+              <image v-if="item.image" class="pos-thumb detail-thumb" :src="item.image" mode="aspectFill" />
+              <view v-else class="pos-thumb pos-thumb--none detail-thumb">
+                <pos-icon name="package" :size="20" />
+              </view>
+              <view class="pos-grow">
+                <view class="detail-name">
+                  {{ item.name }}
+                  <text v-if="item.price !== item.priceOrig" class="pos-tag pos-tag--neutral detail-mod">改价</text>
+                </view>
+                <view class="detail-spec pos-num">
+                  <template v-if="item.unitType === 'weight'">¥{{ fmt(item.price) }}/斤 × {{ item.qty }}斤</template>
+                  <template v-else>{{ specLine(item) }}</template>
+                </view>
+              </view>
+              <view class="detail-amount pos-amount">¥{{ fmt(fromCents(lineCents(item))) }}</view>
+            </view>
+          </template>
+        </scroll-view>
+      </view>
+
     </view>
 
     <!-- 吸底：应收 + 确认收款 -->
@@ -219,6 +249,13 @@ export default {
   methods: {
     fmt,
     fromCents,
+    lineCents,
+    /** 规格行文案，与收银台 specLine 同构：普通商品「规格 单位装 · ¥单价」 */
+    specLine(item) {
+      const spec = item.spec ? `${item.spec} ` : ''
+      const unit = item.unit || '件'
+      return `${spec}${unit}装 · ¥${fmt(item.price)}`
+    },
     /** 未结清赊账数：赊账支付徽标 */
     async loadMeta() {
       try {
@@ -484,6 +521,18 @@ export default {
 .credit { padding: 23rpx; }
 .credit__input { margin-top: 12rpx; }
 
+.detail { padding: 25rpx 27rpx; }
+.detail__head { margin-bottom: 8rpx; }
+.detail__list { max-height: 480rpx; }
+.detail-row { display: flex; align-items: center; gap: 17rpx; padding: 8rpx 0; min-height: 88rpx; }
+.detail-thumb { width: 73rpx; height: 73rpx; border-radius: 12rpx; flex-shrink: 0; }
+.detail-name {
+  font-size: 27rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3;
+  display: flex; align-items: center; gap: 8rpx;
+}
+.detail-mod { height: 30rpx; font-size: 17rpx; padding: 0 8rpx; }
+.detail-spec { font-size: 19rpx; color: var(--pos-ink-400); line-height: 1.3; margin-top: 2rpx; }
+.detail-amount { font-size: 27rpx; font-weight: 600; color: var(--pos-ink-900); flex-shrink: 0; }
 
 .co-foot {
   position: fixed; left: 27rpx; right: 27rpx; z-index: 55;

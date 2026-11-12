@@ -151,6 +151,26 @@ await run('结算页：找零/赊账/挂单/小票能力齐全', () => {
   assert.ok(vue.includes('INSERT INTO holds'), '挂单必须落库到 holds 表')
 })
 
+await run('结算页：订单明细卡填充底部留白，行金额与购物车口径一致', () => {
+  const vue = read('pages/checkout/checkout.vue')
+  const template = templateOf(vue)
+  // 卡片存在且头部显示件数（itemCount 为已有 computed）
+  assert.ok(template.includes('订单明细'), '结算页缺少「订单明细」卡')
+  assert.match(template, /订单明细[\s\S]{0,200}共 \{\{ itemCount \}\} 件/, '明细卡头部应显示「共 N 件」')
+  // 明细行遍历购物车，行结构对齐收银台 cart-item 模式
+  assert.match(template, /v-for="\(item, idx\) in cart"/, '明细行应遍历购物车')
+  assert.match(template, /pos-thumb--none detail-thumb/, '无图商品应显示占位缩略图')
+  // 行小计走 lineCents 口径（与收银台/结算落库一致）
+  assert.match(template, /detail-amount[^>]*>¥\{\{ fmt\(fromCents\(lineCents\(item\)\)\) \}\}/, '行小计应使用 lineCents 口径')
+  // 改价留痕标签（与收银台一致）
+  assert.match(template, /item\.price !== item\.priceOrig[\s\S]{0,120}>改价</, '改价商品应显示「改价」标签')
+  // 称重商品规格行：¥x/斤 × n斤
+  assert.match(template, /unitType === 'weight'[\s\S]{0,80}\/斤 × \{\{ item\.qty \}\}斤/, '称重商品规格应为「¥x/斤 × n斤」')
+  // 卡片位置：赊账卡之后（.co-body 内容区末尾），填充吸底条上方留白
+  const afterCredit = vue.slice(vue.indexOf(`payType === 'credit'`))
+  assert.ok(afterCredit.includes('订单明细'), '订单明细卡应位于赊账卡之后（内容区末尾）')
+})
+
 await run('经营页：营业额/毛利/排行/建议能力齐全，营业卡与收银台同构', () => {
   const vue = read('pages/analytics/analytics.vue')
   for (const t of ['经营分析', '毛利排行', '经营建议', '客单价', '连带率', '滞销']) {
