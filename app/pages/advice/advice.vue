@@ -67,12 +67,16 @@ export default {
         )).map(it => ({ ...it, qty: Math.max(0, Number(it.qty) - Number(it.refunded_qty || 0)) }))
           .filter(it => it.qty > 0)
         // 批次 C（功能 22）：保本提醒 + 亏本畅销提醒
-        const [fixedRows, todayOrders, todayRefunds, detailItems] = await Promise.all([
+        const [fixedRows, todayOrders, todayRefunds, todayCredits, detailItems] = await Promise.all([
           select(`SELECT value FROM settings WHERE key = 'fixed_cost'`),
-          select(`SELECT total, cost_total, item_count FROM orders WHERE created_at >= ${rangeSince('今日')} AND status = 'ok'`),
+          select(`SELECT total, cost_total, item_count FROM orders WHERE created_at >= ${rangeSince('今日')} AND status = 'ok' AND pay_type != 'credit'`),
           select(`SELECT r.amount, r.cost FROM refunds r
                   JOIN orders o ON o.id = r.order_id
-                  WHERE r.created_at >= ${rangeSince('今日')} AND o.status = 'ok'`),
+                  WHERE r.created_at >= ${rangeSince('今日')} AND o.status = 'ok' AND o.pay_type != 'credit'`),
+          select(`SELECT cl.amount, IFNULL(o.cost_total, 0) AS cost
+                  FROM credit_ledger cl
+                  LEFT JOIN orders o ON cl.order_id = o.id
+                  WHERE cl.status = 'settled' AND cl.settled_at >= ${rangeSince('今日')}`),
           select(`SELECT oi.product_id, oi.name, oi.price, oi.cost, oi.qty,
                     IFNULL((
                       SELECT SUM(r.qty) FROM refunds r
@@ -86,7 +90,7 @@ export default {
           .filter(it => it.qty > 0)
         const fc = Number(fixedRows.length && fixedRows[0].value)
         const fixedCost = Number.isFinite(fc) && fc > 0 ? fc : 0
-        const todaySummary = summarize(todayOrders, todayRefunds)
+        const todaySummary = summarize(todayOrders, todayRefunds, todayCredits)
         const required = breakEvenSales(fixedCost, todaySummary.sales, todaySummary.profit)
         this.tips = buildAdvice({
           lowStock: this.lowStock,
