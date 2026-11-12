@@ -342,7 +342,7 @@ export default {
             await transaction(buildCreditCreateSqls(this.creditName, rows[0].total, `订单#${rows[0].id}`, rows[0].id, now))
           } catch (e2) {
             console.error('赊账记账失败', e2)
-            showToast({ title: '赊账记账失败，请到赊账本手工登记', icon: 'none' })
+            showToast({ title: '赊账记账失败，请重试', icon: 'none' })
           }
         }
         this.lastReceipt = buildReceiptData(rows[0], snapshot)
