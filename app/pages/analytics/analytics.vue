@@ -173,7 +173,7 @@ export default {
     return {
       range: '今日',
       tabs: ['今日', '本周', '本月', '近7日', '近30日'],
-      orders: [], items: [], refunds: [], products: [], top: [], slow: [],
+      orders: [], items: [], refunds: [], creditSettled: [], products: [], top: [], slow: [],
       productNames: {}, profitRank: [], fixedCost: 0, targets: {},
       yesterdayOrders: 0, lastWeekAvg: 0,
       topCategory: '',
@@ -189,7 +189,7 @@ export default {
   },
   computed: {
     summary() {
-      return summarize(this.orders, this.refunds)
+      return summarize(this.orders, this.refunds, this.creditSettled)
     },
     ticket() {
       return avgTicket(this.orders)
@@ -356,7 +356,7 @@ export default {
         const lwEnd = todayStart - 7 * DAY
 
         // 窗口内订单 + 明细 + 退货 + 商品
-        const orders = await select(`SELECT * FROM orders WHERE created_at >= ${since} AND status = 'ok' ORDER BY id DESC`)
+        const orders = await select(`SELECT * FROM orders WHERE created_at >= ${since} AND status = 'ok' AND pay_type != 'credit' ORDER BY id DESC`)
         const items = (await select(`SELECT oi.*,
             IFNULL((
               SELECT SUM(r.qty) FROM refunds r
@@ -364,19 +364,24 @@ export default {
             ), 0) AS refunded_qty
           FROM order_items oi
           JOIN orders o ON o.id = oi.order_id
-          WHERE o.created_at >= ${since} AND o.status = 'ok'`))
+          WHERE o.created_at >= ${since} AND o.status = 'ok' AND o.pay_type != 'credit'`))
           .map(it => ({ ...it, qty: Math.max(0, Number(it.qty) - Number(it.refunded_qty || 0)) }))
           .filter(it => it.qty > 0)
         const refunds = await select(`SELECT r.amount, r.cost FROM refunds r
           JOIN orders o ON o.id = r.order_id
-          WHERE r.created_at >= ${since} AND o.status = 'ok'`)
+          WHERE r.created_at >= ${since} AND o.status = 'ok' AND o.pay_type != 'credit'`)
+        // 窗口内赊账还款（现金口径：还款按收款时间计入营业额）
+        const creditSettled = await select(`SELECT cl.amount, IFNULL(o.cost_total, 0) AS cost
+          FROM credit_ledger cl
+          LEFT JOIN orders o ON cl.order_id = o.id
+          WHERE cl.status = 'settled' AND cl.settled_at >= ${since}`)
         const products = await select('SELECT * FROM products')
         // 对比数据：昨日、上周客单价、各商品最近销售时间（滞销口径改为超 5 天未动销）
-        const yRows = await select(`SELECT COUNT(*) AS c, IFNULL(SUM(total), 0) AS s FROM orders WHERE status = 'ok' AND created_at >= ${yStart} AND created_at < ${todayStart}`)
-        const lwRows = await select(`SELECT IFNULL(AVG(total), 0) AS a, COUNT(*) AS c FROM orders WHERE status = 'ok' AND created_at >= ${lwStart} AND created_at < ${lwEnd}`)
+        const yRows = await select(`SELECT COUNT(*) AS c FROM orders WHERE status = 'ok' AND pay_type != 'credit' AND created_at >= ${yStart} AND created_at < ${todayStart}`)
+        const lwRows = await select(`SELECT IFNULL(AVG(total), 0) AS a, COUNT(*) AS c FROM orders WHERE status = 'ok' AND pay_type != 'credit' AND created_at >= ${lwStart} AND created_at < ${lwEnd}`)
         const lastSales = await select(`SELECT oi.product_id AS pid, MAX(o.created_at) AS last_at
           FROM order_items oi JOIN orders o ON o.id = oi.order_id
-          WHERE o.status = 'ok'
+          WHERE o.status = 'ok' AND o.pay_type != 'credit'
             AND oi.qty > IFNULL((
               SELECT SUM(r.qty) FROM refunds r
               WHERE r.order_id = oi.order_id AND r.product_id = oi.product_id
@@ -391,7 +396,7 @@ export default {
           FROM order_items oi
           JOIN orders o ON o.id = oi.order_id
           JOIN products p ON p.id = oi.product_id
-          WHERE o.status = 'ok' AND o.created_at >= ${since}
+          WHERE o.status = 'ok' AND o.pay_type != 'credit' AND o.created_at >= ${since}
             AND p.category IS NOT NULL AND p.category != ''
           GROUP BY p.category HAVING q > 0 ORDER BY q DESC LIMIT 1`)
 
@@ -400,6 +405,7 @@ export default {
         this.orders = orders
         this.items = items
         this.refunds = refunds
+        this.creditSettled = creditSettled
         this.products = products
         this.yesterdayOrders = Number(yRows[0] && yRows[0].c) || 0
         this.lastWeekAvg = Number(lwRows[0] && lwRows[0].a) || 0
