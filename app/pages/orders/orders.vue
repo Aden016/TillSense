@@ -66,6 +66,7 @@
 import { showModal, showToast } from '@/utils/feedback.js'
 import { select, transaction } from '@/utils/db.js'
 import { buildVoidSqls, buildRefundOrderSqls, buildItemRefundSqls } from '@/utils/refund.js'
+import { buildCreditRefundSqls, buildCreditReduceSqls } from '@/utils/credit.js'
 import { fmt } from '@/utils/money.js'
 
 const PAY_LABELS = { cash: '现金', wechat: '微信', alipay: '支付宝', credit: '赊账' }
@@ -179,7 +180,11 @@ export default {
         success: async r => {
           if (!r.confirm) return
           try {
-            await transaction(buildVoidSqls(o, this.items, Date.now()))
+            const now = Date.now()
+            const amount = this.netTotal(o)
+            // 赊账单退款联动：冲减 open 欠款；已结清则补 refunds 行按现金流出扣减营业额
+            const creditSqls = buildCreditRefundSqls(o, amount, Math.round(((o.cost_total || 0) * (o.total ? amount / o.total : 0)) * 100) / 100, now)
+            await transaction([...buildVoidSqls(o, this.items, now), ...creditSqls])
             showToast({ title: '已作废', icon: 'success' })
             this.expandedId = null
             this.items = []
@@ -199,7 +204,10 @@ export default {
         success: async r => {
           if (!r.confirm) return
           try {
-            await transaction(buildRefundOrderSqls({ ...o, net_total: amount }, this.items, Date.now()))
+            const now = Date.now()
+            // 赊账单退款联动：同上（amount 已是剩余未退金额）
+            const creditSqls = buildCreditRefundSqls(o, amount, Math.round(((o.cost_total || 0) * (o.total ? amount / o.total : 0)) * 100) / 100, now)
+            await transaction([...buildRefundOrderSqls({ ...o, net_total: amount }, this.items, now), ...creditSqls])
             showToast({ title: '已退货', icon: 'success' })
             this.expandedId = null
             this.items = []
@@ -229,7 +237,13 @@ export default {
         success: async r => {
           if (!r.confirm) return
           try {
-            await transaction(buildItemRefundSqls(order, target, qty, Date.now()))
+            const now = Date.now()
+            const sqls = [...buildItemRefundSqls(order, target, qty, now)]
+            // 赊账单退款联动：单商品退冲减 open 欠款（已结清的退款由 buildItemRefundSqls 写入的 refunds 行经统计口径扣减）
+            if (order.pay_type === 'credit') {
+              sqls.push(...buildCreditReduceSqls(order.id, this.refundAmount, now))
+            }
+            await transaction(sqls)
             showToast({ title: '已退货', icon: 'success' })
             this.refundTarget = null
             // 重载明细与列表（库存/状态/剩余数量可能变化），保持当前订单展开

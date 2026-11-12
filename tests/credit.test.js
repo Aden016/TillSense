@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { buildCreditCreateSqls, buildCreditSettleSqls, groupCreditByCustomer } from '../app/utils/credit.js'
+import { buildCreditCreateSqls, buildCreditSettleSqls, groupCreditByCustomer, buildCreditReduceSqls, buildCreditRefundSqls } from '../app/utils/credit.js'
 
 let passed = 0, failed = 0
 async function run(name, fn) {
@@ -79,6 +79,36 @@ await run('group：金额分位整算无浮点误差', () => {
 await run('group：空输入返回空数组', () => {
   assert.deepStrictEqual(groupCreditByCustomer([]), [])
   assert.deepStrictEqual(groupCreditByCustomer(null), [])
+})
+
+// —— 赊账单退款联动冲减（现金口径防虚增）——
+await run('creditReduce：open 欠款冲减 + 条件日志', () => {
+  const sqls = buildCreditReduceSqls(12, 8.5, NOW)
+  assert.strictEqual(sqls.length, 2)
+  assert.match(sqls[0], /INSERT INTO op_logs/)
+  assert.match(sqls[0], /WHERE EXISTS \(SELECT 1 FROM credit_ledger WHERE order_id = 12 AND status = 'open'\)/)
+  assert.match(sqls[1], /UPDATE credit_ledger/)
+  assert.match(sqls[1], /amount - 8\.5 <= 0 THEN 'settled'/)
+  assert.match(sqls[1], /WHERE order_id = 12 AND status = 'open'/)
+})
+await run('creditReduce：金额<=0 返回空数组', () => {
+  assert.deepStrictEqual(buildCreditReduceSqls(12, 0, NOW), [])
+})
+await run('creditRefund：非 credit 订单返回空数组', () => {
+  assert.deepStrictEqual(buildCreditRefundSqls({ id: 5, pay_type: 'cash' }, 10, 6, NOW), [])
+})
+await run('creditRefund：先条件 INSERT refunds 后冲减 UPDATE', () => {
+  const sqls = buildCreditRefundSqls({ id: 5, pay_type: 'credit' }, 20, 12, NOW)
+  assert.strictEqual(sqls.length, 3)
+  assert.match(sqls[0], /INSERT INTO refunds/)
+  assert.match(sqls[0], /WHERE EXISTS \(SELECT 1 FROM credit_ledger WHERE order_id = 5 AND status = 'settled'\)/)
+  assert.match(sqls[0], /AND NOT EXISTS \(SELECT 1 FROM credit_ledger WHERE order_id = 5 AND status = 'open'\)/)
+  assert.match(sqls[0], new RegExp(`12, ${NOW}`))
+  assert.match(sqls[1], /INSERT INTO op_logs/)
+  assert.match(sqls[2], /UPDATE credit_ledger/)
+})
+await run('creditRefund：金额<=0 返回空数组', () => {
+  assert.deepStrictEqual(buildCreditRefundSqls({ id: 5, pay_type: 'credit' }, 0, 0, NOW), [])
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

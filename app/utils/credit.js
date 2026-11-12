@@ -65,3 +65,46 @@ export function groupCreditByCustomer(rows) {
     .map(({ openTotalCents, ...rest }) => ({ ...rest, openTotal: fromCents(openTotalCents) }))
     .sort((a, b) => toCents(b.openTotal) - toCents(a.openTotal))
 }
+
+/**
+ * 赊账单退款联动冲减（现金口径防虚增）：冲减该订单 open 欠款，减到 0 自动结清（settled_at=now）
+ * 无 open 行（欠款已结清或无赊账记录）时 UPDATE 空匹配、日志不落，调用方可安全追加
+ * 注意：oplog/条件判断须在 UPDATE 之前执行（同事务语句顺序执行，UPDATE 会改变 status）
+ * @param {number} orderId 关联订单号
+ * @param {number} refundAmount 退款金额（>0）
+ * @param {number} now 时间戳
+ */
+export function buildCreditReduceSqls(orderId, refundAmount, now) {
+  if (!(refundAmount > 0)) return []
+  return [
+    `INSERT INTO op_logs (action, target, detail, created_at)
+     SELECT ${esc('赊账冲减')}, ${esc(`订单#${orderId}`)}, ${esc(`退款冲减欠款 ¥${refundAmount}`)}, ${now}
+     WHERE EXISTS (SELECT 1 FROM credit_ledger WHERE order_id = ${orderId} AND status = 'open')`,
+    `UPDATE credit_ledger
+       SET amount = MAX(0, ROUND((amount - ${refundAmount}) * 100) / 100),
+           status = CASE WHEN amount - ${refundAmount} <= 0 THEN 'settled' ELSE 'open' END,
+           settled_at = CASE WHEN amount - ${refundAmount} <= 0 THEN ${now} ELSE settled_at END
+     WHERE order_id = ${orderId} AND status = 'open'`
+  ]
+}
+
+/**
+ * 赊账单整单退/作废联动（整单路径不写 refunds 表，需在此补齐现金口径记录）：
+ * - 若欠款已结清（钱已实际收取）且无 open 行：补写 refunds 行，统计据此按现金流出扣减营业额
+ * - 若存在 open 欠款：仅冲减欠款（不写 refunds，统计已排除 credit 订单的 refunds 行，不会重复扣减）
+ * 语句顺序必须是「先条件 INSERT、后冲减 UPDATE」，保证条件基于语句执行前的状态判断
+ * @param {object} order 订单行 {id, pay_type}
+ * @param {number} refundAmount 退款金额（>0）
+ * @param {number} refundCost 退款对应成本（毛利冲减，可为 0）
+ * @param {number} now 时间戳
+ */
+export function buildCreditRefundSqls(order, refundAmount, refundCost, now) {
+  if ((order.pay_type || '') !== 'credit') return []
+  if (!(refundAmount > 0)) return []
+  const cost = refundCost == null || !(refundCost > 0) ? 0 : refundCost
+  const insertRefund = `INSERT INTO refunds (order_id, product_id, name, qty, amount, cost, created_at)
+     SELECT ${order.id}, NULL, ${esc('赊账整单退款')}, 0, ${refundAmount}, ${cost}, ${now}
+     WHERE EXISTS (SELECT 1 FROM credit_ledger WHERE order_id = ${order.id} AND status = 'settled')
+       AND NOT EXISTS (SELECT 1 FROM credit_ledger WHERE order_id = ${order.id} AND status = 'open')`
+  return [insertRefund, ...buildCreditReduceSqls(order.id, refundAmount, now)]
+}
