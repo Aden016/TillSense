@@ -6,17 +6,19 @@ const DB_NAME = 'tillsense'
 
 export function openDB() {
   return new Promise((resolve, reject) => {
-    // 热同步（差量编译）会重新执行 onLaunch，但原生侧同名连接仍开着，
-    // 直接 openDatabase 会报 -1402 Same Name Already Open；已打开则复用连接
-    if (plus.sqlite.isOpen({ name: DB_NAME })) {
-      resolve()
-      return
-    }
     plus.sqlite.openDatabase({
       name: DB_NAME,
       path: `_doc/${DB_NAME}.db`,
       success: resolve,
-      fail: reject
+      fail: e => {
+        // 热同步（差量编译）重入时原生侧同名连接仍开着，openDatabase 报 -1402；
+        // 连接可继续使用，视为成功（部分基座无 isOpen/isOpenDatabase 前置检查可用）
+        if (e && (e.code === -1402 || /Same Name Already Open/.test(e.message || ''))) {
+          resolve()
+          return
+        }
+        reject(e)
+      }
     })
   })
 }
