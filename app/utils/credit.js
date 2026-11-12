@@ -4,6 +4,7 @@
  * esc 契约：必须与 db.js 的 esc 保持一致，修改任一处须同步另一处
  */
 import { buildOpLogSql } from './oplog.js'
+import { toCents, fromCents } from './money.js'
 
 function esc(v) {
   if (typeof v === 'string') return `'${v.replace(/'/g, "''")}'`
@@ -36,4 +37,31 @@ export function buildCreditSettleSqls(id, amount, now) {
     `UPDATE credit_ledger SET status = 'settled', settled_at = ${now} WHERE id = ${id} AND status = 'open'`,
     buildOpLogSql('收款', '', `赊账 #${id} 收款 ¥${amount}`, now)
   ]
+}
+
+/**
+ * 按客户分组赊账记录（赊账本页"欠款总览"合并展示）
+ * 入参为页面单条 SQL 取出的记录行；O(n) 单遍分组，按未还总额降序
+ * @param {Array<{customer:string, amount:number, status:string}>} rows
+ * @returns {Array<{customer:string, openRows:Array, settledRows:Array, openTimes:number, openTotal:number}>}
+ */
+export function groupCreditByCustomer(rows) {
+  const map = new Map()
+  for (const r of rows || []) {
+    let g = map.get(r.customer)
+    if (!g) {
+      g = { customer: r.customer, openRows: [], settledRows: [], openTimes: 0, openTotalCents: 0 }
+      map.set(r.customer, g)
+    }
+    if (r.status === 'open') {
+      g.openRows.push(r)
+      g.openTimes++
+      g.openTotalCents += toCents(r.amount)
+    } else {
+      g.settledRows.push(r)
+    }
+  }
+  return [...map.values()]
+    .map(({ openTotalCents, ...rest }) => ({ ...rest, openTotal: fromCents(openTotalCents) }))
+    .sort((a, b) => toCents(b.openTotal) - toCents(a.openTotal))
 }

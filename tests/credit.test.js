@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { buildCreditCreateSqls, buildCreditSettleSqls } from '../app/utils/credit.js'
+import { buildCreditCreateSqls, buildCreditSettleSqls, groupCreditByCustomer } from '../app/utils/credit.js'
 
 let passed = 0, failed = 0
 async function run(name, fn) {
@@ -44,6 +44,41 @@ await run('单引号转义', () => {
   const sqls = buildCreditCreateSqls("O'Kola", 1, "it's ok", null, NOW)
   assert.match(sqls[0], /'O''Kola'/)
   assert.match(sqls[0], /'it''s ok'/)
+})
+
+// —— groupCreditByCustomer（赊账本页合并展示）——
+await run('group：按客户分组，open/settled 正确归类', () => {
+  const rows = [
+    { id: 1, customer: '张三', amount: 10, status: 'open', created_at: 1, settled_at: null },
+    { id: 2, customer: '张三', amount: 5, status: 'settled', created_at: 2, settled_at: 3 },
+    { id: 3, customer: '李四', amount: 8, status: 'open', created_at: 4, settled_at: null }
+  ]
+  const g = groupCreditByCustomer(rows)
+  assert.strictEqual(g.length, 2)
+  const zs = g.find(x => x.customer === '张三')
+  assert.strictEqual(zs.openTimes, 1)
+  assert.strictEqual(zs.openTotal, 10)
+  assert.strictEqual(zs.openRows.length, 1)
+  assert.strictEqual(zs.settledRows.length, 1)
+  assert.strictEqual(zs.settledRows[0].amount, 5)
+})
+await run('group：按未还总额降序', () => {
+  const rows = [
+    { id: 1, customer: '小欠', amount: 3, status: 'open', created_at: 1, settled_at: null },
+    { id: 2, customer: '大欠', amount: 30, status: 'open', created_at: 2, settled_at: null }
+  ]
+  assert.deepStrictEqual(groupCreditByCustomer(rows).map(g => g.customer), ['大欠', '小欠'])
+})
+await run('group：金额分位整算无浮点误差', () => {
+  const rows = [
+    { id: 1, customer: '张三', amount: 10.1, status: 'open' },
+    { id: 2, customer: '张三', amount: 20.2, status: 'open' }
+  ]
+  assert.strictEqual(groupCreditByCustomer(rows)[0].openTotal, 30.3)
+})
+await run('group：空输入返回空数组', () => {
+  assert.deepStrictEqual(groupCreditByCustomer([]), [])
+  assert.deepStrictEqual(groupCreditByCustomer(null), [])
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)
