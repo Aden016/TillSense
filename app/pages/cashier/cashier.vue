@@ -250,16 +250,19 @@ export default {
     async loadTarget() {
       try {
         const since = rangeSince('今日')
-        const [rows, refunds, setting] = await Promise.all([
-          select(`SELECT COUNT(*) AS c, IFNULL(SUM(total), 0) AS s FROM orders WHERE created_at >= ${since} AND status = 'ok'`),
+        const [rows, refunds, creditRows, setting] = await Promise.all([
+          select(`SELECT COUNT(*) AS c, IFNULL(SUM(total), 0) AS s FROM orders WHERE created_at >= ${since} AND status = 'ok' AND pay_type != 'credit'`),
           select(`SELECT IFNULL(SUM(r.amount), 0) AS s FROM refunds r
                   JOIN orders o ON o.id = r.order_id
-                  WHERE r.created_at >= ${since} AND o.status = 'ok'`),
+                  WHERE r.created_at >= ${since} AND o.status = 'ok' AND o.pay_type != 'credit'`),
+          select(`SELECT IFNULL(SUM(amount), 0) AS s FROM credit_ledger WHERE status = 'settled' AND settled_at >= ${since}`),
           select(`SELECT value FROM settings WHERE key = 'daily_target'`)
         ])
         const grossCents = toCents(rows[0] && rows[0].s)
         const refundCents = toCents(refunds[0] && refunds[0].s)
-        this.todaySales = fromCents(Math.max(0, grossCents - refundCents))
+        const creditCents = toCents(creditRows[0] && creditRows[0].s)
+        // 现金口径：非赊账订单销售额（扣退款）+ 今日收款（赊账还款按收款时间计入）
+        this.todaySales = fromCents(Math.max(0, grossCents - refundCents) + creditCents)
         this.todayOrders = Number(rows[0] && rows[0].c) || 0
         const t = Number(setting.length && setting[0].value)
         this.dailyTarget = Number.isFinite(t) && t > 0 ? t : 0
