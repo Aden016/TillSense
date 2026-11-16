@@ -265,17 +265,17 @@ export default {
 .o-head { display: flex; justify-content: space-between; align-items: center; }
 .o-left { display: flex; flex-direction: column; }
 .o-no { font-size: 30rpx; font-weight: 600; color: $color-ink; }
-.o-time { font-size: 24rpx; color: rgba(45, 45, 45, 0.5); margin-top: 8rpx; }
+.o-time { font-size: 25rpx; color: rgba(45, 45, 45, 0.5); margin-top: 8rpx; }
 .o-right { display: flex; align-items: center; gap: 12rpx; }
-.o-total { font-size: 32rpx; font-weight: 700; color: $color-coal; }
+.o-total { font-size: 30rpx; font-weight: 700; color: $color-coal; }
 
 /* 状态标签：低调底色，不作强调色 */
-.tag { font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background: rgba(45, 45, 45, 0.08); color: rgba(45, 45, 45, 0.6); }
+.tag { font-size: 25rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background: rgba(45, 45, 45, 0.08); color: rgba(45, 45, 45, 0.6); }
 
 .o-detail { margin-top: 20rpx; padding-top: 20rpx; border-top: $line; }
 .item-row {
   display: flex; align-items: center; gap: 16rpx; padding: 16rpx 0;
-  font-size: 28rpx; color: $color-ink;
+  font-size: 30rpx; color: $color-ink;
 }
 .item-row + .item-row { border-top: 1rpx solid rgba(45, 45, 45, 0.06); }
 .i-name { flex: 1; }
@@ -283,13 +283,13 @@ export default {
 .i-price { color: rgba(45, 45, 45, 0.75); }
 .i-refund {
   padding: 6rpx 20rpx; border-radius: 999rpx;
-  background: $color-bone; font-size: 24rpx; color: $color-coal; font-weight: 600;
+  background: $color-bone; font-size: 25rpx; color: $color-coal; font-weight: 600;
   transition: transform 120ms $ease-standard, background-color 120ms ease;
 }
 .i-refund:active { transform: scale(0.94); background: $press-bg; }
 .i-refunded {
   padding: 6rpx 16rpx; border-radius: 999rpx;
-  background: rgba(45, 45, 45, 0.06); font-size: 22rpx;
+  background: rgba(45, 45, 45, 0.06); font-size: 25rpx;
   color: rgba(45, 45, 45, 0.48); font-weight: 600;
 }
 
@@ -297,7 +297,7 @@ export default {
 .act-btn {
   flex: 1; height: 76rpx; line-height: 76rpx; text-align: center;
   background: $color-bone; border-radius: $radius;
-  font-size: 28rpx; font-weight: 600; color: $color-coal;
+  font-size: 30rpx; font-weight: 600; color: $color-coal;
   transition: transform 120ms $ease-standard, background-color 120ms ease;
 }
 .act-btn:active { transform: scale(0.97); background: $press-bg; }
@@ -305,7 +305,7 @@ export default {
 /* 底部半屏面板：遮罩/面板骨架样式已收敛到 App.vue 全局，此处仅保留页面特有 */
 .sheet-input {
   margin-top: 24rpx; height: 96rpx; background: $color-bone; border-radius: $radius;
-  padding: 0 24rpx; font-size: 40rpx; color: $color-ink; text-align: center;
+  padding: 0 24rpx; font-size: 41rpx; color: $color-ink; text-align: center;
 }
-.sheet-amount { font-size: 40rpx; font-weight: 700; color: $color-coal; text-align: center; margin-top: 20rpx; }
+.sheet-amount { font-size: 41rpx; font-weight: 700; color: $color-coal; text-align: center; margin-top: 20rpx; }
 </style>

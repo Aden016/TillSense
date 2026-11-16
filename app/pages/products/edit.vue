@@ -394,14 +394,14 @@ export default {
   box-sizing: border-box;
 }
 .price-pre { font-size: 25rpx; color: var(--pos-ink-400); }
-.price-input { flex: 1 1 auto; height: 100%; font-size: 34rpx; font-weight: 700; color: var(--pos-ink-900); }
+.price-input { flex: 1 1 auto; height: 100%; font-size: 33rpx; font-weight: 700; color: var(--pos-ink-900); }
 .margin-line { padding-top: 4rpx; }
-.margin-num { font-size: 21rpx; font-weight: 600; color: var(--pos-state-success); }
+.margin-num { font-size: 25rpx; font-weight: 600; color: var(--pos-state-success); }
 .margin-num.is-bad { color: var(--pos-state-error); }
 
 .two-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 19rpx; }
 .stock-row { display: flex; align-items: center; gap: 12rpx; }
-.stock-input { width: 130rpx; flex: 0 0 auto; text-align: center; font-size: 31rpx; font-weight: 700; }
+.stock-input { width: 130rpx; flex: 0 0 auto; text-align: center; font-size: 30rpx; font-weight: 700; }
 .unit-picker {
   display: flex; align-items: center; gap: 6rpx; height: 92rpx; padding: 0 19rpx;
   border: 1rpx solid var(--pos-input); border-radius: 19rpx; background: var(--pos-card);
@@ -421,14 +421,14 @@ export default {
   border-radius: 12rpx; font-size: 25rpx; color: var(--pos-ink-900);
 }
 
-.more-title { font-size: 23rpx; font-weight: 600; color: var(--pos-ink-700); letter-spacing: 0.02em; }
+.more-title { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-700); letter-spacing: 0.02em; }
 .pc-row { display: flex; align-items: center; gap: 15rpx; padding: 12rpx 0; border-top: 1rpx solid var(--pos-line-soft); }
 .pc-row:first-of-type { border-top: none; }
-.pc-sub { font-size: 23rpx; color: var(--pos-ink-700); }
+.pc-sub { font-size: 25rpx; color: var(--pos-ink-700); }
 .pc-sub:first-child { min-width: 190rpx; flex-shrink: 0; }
-.pc-time { margin-left: auto; font-size: 19rpx; color: var(--pos-ink-400); flex-shrink: 0; }
+.pc-time { margin-left: auto; font-size: 25rpx; color: var(--pos-ink-400); flex-shrink: 0; }
 
-.remove { text-align: center; padding: 19rpx 0 8rpx; font-size: 23rpx; color: var(--pos-state-error); }
+.remove { text-align: center; padding: 19rpx 0 8rpx; font-size: 25rpx; color: var(--pos-state-error); }
 
 .ed-foot {
   position: fixed; left: 27rpx; right: 27rpx; bottom: calc(19rpx + env(safe-area-inset-bottom)); z-index: 55;

@@ -65,7 +65,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.sec-title { display: block; margin: 28rpx 4rpx 0; font-size: 26rpx; font-weight: 600; color: $c-ink-500; }
+.sec-title { display: block; margin: 28rpx 4rpx 0; font-size: 25rpx; font-weight: 600; color: $c-ink-500; }
 .group-card { padding: 8rpx 24rpx; }
 
 /* 功能行卡：图标块 + 名称/描述 + 箭头，按压态整行变色反馈（hover-class 用全局 row-hover） */
@@ -84,5 +84,5 @@ export default {
 }
 .nav-text { flex: 1; display: flex; flex-direction: column; gap: 6rpx; min-width: 0; }
 .nav-name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
-.nav-desc { font-size: 24rpx; color: $c-ink-500; }
+.nav-desc { font-size: 25rpx; color: $c-ink-500; }
 </style>

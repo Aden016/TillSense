@@ -90,7 +90,7 @@ await run('全局样式：App.vue 收敛遮罩/面板骨架并带入场动画', 
   assert.match(appVue, /@keyframes sheetIn/, '缺少 @keyframes sheetIn')
   assert.match(appVue, /\.row-hover\s*\{/, '缺少全局行按压反馈类 row-hover')
   assert.match(appVue, /\.card-press\s*\{/, '缺少全局卡片按压反馈类 card-press')
-  assert.match(appVue, /letter-spacing:\s*0\.08em/, 'masthead 标题应使用字间距替代手动空格')
+  assert.match(appVue, /masthead-title[^}]*letter-spacing:\s*0\.005em/, 'masthead 标题应使用字间距替代手动空格（Material Title 0.005em）')
   // 新设计稿 UI 基件必须全局可用，避免页面各写一套
   for (const cls of ['.ui-card', '.ui-btn', '.ui-chip', '.ui-tag', '.ui-step', '.ui-input', '.ui-amount']) {
     assert.ok(appVue.includes(`${cls} {`), `缺少全局基件 ${cls}`)

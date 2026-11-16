@@ -156,5 +156,5 @@ export default {
   display: flex; align-items: center; justify-content: center;
   height: 88rpx;
 }
-.pp-wheel__label { font-size: 29rpx; color: var(--pos-ink-900, $c-ink-900); }
+.pp-wheel__label { font-size: 30rpx; color: var(--pos-ink-900, $c-ink-900); }
 </style>

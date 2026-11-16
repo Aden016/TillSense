@@ -140,7 +140,7 @@ export default {
 /* ============ 弹窗局部 ============ */
 .pf-dialog__body { max-height: 320rpx; margin-top: 16rpx; }
 .pf-dialog__content {
-  font-size: 27rpx; color: var(--pos-ink-500, $c-ink-500);
+  font-size: 30rpx; color: var(--pos-ink-500, $c-ink-500);
   text-align: center; line-height: 1.5; word-break: break-all;
 }
 .pf-dialog__input {
@@ -185,7 +185,7 @@ export default {
   display: flex; align-items: center; justify-content: center;
 }
 .pf-toast__text {
-  font-size: 27rpx; color: #fff; line-height: 1.4;
+  font-size: 30rpx; color: #fff; line-height: 1.4;
   word-break: break-all;
 }
 

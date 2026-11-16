@@ -109,33 +109,33 @@ export default {
 
 <style lang="scss" scoped>
 .section { margin-top: 32rpx; }
-.sec-title { font-size: 28rpx; font-weight: 600; color: $color-ink; }
+.sec-title { font-size: 30rpx; font-weight: 600; color: $color-ink; }
 .sec-head { margin-bottom: 16rpx; }
 .list-card { padding: 8rpx 24rpx; }
 
 .g-block + .g-block { border-top: 1rpx solid rgba(45, 45, 45, 0.08); }
-.c-row { display: flex; align-items: center; gap: 20rpx; padding: 24rpx 0; font-size: 28rpx; }
-.c-arrow { color: rgba(45, 45, 45, 0.4); font-size: 24rpx; }
+.c-row { display: flex; align-items: center; gap: 20rpx; padding: 24rpx 0; font-size: 30rpx; }
+.c-arrow { color: rgba(45, 45, 45, 0.4); font-size: 25rpx; }
 .c-name { flex: 1; color: $color-ink; font-weight: 600; }
-.c-sub { color: rgba(45, 45, 45, 0.5); font-size: 24rpx; }
+.c-sub { color: rgba(45, 45, 45, 0.5); font-size: 25rpx; }
 .c-total { font-weight: 700; color: $color-coal; }
 
 .g-detail { padding-bottom: 12rpx; }
 .r-row { display: flex; align-items: center; gap: 16rpx; padding: 20rpx 0; }
 .r-row + .r-row { border-top: 1rpx solid rgba(45, 45, 45, 0.06); }
 .r-left { flex: 1; display: flex; flex-direction: column; }
-.r-name { font-size: 28rpx; color: $color-ink; }
-.r-note { font-size: 24rpx; color: rgba(45, 45, 45, 0.5); font-weight: 400; }
-.r-time { font-size: 22rpx; color: rgba(45, 45, 45, 0.4); margin-top: 4rpx; }
+.r-name { font-size: 30rpx; color: $color-ink; }
+.r-note { font-size: 25rpx; color: rgba(45, 45, 45, 0.5); font-weight: 400; }
+.r-time { font-size: 25rpx; color: rgba(45, 45, 45, 0.4); margin-top: 4rpx; }
 .r-amount { font-weight: 700; color: $color-coal; }
 .r-settle {
   padding: 8rpx 24rpx; border-radius: 999rpx;
-  background: $color-bone; font-size: 24rpx; color: $color-coal; font-weight: 600;
+  background: $color-bone; font-size: 25rpx; color: $color-coal; font-weight: 600;
   transition: transform 120ms $ease-standard, background-color 120ms ease;
 }
 .r-settle:active { transform: scale(0.94); background: $press-bg; }
 
 .settled-block { margin-top: 8rpx; padding-top: 4rpx; }
-.settled-title { font-size: 22rpx; color: rgba(45, 45, 45, 0.4); font-weight: 600; }
+.settled-title { font-size: 25rpx; color: rgba(45, 45, 45, 0.4); font-weight: 600; }
 .settled-block .r-name { color: rgba(45, 45, 45, 0.6); }
 </style>

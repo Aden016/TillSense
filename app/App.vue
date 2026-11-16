@@ -21,14 +21,24 @@ export default {
 </script>
 
 <style lang="scss">
-/* ===================== 内嵌字体（正式风格，随离线包发布，OFL 免费商用） ===================== */
+/* ===================== 内嵌字体（正式风格，随离线包发布，免费商用） =====================
+   中文正文/常规层级：霞鹜新晰黑 Regular（IPA 许可，许可文本见 static/fonts/LICENSE-LXGWNeoXiHei*.md）
+   中文标题/加粗层级：思源黑体 Bold（OFL），挂载到同 family 的 700 字重面，
+   使 font-weight 600/700 的标题与强调文本直接命中真实 Bold，避免 webview 合成加粗 */
 @font-face {
-  font-family: 'Source Han Sans SC';
-  src: url('/static/fonts/SourceHanSansSC-Regular.otf');
+  font-family: 'LXGW Neo XiHei';
+  src: url('/static/fonts/LXGWNeoXiHei.ttf');
   font-weight: 400;
 }
+/* 辅助层级（500）：新晰黑无 Medium 字重面，500 语义面回落 Regular，
+   chip/label 等辅助文字靠颜色与字号区分层级（强调用字重或颜色，不加合成粗体） */
 @font-face {
-  font-family: 'Source Han Sans SC';
+  font-family: 'LXGW Neo XiHei';
+  src: url('/static/fonts/LXGWNeoXiHei.ttf');
+  font-weight: 500;
+}
+@font-face {
+  font-family: 'LXGW Neo XiHei';
   src: url('/static/fonts/SourceHanSansSC-Bold.otf');
   font-weight: 700;
 }
@@ -95,8 +105,9 @@ page,
   background-color: $c-paper;
   color: $c-ink-900;
   font-family: $font-cn;
-  font-size: 28rpx;
-  line-height: 1.6;
+  /* 30rpx≈15.6px = Material Body 1(15sp)+1rpx 新晰黑字面率补偿；行距 1.53 = 23dp/15sp */
+  font-size: 30rpx;
+  line-height: 1.53;
 }
 .num { font-variant-numeric: tabular-nums; }
 
@@ -127,8 +138,8 @@ page,
 }
 .topbar-left { display: flex; align-items: center; gap: 16rpx; min-width: 0; }
 .topbar-titles { min-width: 0; }
-.page-title { font-size: 42rpx; font-weight: 600; line-height: 1.22; letter-spacing: -0.01em; color: $c-ink-900; }
-.page-sub { font-size: 24rpx; color: $c-ink-500; margin-top: 4rpx; }
+.page-title { font-size: 41rpx; font-weight: 600; line-height: 1.22; letter-spacing: 0.005em; color: $c-ink-900; }
+.page-sub { font-size: 25rpx; color: $c-ink-500; margin-top: 4rpx; }
 .page-sub--truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ===================== 卡片 / 分区 ===================== */
@@ -149,8 +160,8 @@ page,
   gap: 16rpx;
   margin: 6rpx 4rpx 0;
 }
-.ui-sect-title { font-size: 26rpx; font-weight: 600; letter-spacing: 0.02em; color: $c-ink-700; }
-.ui-sect-meta { font-size: 22rpx; color: $c-ink-400; font-variant-numeric: tabular-nums; }
+.ui-sect-title { font-size: 33rpx; font-weight: 600; letter-spacing: 0.005em; color: $c-ink-700; }
+.ui-sect-meta { font-size: 25rpx; color: $c-ink-400; font-variant-numeric: tabular-nums; }
 .ui-divider { height: 1rpx; background: $c-line-soft; }
 
 /* ===================== 金额 ===================== */
@@ -186,11 +197,11 @@ page,
 .ui-btn::after { border: none; }
 .ui-btn:active { transform: scale(0.985); }
 .ui-btn--block { width: 100%; }
-.ui-btn--lg { height: 100rpx; font-size: 32rpx; }
+.ui-btn--lg { height: 100rpx; font-size: 30rpx; }
 .ui-btn--line { background: #fff; border-color: $c-line; color: $c-ink-900; }
 .ui-btn--soft { background: $c-primary-50; border-color: $c-primary-100; color: $c-primary-700; }
 .ui-btn--ghost { background: $c-paper-soft; color: $c-ink-900; }
-.ui-btn--sm { height: 64rpx; padding: 0 24rpx; border-radius: $r-sm; font-size: 24rpx; }
+.ui-btn--sm { height: 64rpx; padding: 0 24rpx; border-radius: $r-sm; font-size: 25rpx; }
 .ui-iconbtn {
   display: flex;
   align-items: center;
@@ -218,7 +229,7 @@ page,
   border: 1rpx solid $c-line;
   background: #fff;
   color: $c-ink-500;
-  font-size: 24rpx;
+  font-size: 25rpx;
   font-weight: 500;
   white-space: nowrap;
   box-sizing: border-box;
@@ -235,7 +246,7 @@ page,
   height: 36rpx;
   padding: 0 12rpx;
   border-radius: $r-sm;
-  font-size: 20rpx;
+  font-size: 25rpx;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -278,13 +289,13 @@ page,
   align-items: center;
   justify-content: center;
   color: $c-ink-700;
-  font-size: 26rpx;
+  font-size: 25rpx;
 }
 .ui-step__btn--plus { color: $c-primary-600; }
 .ui-step__value {
   min-width: 44rpx;
   text-align: center;
-  font-size: 24rpx;
+  font-size: 25rpx;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: $c-ink-900;
@@ -292,7 +303,7 @@ page,
 
 /* ===================== 表单 ===================== */
 .ui-field { display: flex; flex-direction: column; gap: 10rpx; }
-.ui-label { font-size: 24rpx; font-weight: 500; color: $c-ink-500; letter-spacing: 0.02em; }
+.ui-label { font-size: 25rpx; font-weight: 500; color: $c-ink-500; letter-spacing: 0.02em; }
 .ui-input {
   width: 100%;
   height: 88rpx;
@@ -301,7 +312,7 @@ page,
   border-radius: $r-sm;
   background: #fff;
   color: $c-ink-900;
-  font-size: 28rpx;
+  font-size: 30rpx;
   font-variant-numeric: tabular-nums;
   box-sizing: border-box;
 }
@@ -322,8 +333,8 @@ page,
 /* ===================== 旧页面通用样式（保留，配色随令牌切换） ===================== */
 .page { padding: 32rpx; min-height: 100vh; box-sizing: border-box; }
 .masthead { padding: 16rpx 0 8rpx; }
-.masthead-title { font-size: 44rpx; font-weight: 700; color: $color-ink; letter-spacing: 0.08em; }
-.masthead-sub { display: block; font-size: 24rpx; color: $c-ink-500; margin-top: 8rpx; letter-spacing: 0.02em; }
+.masthead-title { font-size: 41rpx; font-weight: 700; color: $color-ink; letter-spacing: 0.005em; }
+.masthead-sub { display: block; font-size: 25rpx; color: $c-ink-500; margin-top: 8rpx; letter-spacing: 0.02em; }
 .card {
   background: #fff; border-radius: $r-lg; box-shadow: $shadow-card;
   border: 1rpx solid $c-line;
@@ -352,7 +363,7 @@ page,
 }
 .btn-bone:active { transform: scale(0.97); }
 .btn-bone::after { border: none; }
-.empty { color: $c-ink-400; text-align: center; padding: 80rpx 0; font-size: 26rpx; letter-spacing: 0.02em; }
+.empty { color: $c-ink-400; text-align: center; padding: 80rpx 0; font-size: 25rpx; letter-spacing: 0.02em; }
 
 /* ===================== 底部半屏面板 ===================== */
 .mask {
@@ -376,8 +387,8 @@ page,
   from { opacity: 0; transform: translateY(80rpx); }
   to { opacity: 1; transform: translateY(0); }
 }
-.sheet-title { font-size: 34rpx; font-weight: 700; color: $c-ink-900; }
-.sheet-sub { font-size: 24rpx; color: $c-ink-500; margin-top: 12rpx; }
+.sheet-title { font-size: 33rpx; font-weight: 700; color: $c-ink-900; }
+.sheet-sub { font-size: 25rpx; color: $c-ink-500; margin-top: 12rpx; }
 .sheet-sub.center { text-align: center; }
 .sheet-btns { display: flex; gap: 20rpx; margin-top: 32rpx; }
 .sheet-btns .btn-ink, .sheet-btns .btn-bone { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; font-size: 30rpx; }
@@ -394,7 +405,7 @@ page,
   color: var(--pos-foreground);
   display: flex;
   flex-direction: column;
-  font-size: 28rpx;
+  font-size: 30rpx;
   line-height: 1.6;
   box-sizing: border-box;
 }
@@ -415,7 +426,7 @@ page,
 .pos-topbar__left { min-width: 0; display: flex; align-items: center; gap: 19rpx; }
 .pos-topbar__titles { min-width: 0; }
 .pos-page-title {
-  font-size: 40rpx;
+  font-size: 41rpx;
   font-weight: 600;
   line-height: 1.22;
   letter-spacing: -0.01em;
@@ -423,7 +434,7 @@ page,
   margin: 0;
 }
 .pos-page-sub {
-  font-size: 23rpx;
+  font-size: 25rpx;
   color: var(--pos-ink-500);
   margin-top: 4rpx;
   white-space: nowrap;
@@ -455,20 +466,20 @@ page,
 /* 今日营业额模块（收银台/经营页共用）：样式提取自收银台墨色卡，两页像素级一致 */
 .pos-rev { position: relative; padding: 19rpx 61rpx 21rpx 27rpx; }
 .pos-rev__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 23rpx; }
-.pos-rev__label { font-size: 21rpx; letter-spacing: 0.06em; color: var(--pos-on-ink-muted); margin-bottom: 6rpx; }
+.pos-rev__label { font-size: 25rpx; letter-spacing: 0.005em; color: var(--pos-on-ink-muted); margin-bottom: 6rpx; }
 .pos-rev__amount { font-size: 56rpx; line-height: 1.05; color: var(--pos-on-ink); white-space: nowrap; }
 .pos-rev__goal { text-align: right; flex-shrink: 0; padding-top: 4rpx; }
-.pos-rev__goal-num { font-size: 40rpx; font-weight: 700; line-height: 1.1; color: var(--pos-primary-200); }
-.pos-rev__goal-unit { font-size: 23rpx; margin-left: 2rpx; }
-.pos-rev__goal-label { font-size: 19rpx; color: var(--pos-on-ink-muted); letter-spacing: 0.04em; }
+.pos-rev__goal-num { font-size: 41rpx; font-weight: 700; line-height: 1.1; color: var(--pos-primary-200); }
+.pos-rev__goal-unit { font-size: 25rpx; margin-left: 2rpx; }
+.pos-rev__goal-label { font-size: 25rpx; color: var(--pos-on-ink-muted); letter-spacing: 0.005em; }
 .pos-rev__bar { height: 10rpx; border-radius: 999rpx; background: var(--pos-on-ink-line); margin-top: 19rpx; overflow: hidden; }
 .pos-rev__bar-fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-400); transition: width 0.3s ease; }
 .pos-rev__foot {
   display: flex; align-items: center; justify-content: space-between; gap: 15rpx;
-  margin-top: 13rpx; font-size: 19rpx; color: var(--pos-on-ink-muted);
+  margin-top: 13rpx; font-size: 25rpx; color: var(--pos-on-ink-muted);
   font-variant-numeric: tabular-nums;
 }
-.pos-rev__gap { color: var(--pos-primary-300); font-size: 21rpx; font-weight: 700; }
+.pos-rev__gap { color: var(--pos-primary-300); font-size: 25rpx; font-weight: 700; }
 /* 制定日目标触发控件：纯右箭头，无边框/背景/文字，固定于卡片右侧垂直居中（两页共用） */
 .pos-rev__arrow {
   position: absolute; top: 50%; right: 8rpx; transform: translateY(-50%);
@@ -484,8 +495,8 @@ page,
   gap: 19rpx;
   margin: 4rpx 4rpx 0;
 }
-.pos-sect-title { font-size: 25rpx; font-weight: 600; letter-spacing: 0.02em; color: var(--pos-ink-700); }
-.pos-sect-meta { font-size: 21rpx; color: var(--pos-ink-400); font-variant-numeric: tabular-nums; }
+.pos-sect-title { font-size: 33rpx; font-weight: 600; letter-spacing: 0.005em; color: var(--pos-ink-700); }
+.pos-sect-meta { font-size: 25rpx; color: var(--pos-ink-400); font-variant-numeric: tabular-nums; }
 .pos-divider { height: 1rpx; background: var(--pos-line-soft); }
 
 .pos-amount {
@@ -510,7 +521,7 @@ page,
   border-radius: var(--pos-radius-small);
   background: var(--pos-primary);
   color: var(--pos-primary-foreground);
-  font-size: 31rpx;
+  font-size: 30rpx;
   font-weight: 600;
   white-space: nowrap;
   box-sizing: border-box;
@@ -550,7 +561,7 @@ page,
   border: 1rpx solid var(--pos-border);
   background: var(--pos-card);
   color: var(--pos-ink-500);
-  font-size: 23rpx;
+  font-size: 25rpx;
   font-weight: 500;
   white-space: nowrap;
   box-sizing: border-box;
@@ -568,7 +579,7 @@ page,
   height: 38rpx;
   padding: 0 13rpx;
   border-radius: 12rpx;
-  font-size: 19rpx;
+  font-size: 25rpx;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -627,7 +638,7 @@ page,
 }
 
 .pos-field { display: flex; flex-direction: column; gap: 12rpx; }
-.pos-label { font-size: 23rpx; font-weight: 500; color: var(--pos-ink-500); letter-spacing: 0.02em; }
+.pos-label { font-size: 25rpx; font-weight: 500; color: var(--pos-ink-500); letter-spacing: 0.02em; }
 .pos-input {
   width: 100%;
   height: 92rpx;
@@ -636,7 +647,7 @@ page,
   border-radius: var(--pos-radius-small);
   background: var(--pos-card);
   color: var(--pos-ink-900);
-  font-size: 29rpx;
+  font-size: 30rpx;
   font-variant-numeric: tabular-nums;
   box-sizing: border-box;
 }
@@ -675,7 +686,7 @@ page,
   justify-content: center;
   gap: 6rpx;
   color: var(--pos-ink-500);
-  font-size: 21rpx;
+  font-size: 25rpx;
   line-height: 1;
 }
 .pos-nav__item.is-active { color: var(--pos-primary-600); font-weight: 600; }
@@ -720,7 +731,7 @@ page,
   to { opacity: 1; transform: scale(1); }
 }
 .ov-title {
-  font-size: 34rpx; font-weight: 700; line-height: 1.35;
+  font-size: 33rpx; font-weight: 700; line-height: 1.35;
   color: var(--pos-ink-900); text-align: center;
 }
 .ov-item {

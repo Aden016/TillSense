@@ -108,13 +108,13 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.empty { padding: 60rpx 30rpx; text-align: center; font-size: 26rpx; color: $c-ink-400; line-height: 1.6; }
+.empty { padding: 60rpx 30rpx; text-align: center; font-size: 25rpx; color: $c-ink-400; line-height: 1.6; }
 .list { padding: 8rpx 24rpx; }
 .hold-row { display: flex; align-items: center; gap: 20rpx; padding: 24rpx 0; border-bottom: $line; }
 .hold-row:last-child { border-bottom: none; }
 .hold-icon { width: 72rpx; height: 72rpx; border-radius: $radius; background: $c-primary-50; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .hold-main { flex: 1; min-width: 0; }
-.hold-title { font-size: 28rpx; font-weight: 600; color: $c-ink-900; }
-.hold-sub { font-size: 22rpx; color: $c-ink-400; margin-top: 4rpx; }
+.hold-title { font-size: 30rpx; font-weight: 600; color: $c-ink-900; }
+.hold-sub { font-size: 25rpx; color: $c-ink-400; margin-top: 4rpx; }
 .hold-amount { font-size: 30rpx; font-weight: 700; color: $c-ink-900; flex-shrink: 0; }
 </style>
