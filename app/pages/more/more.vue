@@ -1,7 +1,7 @@
 <template>
   <view class="page">
     <view class="masthead">
-      <text class="masthead-title">功 能</text>
+      <text class="masthead-title">功能</text>
     </view>
 
     <!-- 分组：按使用频率与场景划分，组内行卡样式完全一致 -->

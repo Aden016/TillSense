@@ -1,7 +1,7 @@
 <template>
   <view class="page">
     <view class="masthead">
-      <text class="masthead-title">挂 单</text>
+      <text class="masthead-title">挂单</text>
     </view>
 
     <view v-if="!holds.length" class="empty card">
