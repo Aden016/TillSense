@@ -202,6 +202,7 @@ page,
 .ui-btn--soft { background: $c-primary-50; border-color: $c-primary-100; color: $c-primary-700; }
 .ui-btn--ghost { background: $c-paper-soft; color: $c-ink-900; }
 .ui-btn--sm { height: 64rpx; padding: 0 24rpx; border-radius: $r-sm; font-size: 25rpx; position: relative; }
+/* 触控热区 44pt=84rpx：::after 透明外扩（视觉不变），64+24=88rpx 达标 */
 .ui-btn--sm::after { content: ''; position: absolute; inset: -12rpx; }
 .ui-iconbtn {
   display: flex;
@@ -217,6 +218,7 @@ page,
   box-sizing: border-box;
   position: relative;
 }
+/* 触控热区 44pt=84rpx：::after 透明外扩（视觉不变），80+8=88rpx 达标 */
 .ui-iconbtn::after { content: ''; position: absolute; inset: -4rpx; }
 .ui-iconbtn--primary { background: $c-primary-500; border-color: $c-primary-500; color: #fff; }
 
@@ -490,6 +492,7 @@ page,
   display: flex; align-items: center; justify-content: center;
   color: var(--pos-on-ink-muted);
 }
+/* 触控热区 44pt=84rpx：::after 透明外扩（视觉不变），61+24=85rpx 达标 */
 .pos-rev__arrow::after { content: ''; position: absolute; inset: -12rpx; }
 
 .pos-sect-head {
@@ -553,6 +556,7 @@ page,
   box-sizing: border-box;
   position: relative;
 }
+/* 触控热区 44pt=84rpx：::after 透明外扩（视觉不变），77+8=85rpx 达标 */
 .pos-iconbtn::after { content: ''; position: absolute; inset: -4rpx; }
 .pos-iconbtn--primary { background: var(--pos-primary); border-color: var(--pos-primary); color: var(--pos-primary-foreground); }
 
@@ -621,7 +625,6 @@ page,
   border: 1rpx solid var(--pos-border);
   border-radius: 999rpx;
   background: var(--pos-card);
-  overflow: hidden;
   flex-shrink: 0;
 }
 .pos-step__btn {
@@ -634,6 +637,7 @@ page,
   color: var(--pos-ink-700);
   position: relative;
 }
+/* 触控热区 44pt=84rpx：::after 透明外扩（视觉不变），61+24=85rpx 达标 */
 .pos-step__btn::after { content: ''; position: absolute; inset: -12rpx; }
 .pos-step__btn--plus { color: var(--pos-primary-600); }
 .pos-step__value {

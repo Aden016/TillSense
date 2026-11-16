@@ -528,7 +528,8 @@ export default {
   font-family: $font-number; font-weight: 600;
   position: relative;
 }
-.cash__chip::after { content: ''; position: absolute; inset: -12rpx; }
+/* 纵向扩展热区（61+24=85rpx 达标）；不做横向外扩，避免与相邻面额 chip 热区重叠误触 */
+.cash__chip::after { content: ''; position: absolute; top: -12rpx; bottom: -12rpx; left: 0; right: 0; }
 
 .credit { padding: 23rpx; }
 .credit__input { margin-top: 12rpx; }
