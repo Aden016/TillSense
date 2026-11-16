@@ -23,9 +23,9 @@ await run('pages：路径合法且对应 .vue 文件存在', () => {
   }
 })
 
-await run('tabBar：三 tab（收银台 / 商品 / 经营），每项都已在 pages 注册', () => {
+await run('tabBar：四 tab（收银台 / 商品 / 经营 / AI），每项都已在 pages 注册', () => {
   const { tabBar } = pagesJson
-  assert.equal(tabBar.list.length, 3, `tab 数量应为 3，实际 ${tabBar.list.length}`)
+  assert.equal(tabBar.list.length, 4, `tab 数量应为 4，实际 ${tabBar.list.length}`)
   const registered = new Set(pagesJson.pages.map(p => p.path))
   for (const t of tabBar.list) {
     assert.ok(registered.has(t.pagePath), `tab 页未注册: ${t.pagePath}`)
@@ -34,8 +34,18 @@ await run('tabBar：三 tab（收银台 / 商品 / 经营），每项都已在 p
   assert.deepEqual(paths, [
     'pages/cashier/cashier',
     'pages/products/products',
-    'pages/analytics/analytics'
-  ], 'tab 顺序应为 收银台 → 商品 → 经营')
+    'pages/analytics/analytics',
+    'pages/ai/ai'
+  ], 'tab 顺序应为 收银台 → 商品 → 经营 → AI')
+})
+
+await run('AI：交互页与补货确认页已注册，补货页不占用 tab', () => {
+  const registered = new Set(pagesJson.pages.map(p => p.path))
+  assert.ok(registered.has('pages/ai/ai'), 'AI 交互页未注册')
+  assert.ok(registered.has('pages/ai/restock'), 'AI 补货页未注册')
+  const tabPaths = pagesJson.tabBar.list.map(t => t.pagePath)
+  assert.ok(tabPaths.includes('pages/ai/ai'), 'AI 交互页应加入 tabBar')
+  assert.ok(!tabPaths.includes('pages/ai/restock'), '补货确认页不应占用 tab')
 })
 
 await run('页面：结算页与经营分析页已注册，旧统计页已下线', () => {

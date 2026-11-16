@@ -19,6 +19,14 @@
       "style": { "navigationStyle": "custom" }
     },
     {
+      "path": "pages/ai/ai",
+      "style": { "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/ai/restock",
+      "style": { "navigationStyle": "custom" }
+    },
+    {
       "path": "pages/checkout/checkout",
       "style": { "navigationStyle": "custom" }
     },
@@ -64,7 +72,8 @@
     "list": [
       { "pagePath": "pages/cashier/cashier", "text": "收银台" },
       { "pagePath": "pages/products/products", "text": "商品" },
-      { "pagePath": "pages/analytics/analytics", "text": "经营" }
+      { "pagePath": "pages/analytics/analytics", "text": "经营" },
+      { "pagePath": "pages/ai/ai", "text": "AI" }
     ]
   },
   "globalStyle": {

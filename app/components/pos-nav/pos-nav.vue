@@ -17,7 +17,8 @@
 const ITEMS = [
   { key: 'cashier', label: '收银台', icon: 'scan-line', url: '/pages/cashier/cashier' },
   { key: 'products', label: '商品', icon: 'package', url: '/pages/products/products' },
-  { key: 'analytics', label: '经营', icon: 'bar-chart-3', url: '/pages/analytics/analytics' }
+  { key: 'analytics', label: '经营', icon: 'bar-chart-3', url: '/pages/analytics/analytics' },
+  { key: 'ai', label: 'AI', icon: 'sparkles', url: '/pages/ai/ai' }
 ]
 
 export default {
