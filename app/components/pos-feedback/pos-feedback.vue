@@ -154,7 +154,7 @@ export default {
   font-variant-numeric: tabular-nums;
   box-sizing: border-box;
 }
-.pf-dialog__ph { color: var(--pos-ink-300, $c-ink-300); }
+.pf-dialog__ph { color: var(--pos-ink-400, $c-ink-400); }
 .pf-dialog__btns { display: flex; gap: 20rpx; margin-top: 36rpx; }
 
 /* ============ 菜单局部 ============ */

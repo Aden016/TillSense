@@ -454,7 +454,7 @@ export default {
 .kpi__num.is-neg { color: var(--pos-state-error); }
 .kpi__prefix { font-size: 0.62em; font-weight: 600; }
 .kpi__suffix { font-size: 25rpx; font-weight: 500; color: var(--pos-ink-500); margin-left: 4rpx; }
-.kpi__sub { font-size: 25rpx; color: var(--pos-ink-400); margin-top: 2rpx; }
+.kpi__sub { font-size: 25rpx; color: var(--pos-ink-500); margin-top: 2rpx; }
 
 .rank { padding: 23rpx; display: flex; flex-direction: column; gap: 15rpx; }
 .rank__row { display: flex; align-items: center; gap: 15rpx; }
@@ -504,12 +504,12 @@ export default {
 .advice-item__icon--success { background: #E8F7EE; color: var(--pos-state-success); }
 .advice-item__icon--info { background: var(--pos-primary-50); color: var(--pos-primary-600); }
 .advice-item__title { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.35; }
-.advice-item__desc { font-size: 25rpx; color: var(--pos-ink-400); margin-top: 4rpx; line-height: 1.6; }
+.advice-item__desc { font-size: 25rpx; color: var(--pos-ink-500); margin-top: 4rpx; line-height: 1.6; }
 
 .loss { padding: 23rpx; border-color: #FBD5D5; background: #FFF8F8; }
 .loss__title { font-size: 25rpx; color: var(--pos-ink-500); }
 .loss__row { display: flex; align-items: center; gap: 15rpx; padding-top: 15rpx; font-size: 25rpx; color: var(--pos-ink-700); }
 .loss__num { color: var(--pos-state-error); flex-shrink: 0; }
 
-.an-empty { padding: 46rpx 23rpx; text-align: center; color: var(--pos-ink-400); font-size: 25rpx; }
+.an-empty { padding: 46rpx 23rpx; text-align: center; color: var(--pos-ink-500); font-size: 25rpx; }
 </style>

@@ -474,13 +474,13 @@ export default {
 
 .cart-empty {
   padding: 60rpx 20rpx; text-align: center;
-  color: var(--pos-ink-400); font-size: 25rpx;
+  color: var(--pos-ink-500); font-size: 25rpx;
 }
 .cart-item { display: flex; align-items: center; gap: 17rpx; padding: 8rpx 23rpx; min-height: 88rpx; }
 .cart-thumb { width: 73rpx; height: 73rpx; border-radius: 12rpx; }
 .cart-name { font-size: 30rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3; display: flex; align-items: center; gap: 8rpx; }
 .cart-mod { height: 40rpx; font-size: 25rpx; padding: 0 12rpx; }
-.cart-spec { font-size: 25rpx; color: var(--pos-ink-400); line-height: 1.3; margin-top: 2rpx; }
+.cart-spec { font-size: 25rpx; color: var(--pos-ink-500); line-height: 1.3; margin-top: 2rpx; }
 .cart-warn { color: var(--pos-state-error); font-weight: 600; }
 .cart__right { display: flex; flex-direction: column; align-items: flex-end; gap: 6rpx; flex-shrink: 0; }
 .cart__sub { font-size: 30rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.1; }

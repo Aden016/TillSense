@@ -478,10 +478,10 @@ export default {
 .bill { padding: 25rpx 27rpx 11rpx; }
 .bill__head { display: flex; align-items: baseline; justify-content: space-between; gap: 19rpx; }
 .bill__label { font-size: 25rpx; color: var(--pos-ink-500); letter-spacing: 0.005em; }
-.bill__meta { font-size: 25rpx; color: var(--pos-ink-400); }
+.bill__meta { font-size: 25rpx; color: var(--pos-ink-500); }
 .bill__main { display: flex; align-items: baseline; gap: 15rpx; margin: 4rpx 0 19rpx; }
 .bill__amount { font-size: 77rpx; line-height: 1.05; color: var(--pos-ink-900); }
-.bill__orig { font-size: 25rpx; color: var(--pos-ink-400); text-decoration: line-through; }
+.bill__orig { font-size: 25rpx; color: var(--pos-ink-500); text-decoration: line-through; }
 
 
 
@@ -510,7 +510,7 @@ export default {
   padding-bottom: 17rpx; border-bottom: 1rpx dashed var(--pos-line-soft);
 }
 .cash__field { display: flex; flex-direction: column; gap: 2rpx; min-width: 0; }
-.cash__label { font-size: 25rpx; color: var(--pos-ink-400); }
+.cash__label { font-size: 25rpx; color: var(--pos-ink-500); }
 .cash__value { font-size: 47rpx; line-height: 1.1; color: var(--pos-ink-900); }
 .cash__change {
   display: flex; align-items: center; justify-content: space-between; gap: 19rpx;
@@ -544,7 +544,7 @@ export default {
   display: flex; align-items: center; gap: 8rpx;
 }
 .detail-mod { height: 40rpx; font-size: 25rpx; padding: 0 12rpx; }
-.detail-spec { font-size: 25rpx; color: var(--pos-ink-400); line-height: 1.3; margin-top: 2rpx; }
+.detail-spec { font-size: 25rpx; color: var(--pos-ink-500); line-height: 1.3; margin-top: 2rpx; }
 .detail-amount { font-size: 30rpx; font-weight: 600; color: var(--pos-ink-900); flex-shrink: 0; }
 
 .co-foot {

@@ -60,5 +60,33 @@ check('触控区护栏：.pos-step 容器不得含 overflow，防止裁剪 ::aft
   assert.ok(!/overflow\s*:/.test(m[1]), '.pos-step 容器的 overflow 会裁剪 ::after 外溢热区，触控区不达标')
 })
 
+check('对比度：ink-400 ≥3:1、ink-500 ≥4.5:1（白底）', () => {
+  const lum = (hex) => {
+    const c = hex.replace('#', '')
+    const f = (i) => { const v = parseInt(c.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+    return 0.2126 * f(0) + 0.7152 * f(2) + 0.0722 * f(4)
+  }
+  const ratio = (a, b) => { const [l1, l2] = [lum(a), lum(b)].sort((x, y) => y - x); return (l1 + 0.05) / (l2 + 0.05) }
+  const scss = read('uni.scss')
+  const m400 = scss.match(/\$c-ink-400:\s*(#[0-9A-Fa-f]{6})/)
+  const m500 = scss.match(/\$c-ink-500:\s*(#[0-9A-Fa-f]{6})/)
+  assert.ok(m400, 'uni.scss 缺少 $c-ink-400')
+  assert.ok(m500, 'uni.scss 缺少 $c-ink-500')
+  assert.ok(ratio(m400[1], '#FFFFFF') >= 3, `$c-ink-400=${m400[1]} 白底对比度 <3:1`)
+  assert.ok(ratio(m500[1], '#FFFFFF') >= 4.5, `$c-ink-500=${m500[1]} 白底对比度 <4.5:1`)
+})
+
+check('对比度：白底辅助文本类不再引用 ink-400', () => {
+  for (const [file, cls] of [
+    ['App.vue', 'ui-sect-meta'], ['App.vue', 'pos-sect-meta'], ['App.vue', 'masthead-sub'],
+    ['App.vue', 'page-sub'], ['App.vue', 'sheet-sub'], ['App.vue', 'empty'],
+    ['pages/products/products.vue', 'prod__meta'], ['pages/products/products.vue', 'prod__unit'], ['pages/products/products.vue', 'prod__margin'],
+  ]) {
+    const block = read(file).match(new RegExp(`\\.${cls.replace(/[^\w-]/g, '')}\\s*\\{[^}]*\\}`))
+    assert.ok(block, `${file} 缺少 .${cls}`)
+    assert.doesNotMatch(block[0], /ink-400/, `.${cls} 文本色仍引用 ink-400`)
+  }
+})
+
 console.log(`\ndesign-rule: ${passed} passed, ${failed} failed`)
 if (failed > 0) process.exit(1)

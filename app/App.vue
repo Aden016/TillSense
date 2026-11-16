@@ -71,7 +71,7 @@ page,
   --pos-ink-800: #262A33;
   --pos-ink-700: #374151;
   --pos-ink-500: #6B7280;
-  --pos-ink-400: #9CA3AF;
+  --pos-ink-400: #87919F;
   --pos-ink-300: #CBD2DA;
   --pos-paper: #FFFFFF;
   --pos-paper-soft: #F7F8FA;
@@ -161,7 +161,7 @@ page,
   margin: 6rpx 4rpx 0;
 }
 .ui-sect-title { font-size: 33rpx; font-weight: 600; letter-spacing: 0.005em; color: $c-ink-700; }
-.ui-sect-meta { font-size: 25rpx; color: $c-ink-400; font-variant-numeric: tabular-nums; }
+.ui-sect-meta { font-size: 25rpx; color: $c-ink-500; font-variant-numeric: tabular-nums; }
 .ui-divider { height: 1rpx; background: $c-line-soft; }
 
 /* ===================== 金额 ===================== */
@@ -322,7 +322,7 @@ page,
   box-sizing: border-box;
 }
 .ui-input--num { font-family: $font-number; font-weight: 600; }
-.ui-ph { color: $c-ink-300; }
+.ui-ph { color: $c-ink-400; }
 
 /* ===================== 进度 ===================== */
 .ui-progress { height: 12rpx; border-radius: $r-full; background: $c-line-soft; overflow: hidden; }
@@ -368,7 +368,7 @@ page,
 }
 .btn-bone:active { transform: scale(0.97); }
 .btn-bone::after { border: none; }
-.empty { color: $c-ink-400; text-align: center; padding: 80rpx 0; font-size: 25rpx; letter-spacing: 0.02em; }
+.empty { color: $c-ink-500; text-align: center; padding: 80rpx 0; font-size: 25rpx; letter-spacing: 0.02em; }
 
 /* ===================== 底部半屏面板 ===================== */
 .mask {
@@ -503,7 +503,7 @@ page,
   margin: 4rpx 4rpx 0;
 }
 .pos-sect-title { font-size: 33rpx; font-weight: 600; letter-spacing: 0.005em; color: var(--pos-ink-700); }
-.pos-sect-meta { font-size: 25rpx; color: var(--pos-ink-400); font-variant-numeric: tabular-nums; }
+.pos-sect-meta { font-size: 25rpx; color: var(--pos-ink-500); font-variant-numeric: tabular-nums; }
 .pos-divider { height: 1rpx; background: var(--pos-line-soft); }
 
 .pos-amount {
@@ -664,7 +664,7 @@ page,
   box-sizing: border-box;
 }
 .pos-input--num { font-family: $font-number; font-weight: 600; }
-.pos-ph { color: var(--pos-ink-300); }
+.pos-ph { color: var(--pos-ink-400); }
 
 .pos-progress { height: 12rpx; border-radius: 999rpx; background: var(--pos-line-soft); overflow: hidden; }
 

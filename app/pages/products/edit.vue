@@ -393,7 +393,7 @@ export default {
   border: 1rpx solid var(--pos-input); border-radius: 19rpx; background: var(--pos-card);
   box-sizing: border-box;
 }
-.price-pre { font-size: 25rpx; color: var(--pos-ink-400); }
+.price-pre { font-size: 25rpx; color: var(--pos-ink-500); }
 .price-input { flex: 1 1 auto; height: 100%; font-size: 33rpx; font-weight: 700; color: var(--pos-ink-900); }
 .margin-line { padding-top: 4rpx; }
 .margin-num { font-size: 25rpx; font-weight: 600; color: var(--pos-state-success); }
@@ -426,7 +426,7 @@ export default {
 .pc-row:first-of-type { border-top: none; }
 .pc-sub { font-size: 25rpx; color: var(--pos-ink-700); }
 .pc-sub:first-child { min-width: 190rpx; flex-shrink: 0; }
-.pc-time { margin-left: auto; font-size: 25rpx; color: var(--pos-ink-400); flex-shrink: 0; }
+.pc-time { margin-left: auto; font-size: 25rpx; color: var(--pos-ink-500); flex-shrink: 0; }
 
 .remove { text-align: center; padding: 19rpx 0 8rpx; font-size: 25rpx; color: var(--pos-state-error); }
 

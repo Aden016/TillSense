@@ -205,7 +205,7 @@ export default {
 .alert__text { min-width: 0; }
 .alert__go { color: var(--pos-primary-600); font-weight: 600; flex-shrink: 0; font-size: 25rpx; }
 
-.pd-empty { padding: 60rpx 20rpx; text-align: center; color: var(--pos-ink-400); font-size: 25rpx; }
+.pd-empty { padding: 60rpx 20rpx; text-align: center; color: var(--pos-ink-500); font-size: 25rpx; }
 
 .list { overflow: hidden; }
 .prod { display: flex; align-items: center; gap: 19rpx; padding: 15rpx 23rpx; min-height: 111rpx; }
@@ -213,13 +213,13 @@ export default {
 .prod__main { display: flex; flex-direction: column; gap: 4rpx; }
 .prod__name { display: flex; align-items: center; gap: 10rpx; min-width: 0; font-size: 30rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3; }
 .prod__unit {
-  font-size: 25rpx; font-weight: 400; color: var(--pos-ink-400);
+  font-size: 25rpx; font-weight: 400; color: var(--pos-ink-500);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .prod__tag { flex-shrink: 0; }
-.prod__meta { font-size: 25rpx; color: var(--pos-ink-400); line-height: 1.3; }
+.prod__meta { font-size: 25rpx; color: var(--pos-ink-500); line-height: 1.3; }
 .prod__meta--low { color: var(--pos-state-error); font-weight: 700; }
 .prod__right { display: flex; flex-direction: column; align-items: flex-end; gap: 2rpx; flex-shrink: 0; }
 .prod__price { font-size: 30rpx; color: var(--pos-ink-900); line-height: 1.15; }
-.prod__margin { font-size: 25rpx; color: var(--pos-ink-400); line-height: 1.2; }
+.prod__margin { font-size: 25rpx; color: var(--pos-ink-500); line-height: 1.2; }
 </style>
