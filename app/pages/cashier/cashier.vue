@@ -488,9 +488,12 @@ export default {
   height: 46rpx; padding: 0 16rpx; border-radius: 12rpx; background: var(--pos-primary-50);
   border: 1rpx solid var(--pos-primary-100); color: var(--pos-primary-700); font-size: 25rpx; font-weight: 600;
   display: flex; align-items: center;
+  position: relative;
 }
+.cart__weigh::after { content: ''; position: absolute; inset: -20rpx; }
 .cart-step { height: 46rpx; border-radius: 12rpx; }
-.cart-step .pos-step__btn { width: 46rpx; height: 46rpx; }
+.cart-step .pos-step__btn { width: 46rpx; height: 46rpx; position: relative; }
+.cart-step .pos-step__btn::after { content: ''; position: absolute; inset: -20rpx; }
 .cart-step .pos-step__value { min-width: 38rpx; font-size: 25rpx; }
 
 .quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15rpx; }

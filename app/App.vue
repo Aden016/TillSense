@@ -201,7 +201,8 @@ page,
 .ui-btn--line { background: #fff; border-color: $c-line; color: $c-ink-900; }
 .ui-btn--soft { background: $c-primary-50; border-color: $c-primary-100; color: $c-primary-700; }
 .ui-btn--ghost { background: $c-paper-soft; color: $c-ink-900; }
-.ui-btn--sm { height: 64rpx; padding: 0 24rpx; border-radius: $r-sm; font-size: 25rpx; }
+.ui-btn--sm { height: 64rpx; padding: 0 24rpx; border-radius: $r-sm; font-size: 25rpx; position: relative; }
+.ui-btn--sm::after { content: ''; position: absolute; inset: -12rpx; }
 .ui-iconbtn {
   display: flex;
   align-items: center;
@@ -214,7 +215,9 @@ page,
   color: $c-ink-700;
   flex-shrink: 0;
   box-sizing: border-box;
+  position: relative;
 }
+.ui-iconbtn::after { content: ''; position: absolute; inset: -4rpx; }
 .ui-iconbtn--primary { background: $c-primary-500; border-color: $c-primary-500; color: #fff; }
 
 /* ===================== 徽标 / 标签 ===================== */
@@ -487,6 +490,7 @@ page,
   display: flex; align-items: center; justify-content: center;
   color: var(--pos-on-ink-muted);
 }
+.pos-rev__arrow::after { content: ''; position: absolute; inset: -12rpx; }
 
 .pos-sect-head {
   display: flex;
@@ -547,7 +551,9 @@ page,
   color: var(--pos-ink-700);
   flex-shrink: 0;
   box-sizing: border-box;
+  position: relative;
 }
+.pos-iconbtn::after { content: ''; position: absolute; inset: -4rpx; }
 .pos-iconbtn--primary { background: var(--pos-primary); border-color: var(--pos-primary); color: var(--pos-primary-foreground); }
 
 .pos-chip {
@@ -626,7 +632,9 @@ page,
   justify-content: center;
   background: transparent;
   color: var(--pos-ink-700);
+  position: relative;
 }
+.pos-step__btn::after { content: ''; position: absolute; inset: -12rpx; }
 .pos-step__btn--plus { color: var(--pos-primary-600); }
 .pos-step__value {
   min-width: 50rpx;

@@ -526,7 +526,9 @@ export default {
 .cash__chip {
   flex: 1 1 0; justify-content: center; height: 61rpx; padding: 0 12rpx;
   font-family: $font-number; font-weight: 600;
+  position: relative;
 }
+.cash__chip::after { content: ''; position: absolute; inset: -12rpx; }
 
 .credit { padding: 23rpx; }
 .credit__input { margin-top: 12rpx; }

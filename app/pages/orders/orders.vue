@@ -285,7 +285,9 @@ export default {
   padding: 6rpx 20rpx; border-radius: 999rpx;
   background: $color-bone; font-size: 25rpx; color: $color-coal; font-weight: 600;
   transition: transform 120ms $ease-standard, background-color 120ms ease;
+  position: relative;
 }
+.i-refund::after { content: ''; position: absolute; inset: -20rpx; }
 .i-refund:active { transform: scale(0.94); background: $press-bg; }
 .i-refunded {
   padding: 6rpx 16rpx; border-radius: 999rpx;
