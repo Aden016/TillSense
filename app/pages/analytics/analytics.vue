@@ -458,7 +458,7 @@ export default {
 
 .rank { padding: 23rpx; display: flex; flex-direction: column; gap: 15rpx; }
 .rank__row { display: flex; align-items: center; gap: 15rpx; }
-.rank__no { width: 29rpx; flex-shrink: 0; font-size: 25rpx; font-weight: 700; color: var(--pos-ink-300); }
+.rank__no { width: 29rpx; flex-shrink: 0; font-size: 25rpx; font-weight: 700; color: var(--pos-ink-500); }
 .rank__name { width: 81rpx; flex-shrink: 0; font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); }
 .rank__track { flex: 1 1 auto; min-width: 0; height: 15rpx; border-radius: 999rpx; background: var(--pos-line-soft); overflow: hidden; }
 .rank__fill { height: 100%; border-radius: 999rpx; background: var(--pos-primary-300); }
@@ -482,7 +482,7 @@ export default {
 }
 .cols__name { font-size: 25rpx; color: var(--pos-ink-700); }
 .cols__val { font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); flex-shrink: 0; }
-.cols__empty { font-size: 25rpx; color: var(--pos-ink-300); padding: 4rpx 0; }
+.cols__empty { font-size: 25rpx; color: var(--pos-ink-500); padding: 4rpx 0; }
 
 .advice-list { display: flex; flex-direction: column; gap: 15rpx; }
 .advice-item {

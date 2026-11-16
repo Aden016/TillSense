@@ -86,6 +86,12 @@ check('对比度：白底辅助文本类不再引用 ink-400', () => {
     assert.ok(block, `${file} 缺少 .${cls}`)
     assert.doesNotMatch(block[0], /ink-400/, `.${cls} 文本色仍引用 ink-400`)
   }
+  // 补漏：analytics 排名序号/空态文案原用 ink-300（白底 1.53:1），25rpx 小字无大字豁免，防回归
+  for (const cls of ['rank__no', 'cols__empty']) {
+    const block = read('pages/analytics/analytics.vue').match(new RegExp(`\\.${cls}\\s*\\{[^}]*\\}`))
+    assert.ok(block, `pages/analytics/analytics.vue 缺少 .${cls}`)
+    assert.doesNotMatch(block[0], /ink-300/, `.${cls} 文本色仍引用 ink-300`)
+  }
 })
 
 console.log(`\ndesign-rule: ${passed} passed, ${failed} failed`)
