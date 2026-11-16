@@ -264,10 +264,10 @@ export default {
 .o-card { padding: 24rpx; }
 .o-head { display: flex; justify-content: space-between; align-items: center; }
 .o-left { display: flex; flex-direction: column; }
-.o-no { font-size: 30rpx; font-weight: 600; color: $color-ink; }
+.o-no { font-size: 33rpx; font-weight: 600; color: $color-ink; }
 .o-time { font-size: 25rpx; color: rgba(45, 45, 45, 0.5); margin-top: 8rpx; }
 .o-right { display: flex; align-items: center; gap: 12rpx; }
-.o-total { font-size: 30rpx; font-weight: 700; color: $color-coal; }
+.o-total { font-size: 33rpx; font-weight: 700; color: $color-coal; }
 
 /* 状态标签：低调底色，不作强调色 */
 .tag { font-size: 25rpx; padding: 4rpx 12rpx; border-radius: 8rpx; background: rgba(45, 45, 45, 0.08); color: rgba(45, 45, 45, 0.6); }
@@ -283,7 +283,7 @@ export default {
 .i-price { color: rgba(45, 45, 45, 0.75); }
 .i-refund {
   padding: 6rpx 20rpx; border-radius: 999rpx;
-  background: $color-bone; font-size: 25rpx; color: $color-coal; font-weight: 600;
+  background: $color-bone; font-size: 27rpx; color: $color-coal; font-weight: 600;
   transition: transform 120ms $ease-standard, background-color 120ms ease;
   position: relative;
 }

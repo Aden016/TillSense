@@ -368,7 +368,7 @@ page,
 }
 .btn-bone:active { transform: scale(0.97); }
 .btn-bone::after { border: none; }
-.empty { color: $c-ink-500; text-align: center; padding: 80rpx 0; font-size: 25rpx; letter-spacing: 0.02em; }
+.empty { color: $c-ink-500; text-align: center; padding: 80rpx 0; font-size: 27rpx; letter-spacing: 0.02em; }
 
 /* ===================== 底部半屏面板 ===================== */
 .mask {

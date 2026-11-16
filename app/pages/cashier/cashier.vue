@@ -463,30 +463,30 @@ export default {
   display: flex; align-items: center; justify-content: center;
   background: var(--pos-primary); color: var(--pos-primary-foreground);
 }
-.scan__title { font-size: 30rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.25; }
+.scan__title { font-size: 33rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.25; }
 .scan__manual {
   display: flex; align-items: center; gap: 15rpx; width: 100%; height: 73rpx; padding: 0 23rpx;
   border-top: 1rpx solid var(--pos-line-soft);
-  background: var(--pos-paper-soft); color: var(--pos-ink-700); font-size: 25rpx;
+  background: var(--pos-paper-soft); color: var(--pos-ink-700); font-size: 27rpx;
   box-sizing: border-box;
 }
 .scan__manual-label { text-align: left; font-weight: 500; }
 
 .cart-empty {
   padding: 60rpx 20rpx; text-align: center;
-  color: var(--pos-ink-500); font-size: 25rpx;
+  color: var(--pos-ink-500); font-size: 27rpx;
 }
 .cart-item { display: flex; align-items: center; gap: 17rpx; padding: 8rpx 23rpx; min-height: 88rpx; }
 .cart-thumb { width: 73rpx; height: 73rpx; border-radius: 12rpx; }
-.cart-name { font-size: 30rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3; display: flex; align-items: center; gap: 8rpx; }
-.cart-mod { height: 40rpx; font-size: 25rpx; padding: 0 12rpx; }
-.cart-spec { font-size: 25rpx; color: var(--pos-ink-500); line-height: 1.3; margin-top: 2rpx; }
+.cart-name { font-size: 33rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3; display: flex; align-items: center; gap: 8rpx; }
+.cart-mod { height: 40rpx; font-size: 27rpx; padding: 0 12rpx; }
+.cart-spec { font-size: 27rpx; color: var(--pos-ink-500); line-height: 1.3; margin-top: 2rpx; }
 .cart-warn { color: var(--pos-state-error); font-weight: 600; }
 .cart__right { display: flex; flex-direction: column; align-items: flex-end; gap: 6rpx; flex-shrink: 0; }
-.cart__sub { font-size: 30rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.1; }
+.cart__sub { font-size: 31rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.1; }
 .cart__weigh {
   height: 46rpx; padding: 0 16rpx; border-radius: 12rpx; background: var(--pos-primary-50);
-  border: 1rpx solid var(--pos-primary-100); color: var(--pos-primary-700); font-size: 25rpx; font-weight: 600;
+  border: 1rpx solid var(--pos-primary-100); color: var(--pos-primary-700); font-size: 27rpx; font-weight: 600;
   display: flex; align-items: center;
   position: relative;
 }
@@ -494,7 +494,7 @@ export default {
 .cart-step { height: 46rpx; border-radius: 12rpx; }
 .cart-step .pos-step__btn { width: 46rpx; height: 46rpx; position: relative; }
 .cart-step .pos-step__btn::after { content: ''; position: absolute; inset: -20rpx; }
-.cart-step .pos-step__value { min-width: 38rpx; font-size: 25rpx; }
+.cart-step .pos-step__value { min-width: 38rpx; font-size: 27rpx; }
 
 .quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15rpx; }
 .quick-item {
@@ -509,10 +509,10 @@ export default {
 }
 .quick-img--none { display: flex; align-items: center; justify-content: center; color: var(--pos-primary-400); }
 .quick-name {
-  font-size: 25rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3;
+  font-size: 27rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3;
   max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.quick-price { font-size: 25rpx; font-weight: 700; color: var(--pos-primary-600); line-height: 1.2; }
+.quick-price { font-size: 27rpx; font-weight: 700; color: var(--pos-primary-600); line-height: 1.2; }
 
 .settle {
   position: fixed; left: 27rpx; right: 27rpx; z-index: 55;
@@ -523,7 +523,7 @@ export default {
   box-sizing: border-box;
 }
 .settle__sum { min-width: 0; flex: 1 1 auto; }
-.settle__label { font-size: 25rpx; color: var(--pos-ink-500); line-height: 1.2; }
+.settle__label { font-size: 27rpx; color: var(--pos-ink-500); line-height: 1.2; }
 .settle__amount { font-size: 47rpx; line-height: 1.15; color: var(--pos-ink-900); }
 .settle__btn { height: 88rpx; min-width: 238rpx; border-radius: var(--pos-radius-small); font-size: 30rpx; flex-shrink: 0; }
 

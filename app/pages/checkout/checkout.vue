@@ -472,16 +472,16 @@ export default {
 .hold-btn {
   display: flex; align-items: center; gap: 8rpx; height: 64rpx; padding: 0 20rpx;
   border: 1rpx solid var(--pos-border); border-radius: 999rpx;
-  background: var(--pos-card); color: var(--pos-ink-700); font-size: 25rpx; flex-shrink: 0;
+  background: var(--pos-card); color: var(--pos-ink-700); font-size: 27rpx; flex-shrink: 0;
 }
 
 .bill { padding: 25rpx 27rpx 11rpx; }
 .bill__head { display: flex; align-items: baseline; justify-content: space-between; gap: 19rpx; }
-.bill__label { font-size: 25rpx; color: var(--pos-ink-500); letter-spacing: 0.005em; }
-.bill__meta { font-size: 25rpx; color: var(--pos-ink-500); }
+.bill__label { font-size: 27rpx; color: var(--pos-ink-500); letter-spacing: 0.005em; }
+.bill__meta { font-size: 27rpx; color: var(--pos-ink-500); }
 .bill__main { display: flex; align-items: baseline; gap: 15rpx; margin: 4rpx 0 19rpx; }
 .bill__amount { font-size: 77rpx; line-height: 1.05; color: var(--pos-ink-900); }
-.bill__orig { font-size: 25rpx; color: var(--pos-ink-500); text-decoration: line-through; }
+.bill__orig { font-size: 27rpx; color: var(--pos-ink-500); text-decoration: line-through; }
 
 
 
@@ -494,7 +494,7 @@ export default {
 }
 .pay.is-on { border-color: var(--pos-primary-300); background: var(--pos-primary-50); }
 .pay__icon { flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.pay__name { font-size: 25rpx; color: var(--pos-ink-700); font-weight: 600; }
+.pay__name { font-size: 31rpx; color: var(--pos-ink-700); font-weight: 600; }
 .pay.is-on .pay__name { color: var(--pos-primary-700); font-weight: 600; }
 .pay__badge {
   min-width: 35rpx; height: 35rpx; padding: 0 10rpx;
@@ -510,7 +510,7 @@ export default {
   padding-bottom: 17rpx; border-bottom: 1rpx dashed var(--pos-line-soft);
 }
 .cash__field { display: flex; flex-direction: column; gap: 2rpx; min-width: 0; }
-.cash__label { font-size: 25rpx; color: var(--pos-ink-500); }
+.cash__label { font-size: 27rpx; color: var(--pos-ink-500); }
 .cash__value { font-size: 47rpx; line-height: 1.1; color: var(--pos-ink-900); }
 .cash__change {
   display: flex; align-items: center; justify-content: space-between; gap: 19rpx;
@@ -518,7 +518,7 @@ export default {
   border-radius: var(--pos-radius-medium); background: var(--pos-primary-50);
 }
 .cash__change--short { background: #FDECEE; }
-.cash__change-label { font-size: 25rpx; font-weight: 600; color: var(--pos-primary-700); }
+.cash__change-label { font-size: 27rpx; font-weight: 600; color: var(--pos-primary-700); }
 .cash__change-num { font-size: 47rpx; line-height: 1; color: var(--pos-primary-700); }
 .cash__change--short .cash__change-label,
 .cash__change--short .cash__change-num { color: var(--pos-state-error); }
@@ -540,12 +540,12 @@ export default {
 .detail-row { display: flex; align-items: center; gap: 17rpx; padding: 8rpx 0; min-height: 88rpx; }
 .detail-thumb { width: 73rpx; height: 73rpx; border-radius: 12rpx; flex-shrink: 0; }
 .detail-name {
-  font-size: 30rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3;
+  font-size: 33rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.3;
   display: flex; align-items: center; gap: 8rpx;
 }
-.detail-mod { height: 40rpx; font-size: 25rpx; padding: 0 12rpx; }
-.detail-spec { font-size: 25rpx; color: var(--pos-ink-500); line-height: 1.3; margin-top: 2rpx; }
-.detail-amount { font-size: 30rpx; font-weight: 600; color: var(--pos-ink-900); flex-shrink: 0; }
+.detail-mod { height: 40rpx; font-size: 27rpx; padding: 0 12rpx; }
+.detail-spec { font-size: 27rpx; color: var(--pos-ink-500); line-height: 1.3; margin-top: 2rpx; }
+.detail-amount { font-size: 31rpx; font-weight: 600; color: var(--pos-ink-900); flex-shrink: 0; }
 
 .co-foot {
   position: fixed; left: 27rpx; right: 27rpx; z-index: 55;
@@ -557,7 +557,7 @@ export default {
   box-sizing: border-box;
 }
 .co-foot__sum { min-width: 0; flex: 1 1 auto; }
-.co-foot__label { display: block; font-size: 25rpx; color: var(--pos-ink-500); line-height: 1.2; }
+.co-foot__label { display: block; font-size: 27rpx; color: var(--pos-ink-500); line-height: 1.2; }
 .co-foot__amount { font-size: 41rpx; line-height: 1.15; color: var(--pos-ink-900); }
 .co-foot__btn { min-width: 288rpx; height: 88rpx; flex-shrink: 0; }
 .co-foot__btn.is-off { opacity: 0.5; }
@@ -568,7 +568,7 @@ export default {
 }
 .ok-title { font-size: 33rpx; font-weight: 600; color: $c-ink-900; text-align: center; display: block; }
 .ok-amount { font-size: 56rpx; color: $c-ink-900; text-align: center; display: block; margin: 8rpx 0 12rpx; }
-.ok-done { text-align: center; font-size: 25rpx; color: $c-ink-500; padding: 20rpx 0; }
+.ok-done { text-align: center; font-size: 27rpx; color: $c-ink-500; padding: 20rpx 0; }
 .receipt-canvas { position: fixed; left: -9999px; top: 0; }
 
 /* 小票预览浮层（遮罩/按钮走全局 .ov-* 基件） */

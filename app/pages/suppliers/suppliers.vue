@@ -130,14 +130,14 @@ export default {
 .s-row { display: flex; align-items: center; gap: 20rpx; padding: 24rpx 0; }
 .s-row + .s-row { border-top: 1rpx solid rgba(45, 45, 45, 0.08); }
 .s-left { flex: 1; display: flex; flex-direction: column; }
-.s-name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
-.s-sub { font-size: 25rpx; color: rgba(45, 45, 45, 0.5); margin-top: 4rpx; }
-.s-total { font-size: 30rpx; font-weight: 700; color: $color-coal; }
+.s-name { font-size: 33rpx; font-weight: 600; color: $color-ink; }
+.s-sub { font-size: 27rpx; color: rgba(45, 45, 45, 0.5); margin-top: 4rpx; }
+.s-total { font-size: 33rpx; font-weight: 700; color: $color-coal; }
 
 .s-detail { border-top: $line; padding: 8rpx 0 16rpx; }
 .d-section + .d-section { margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx dashed rgba(45, 45, 45, 0.08); }
-.d-section-title { display: block; font-size: 25rpx; font-weight: 600; color: rgba(45, 45, 45, 0.5); padding: 8rpx 0 4rpx; }
-.d-row { display: flex; align-items: center; gap: 16rpx; padding: 14rpx 0; font-size: 25rpx; }
+.d-section-title { display: block; font-size: 27rpx; font-weight: 600; color: rgba(45, 45, 45, 0.5); padding: 8rpx 0 4rpx; }
+.d-row { display: flex; align-items: center; gap: 16rpx; padding: 14rpx 0; font-size: 27rpx; }
 .d-name { flex: 1; color: $color-ink; }
 .d-sub { color: rgba(45, 45, 45, 0.65); }
 .d-time { font-size: 25rpx; color: rgba(45, 45, 45, 0.4); }

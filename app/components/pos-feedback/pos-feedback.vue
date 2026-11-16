@@ -209,5 +209,5 @@ export default {
 @keyframes pfSpin {
   to { transform: rotate(360deg); }
 }
-.pf-loading__text { font-size: 25rpx; color: #fff; }
+.pf-loading__text { font-size: 27rpx; color: #fff; }
 </style>

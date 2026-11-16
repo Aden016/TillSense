@@ -191,10 +191,10 @@ export default {
 
 <style lang="scss" scoped>
 .section { margin-top: 32rpx; }
-.sec-title { display: block; margin-bottom: 16rpx; font-size: 30rpx; font-weight: 600; color: $color-ink; }
+.sec-title { display: block; margin-bottom: 16rpx; font-size: 33rpx; font-weight: 600; color: $color-ink; }
 .exp { display: flex; justify-content: space-between; align-items: center; }
 .e-left { display: flex; flex-direction: column; flex: 1; }
-.e-name { font-size: 30rpx; font-weight: 600; color: $color-ink; }
+.e-name { font-size: 33rpx; font-weight: 600; color: $color-ink; }
 
 .e-arrow { font-size: 41rpx; color: rgba(45, 45, 45, 0.35); }
 </style>

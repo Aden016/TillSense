@@ -147,12 +147,12 @@ export default {
 /* 补货卡：左信息右操作，垂直居中 */
 .restock-card { display: flex; align-items: center; gap: 16rpx; padding: 22rpx 24rpx; margin-bottom: 16rpx; }
 .info { display: flex; flex-direction: column; gap: 6rpx; }
-.name { font-size: 30rpx; font-weight: 600; color: $c-ink-900; }
-.sub { font-size: 25rpx; color: $c-ink-500; }
+.name { font-size: 33rpx; font-weight: 600; color: $c-ink-900; }
+.sub { font-size: 27rpx; color: $c-ink-500; }
 .restock { display: flex; align-items: center; gap: 12rpx; flex-shrink: 0; }
 .qty {
   width: 108rpx; height: 64rpx; background: $c-paper-soft; border: 1rpx solid $c-line;
-  border-radius: $r-sm; text-align: center; font-size: 25rpx; color: $c-ink-900;
+  border-radius: $r-sm; text-align: center; font-size: 31rpx; color: $c-ink-900;
 }
 .go { height: 64rpx; padding: 0 24rpx; }
 
@@ -164,5 +164,5 @@ export default {
   width: 44rpx; height: 44rpx; flex-shrink: 0; border-radius: $r-sm;
   background: $c-primary-50; display: flex; align-items: center; justify-content: center;
 }
-.tip-text { font-size: 25rpx; color: $c-ink-700; line-height: 1.55; }
+.tip-text { font-size: 27rpx; color: $c-ink-700; line-height: 1.55; }
 </style>
