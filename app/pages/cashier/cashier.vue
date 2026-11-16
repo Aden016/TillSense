@@ -466,7 +466,7 @@ export default {
 .scan__title { font-size: 33rpx; font-weight: 600; color: var(--pos-ink-900); line-height: 1.25; }
 .scan__manual {
   display: flex; align-items: center; gap: 15rpx; width: 100%; height: 73rpx; padding: 0 23rpx;
-  border-top: 1rpx solid var(--pos-line-soft);
+  border-top: 1rpx solid rgba(22, 24, 29, 0.14); /* 手动输入分隔线需可辨识，比 line-soft 加深一档 */
   background: var(--pos-paper-soft); color: var(--pos-ink-700); font-size: 27rpx;
   box-sizing: border-box;
 }

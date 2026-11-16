@@ -135,7 +135,7 @@ export default {
 .s-total { font-size: 33rpx; font-weight: 700; color: $color-coal; }
 
 .s-detail { border-top: $line; padding: 8rpx 0 16rpx; }
-.d-section + .d-section { margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx dashed rgba(45, 45, 45, 0.08); }
+.d-section + .d-section { margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx dashed rgba(22, 24, 29, 0.14); }
 .d-section-title { display: block; font-size: 27rpx; font-weight: 600; color: rgba(45, 45, 45, 0.5); padding: 8rpx 0 4rpx; }
 .d-row { display: flex; align-items: center; gap: 16rpx; padding: 14rpx 0; font-size: 27rpx; }
 .d-name { flex: 1; color: $color-ink; }

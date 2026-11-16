@@ -471,7 +471,7 @@ export default {
 
 .hold-btn {
   display: flex; align-items: center; gap: 8rpx; height: 64rpx; padding: 0 20rpx;
-  border: 1rpx solid var(--pos-border); border-radius: 999rpx;
+  border-radius: 999rpx;
   background: var(--pos-card); color: var(--pos-ink-700); font-size: 27rpx; flex-shrink: 0;
 }
 
@@ -507,7 +507,7 @@ export default {
 .cash__head { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; margin-bottom: 15rpx; }
 .cash__row {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 19rpx;
-  padding-bottom: 17rpx; border-bottom: 1rpx dashed var(--pos-line-soft);
+  padding-bottom: 17rpx; border-bottom: 1rpx dashed rgba(22, 24, 29, 0.14);
 }
 .cash__field { display: flex; flex-direction: column; gap: 2rpx; min-width: 0; }
 .cash__label { font-size: 27rpx; color: var(--pos-ink-500); }

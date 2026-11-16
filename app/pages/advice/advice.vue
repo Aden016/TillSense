@@ -159,7 +159,7 @@ export default {
 /* 建议卡 */
 .tip-card { padding: 6rpx 24rpx; }
 .tip { display: flex; align-items: center; gap: 16rpx; padding: 20rpx 0; }
-.tip + .tip { border-top: 1rpx solid $c-line-soft; }
+.tip + .tip { border-top: 1rpx solid rgba(22, 24, 29, 0.14); }
 .tip-icon {
   width: 44rpx; height: 44rpx; flex-shrink: 0; border-radius: $r-sm;
   background: $c-primary-50; display: flex; align-items: center; justify-content: center;

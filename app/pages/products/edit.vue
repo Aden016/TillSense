@@ -422,7 +422,7 @@ export default {
 }
 
 .more-title { font-size: 27rpx; font-weight: 600; color: var(--pos-ink-700); letter-spacing: 0.02em; }
-.pc-row { display: flex; align-items: center; gap: 15rpx; padding: 12rpx 0; border-top: 1rpx solid var(--pos-line-soft); }
+.pc-row { display: flex; align-items: center; gap: 15rpx; padding: 12rpx 0; border-top: 1rpx solid rgba(22, 24, 29, 0.14); }
 .pc-row:first-of-type { border-top: none; }
 .pc-sub { font-size: 27rpx; color: var(--pos-ink-700); }
 .pc-sub:first-child { min-width: 190rpx; flex-shrink: 0; }

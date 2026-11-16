@@ -4,10 +4,27 @@
       <view class="pos-topbar__titles">
         <view class="pos-page-title">经营分析</view>
       </view>
-      <view class="range-chip" hover-class="card-press" :hover-stay-time="80" @click="pickRange">
-        <pos-icon name="calendar" :size="16" color="#374151" />
-        <text class="range-text">{{ range }}</text>
-        <pos-icon name="chevron-down" :size="12" color="#374151" />
+      <view class="range-wrap">
+        <view class="range-chip" hover-class="card-press" :hover-stay-time="80" @click="rangeOpen = !rangeOpen">
+          <pos-icon name="calendar" :size="16" color="#374151" />
+          <text class="range-text">{{ range }}</text>
+          <pos-icon name="chevron-down" :size="12" color="#374151" />
+        </view>
+        <view v-if="rangeOpen" class="range-mask" @click="rangeOpen = false"></view>
+        <view v-if="rangeOpen" class="range-menu">
+          <view
+            v-for="t in tabs"
+            :key="t"
+            class="range-menu__item"
+            :class="{ 'range-menu__item--on': t === range }"
+            hover-class="card-press"
+            :hover-stay-time="80"
+            @click="chooseRange(t)"
+          >
+            <text>{{ t }}</text>
+            <pos-icon v-if="t === range" name="check" :size="14" />
+          </view>
+        </view>
       </view>
     </view>
 
@@ -138,7 +155,7 @@
 </template>
 
 <script>
-import { showModal, showToast, showActionSheet } from '@/utils/feedback.js'
+import { showModal, showToast } from '@/utils/feedback.js'
 import { select, esc, transaction } from '@/utils/db.js'
 import {
   summarize, topSellers, rangeSince, avgTicket,
@@ -172,6 +189,7 @@ export default {
   data() {
     return {
       range: '今日',
+      rangeOpen: false,
       tabs: ['今日', '本周', '本月', '近7日', '近30日'],
       orders: [], items: [], refunds: [], creditSettled: [], products: [], top: [], slow: [],
       productNames: {}, profitRank: [], fixedCost: 0, targets: {},
@@ -250,11 +268,9 @@ export default {
       const n = Number(v) || 0
       return `${n < 0 ? '-' : ''}¥${fmt(Math.abs(n))}`
     },
-    pickRange() {
-      showActionSheet({
-        itemList: this.tabs,
-        success: res => { this.range = this.tabs[res.tapIndex] }
-      })
+    chooseRange(t) {
+      this.range = t
+      this.rangeOpen = false
     },
     nameOf(id) {
       return this.productNames[id] || `#${id}`
@@ -438,12 +454,27 @@ export default {
 /* 间距刻度（390px 稿 1px≈1.92rpx）：4/8/12/16/24px ≈ 8/15/23/31/46rpx，一律取刻度值 */
 .an-topbar { padding: 31rpx 31rpx 23rpx; } /* 顶部：状态栏安全区 + 16px 呼吸空间 */
 .an-body { padding: 0 31rpx 15rpx; gap: 31rpx; padding-bottom: calc(108rpx + env(safe-area-inset-bottom) + 15rpx); }
+.range-wrap { position: relative; flex-shrink: 0; }
 .range-chip {
   display: flex; align-items: center; gap: 8rpx; flex-shrink: 0;
   height: 65rpx; padding: 0 15rpx; border-radius: 999rpx;
-  background: var(--pos-card); border: 1rpx solid var(--pos-border);
+  background: var(--pos-card); border: 1rpx solid rgba(22, 24, 29, 0.24);
 }
 .range-text { font-size: 27rpx; color: var(--pos-ink-700); }
+/* 顶栏内联下拉：从 chip 正下方展开，透明遮罩点击任意处关闭 */
+.range-mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 90; }
+.range-menu {
+  position: absolute; top: calc(100% + 8rpx); right: 0; z-index: 91;
+  min-width: 192rpx; padding: 8rpx; box-sizing: border-box;
+  background: var(--pos-card); border: 1rpx solid rgba(22, 24, 29, 0.24);
+  border-radius: var(--pos-radius-medium); box-shadow: var(--pos-shadow-card);
+}
+.range-menu__item {
+  display: flex; align-items: center; justify-content: space-between; gap: 16rpx;
+  padding: 17rpx 23rpx; border-radius: var(--pos-radius-small);
+  font-size: 27rpx; color: var(--pos-ink-700);
+}
+.range-menu__item--on { background: var(--pos-primary-50); color: var(--pos-primary-700); font-weight: 600; }
 
 /* 营业额墨色卡：样式与内容结构完全走全局 .pos-card--ink / .pos-rev（与收银台共用），页内无特有样式 */
 
@@ -470,7 +501,7 @@ export default {
 
 .cols { display: flex; padding: 23rpx 0; }
 .cols__col { flex: 1 1 0; min-width: 0; padding: 0 23rpx; }
-.cols__divider { width: 1rpx; background: var(--pos-line-soft); flex-shrink: 0; }
+.cols__divider { width: 1rpx; background: rgba(22, 24, 29, 0.14); flex-shrink: 0; }
 .cols__head {
   display: flex; align-items: center; gap: 8rpx;
   font-size: 27rpx; font-weight: 600; color: var(--pos-primary-600);

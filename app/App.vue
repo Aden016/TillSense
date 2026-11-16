@@ -75,7 +75,7 @@ page,
   --pos-ink-300: #CBD2DA;
   --pos-paper: #FFFFFF;
   --pos-paper-soft: #F7F8FA;
-  --pos-line: #EDEFF2;
+  --pos-line: rgba(22, 24, 29, 0.14);
   --pos-line-soft: #F1F2F4;
   --pos-state-success: #16A34A;
   --pos-state-warning: #D97706;
@@ -162,7 +162,7 @@ page,
 }
 .ui-sect-title { font-size: 33rpx; font-weight: 600; letter-spacing: 0.005em; color: $c-ink-700; }
 .ui-sect-meta { font-size: 25rpx; color: $c-ink-500; font-variant-numeric: tabular-nums; }
-.ui-divider { height: 1rpx; background: $c-line-soft; }
+.ui-divider { height: 1rpx; background: rgba(22, 24, 29, 0.14); }
 
 /* ===================== 金额 ===================== */
 .ui-amount {
@@ -504,7 +504,7 @@ page,
 }
 .pos-sect-title { font-size: 33rpx; font-weight: 600; letter-spacing: 0.005em; color: var(--pos-ink-700); }
 .pos-sect-meta { font-size: 25rpx; color: var(--pos-ink-500); font-variant-numeric: tabular-nums; }
-.pos-divider { height: 1rpx; background: var(--pos-line-soft); }
+.pos-divider { height: 1rpx; background: rgba(22, 24, 29, 0.14); }
 
 .pos-amount {
   font-family: $font-number;
@@ -750,7 +750,7 @@ page,
   display: flex; align-items: center; justify-content: center;
   height: 108rpx; margin: 0 24rpx;
   font-size: 30rpx; font-weight: 500; color: var(--pos-ink-900);
-  border-bottom: 1rpx solid var(--pos-line-soft);
+  border-bottom: 1rpx solid rgba(22, 24, 29, 0.14);
 }
 .ov-item:last-child { border-bottom: none; }
 /* 选择器变体：文案居左 + 选中态蓝底高亮 */
