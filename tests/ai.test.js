@@ -153,6 +153,46 @@ await run('请求隔离：每次只发送当前问题与最新数据，不携带
   }
 })
 
+await run('网关5xx：自动重试一次，且发给模型的快照已压缩', async () => {
+  const previousKey = AI_CONFIG.API_KEY
+  const previousUni = globalThis.uni
+  AI_CONFIG.API_KEY = 'test-demo-key'
+  let calls = 0
+  let firstPayload = ''
+  globalThis.uni = {
+    request(options) {
+      calls++
+      if (calls === 1) {
+        firstPayload = JSON.stringify(options.data.messages)
+        options.success({ statusCode: 502, data: { error: { message: 'Bad Gateway' } } })
+        return
+      }
+      options.success({
+        statusCode: 200,
+        data: { choices: [{ message: { content: '{"analysis":"重试成功","cards":[]}' } }] }
+      })
+    }
+  }
+  const bigContext = {
+    periods: {},
+    topProducts: Array.from({ length: 8 }, (_, i) => ({ id: i + 1, name: `商品${i + 1}`, lastSoldAt: 1765000000000, qty30: i })),
+    lowStock: Array.from({ length: 10 }, (_, i) => ({ id: i + 100, name: `低库存${i + 1}`, stock: 1, unit: '件', price: 5, cost: 3 })),
+    slowMovers: Array.from({ length: 8 }, (_, i) => ({ name: `滞销${i + 1}`, stock: 2, unit: '件' })),
+    restockCandidates: []
+  }
+  try {
+    const result = await analyzeBusinessQuestion({ question: '分析最近7天经营情况', context: bigContext })
+    assert.equal(result.analysis, '重试成功')
+    assert.ok(!firstPayload.includes('lastSoldAt'), '发给模型的快照应剔除 lastSoldAt 字段')
+    assert.ok(!firstPayload.includes('商品6'), 'topProducts 应只保留前 5 个')
+    assert.ok(!firstPayload.includes('滞销6'), 'slowMovers 应只保留前 5 个')
+    assert.ok(!firstPayload.includes('低库存9'), 'lowStock 应只保留前 8 个')
+  } finally {
+    AI_CONFIG.API_KEY = previousKey
+    globalThis.uni = previousUni
+  }
+})
+
 await run('本地摘要：模型空响应时仍能生成非空经营文字', () => {
   const text = buildLocalAnalysis(context)
   assert.ok(text.length > 20)

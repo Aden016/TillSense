@@ -215,6 +215,26 @@ export function isAiConfigured() {
   return Boolean(String(AI_CONFIG.API_KEY || '').trim())
 }
 
+/**
+ * 压缩发给模型的经营快照：剔除本地才需要的字段、截断长列表。
+ * 网关对大 prompt 会直接 502/504，尽量减小请求体。
+ */
+function contextForModel(context) {
+  const c = context || {}
+  return {
+    periods: c.periods,
+    activeProductCount: c.activeProductCount,
+    inventoryCostValue: c.inventoryCostValue,
+    topProducts: (c.topProducts || []).slice(0, 5).map(p => ({
+      id: p.id, name: p.name, category: p.category, stock: p.stock, unit: p.unit,
+      qty7: p.qty7, qty30: p.qty30, sales30: p.sales30, profit30: p.profit30, daysOfCover: p.daysOfCover
+    })),
+    lowStock: (c.lowStock || []).slice(0, 8).map(p => ({ id: p.id, name: p.name, stock: p.stock, unit: p.unit })),
+    slowMovers: (c.slowMovers || []).slice(0, 5).map(p => ({ name: p.name, stock: p.stock, unit: p.unit })),
+    restockCandidates: (c.restockCandidates || []).slice(0, 12)
+  }
+}
+
 function requestMessages(question, context) {
   const system = [
     '你是 TillSense 小型门店经营分析助手。',
@@ -235,7 +255,7 @@ function requestMessages(question, context) {
     { role: 'system', content: system },
     {
       role: 'user',
-      content: `用户问题：${question}\n\ncurrentContext：${JSON.stringify(context)}`
+      content: `用户问题：${question}\n\ncurrentContext：${JSON.stringify(contextForModel(context))}`
     }
   ]
 }
@@ -270,7 +290,10 @@ export function requestAiAnalysis({ question, context }) {
           if (!serverMessage && Array.isArray(data.detail)) {
             serverMessage = data.detail.map(d => `${(d.loc || []).join('.')}: ${d.msg}`).join('; ')
           }
-          reject(makeError(serverMessage || `AI 服务请求失败（${res.statusCode}）`, 'AI_HTTP_ERROR'))
+          const message = serverMessage || `AI 服务请求失败（${res.statusCode}）`
+          const err = makeError(message, 'AI_HTTP_ERROR')
+          err.statusCode = res.statusCode
+          reject(err)
           return
         }
         const content = res.data &&
@@ -461,7 +484,10 @@ export function applyRestockCompletion(messages, result) {
 }
 
 function shouldRetryAiError(error) {
-  return Boolean(error && ['AI_EMPTY_RESPONSE', 'AI_PARSE_ERROR', 'AI_ANALYSIS_EMPTY'].includes(error.code))
+  if (!error) return false
+  // 空内容/格式异常重试；网关侧 502/503/504 多为后端抖动，也重试一次
+  if (['AI_EMPTY_RESPONSE', 'AI_PARSE_ERROR', 'AI_ANALYSIS_EMPTY'].includes(error.code)) return true
+  return error.code === 'AI_HTTP_ERROR' && [502, 503, 504].includes(Number(error.statusCode))
 }
 
 /**
