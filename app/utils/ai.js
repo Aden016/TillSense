@@ -221,7 +221,8 @@ function requestMessages(question, context) {
     '你只能依据 currentContext 中提供的事实回答，不得编造库存、销量、利润或商品。',
     '回答使用简体中文，先给结论，再说明关键数据；数据不足时明确说明。',
     'analysis 字段必须是非空的简体中文字符串，不能为空，也不能只返回卡片。',
-    '如果用户问题超出经营范围，请说明无法回答，并结合当前经营数据给出一段简短摘要。',
+    '如果用户问题超出经营范围，只回复一句简短的拒绝说明（例如无法回答天气、闲聊类问题），',
+    '并提示用户可以询问经营分析或补货建议；不要附加任何经营数据、销量、利润或库存摘要。',
     '只有用户明确询问补货、进货、缺货或库存时，才允许返回补货卡片；其他经营分析问题 cards 必须为空数组。',
     '补货卡片只能从 currentContext.restockCandidates 中选择，productId 和 suggestedQty 必须使用候选中的数据。',
     '最多返回 3 张补货卡片。卡片原因要引用库存、近期销量或预计可售天数。',
@@ -262,7 +263,13 @@ export function requestAiAnalysis({ question, context }) {
       },
       success(res) {
         if (res.statusCode < 200 || res.statusCode >= 300) {
-          const serverMessage = res.data && res.data.error && res.data.error.message
+          // 兼容两种错误格式：OpenAI 的 error.message 与 FastAPI 的 detail（字符串或数组）。
+          const data = res.data || {}
+          let serverMessage = data.error && data.error.message
+          if (!serverMessage && typeof data.detail === 'string') serverMessage = data.detail
+          if (!serverMessage && Array.isArray(data.detail)) {
+            serverMessage = data.detail.map(d => `${(d.loc || []).join('.')}: ${d.msg}`).join('; ')
+          }
           reject(makeError(serverMessage || `AI 服务请求失败（${res.statusCode}）`, 'AI_HTTP_ERROR'))
           return
         }
