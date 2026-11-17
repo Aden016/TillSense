@@ -215,7 +215,7 @@ export function isAiConfigured() {
   return Boolean(String(AI_CONFIG.API_KEY || '').trim())
 }
 
-function requestMessages(question, context, history = []) {
+function requestMessages(question, context) {
   const system = [
     '你是 TillSense 小型门店经营分析助手。',
     '你只能依据 currentContext 中提供的事实回答，不得编造库存、销量、利润或商品。',
@@ -230,14 +230,8 @@ function requestMessages(question, context, history = []) {
     '不需要补货卡片时 cards 返回空数组。'
   ].join('\n')
 
-  const prior = history
-    .filter(m => (m.role === 'user' || m.role === 'assistant') && m.text)
-    .slice(-6)
-    .map(m => ({ role: m.role, content: String(m.text).slice(0, 1200) }))
-
   return [
     { role: 'system', content: system },
-    ...prior,
     {
       role: 'user',
       content: `用户问题：${question}\n\ncurrentContext：${JSON.stringify(context)}`
@@ -245,8 +239,8 @@ function requestMessages(question, context, history = []) {
   ]
 }
 
-/** 调 OpenAI 兼容 Chat Completions 接口，返回原始模型文本。 */
-export function requestAiAnalysis({ question, context, history = [] }) {
+/** 调 OpenAI 兼容 Chat Completions 接口，每次只发送当前问题和最新数据。 */
+export function requestAiAnalysis({ question, context }) {
   if (!isAiConfigured()) {
     return Promise.reject(makeError('请先填写 AI API Key', 'AI_KEY_MISSING'))
   }
@@ -261,7 +255,7 @@ export function requestAiAnalysis({ question, context, history = [] }) {
       },
       data: {
         model: AI_CONFIG.MODEL,
-        messages: requestMessages(question, context, history),
+        messages: requestMessages(question, context),
         temperature: 0.2,
         max_tokens: Number(AI_CONFIG.MAX_TOKENS) || 1200,
         response_format: { type: 'json_object' }
@@ -467,7 +461,7 @@ function shouldRetryAiError(error) {
  * 完整分析流程：正常返回模型结果；空内容/格式异常自动重试一次；
  * 仍失败则回退本地摘要，保证用户始终看到可用文字。
  */
-export async function analyzeBusinessQuestion({ question, context, history = [] }) {
+export async function analyzeBusinessQuestion({ question, context }) {
   let lastError = null
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -475,8 +469,7 @@ export async function analyzeBusinessQuestion({ question, context, history = [] 
         question: attempt === 0
           ? question
           : `${question}\n请重新回答，analysis 必须是非空中文经营分析，cards 必须符合要求。`,
-        context,
-        history
+        context
       })
       return normalizeAiResult(content, context, question)
     } catch (e) {

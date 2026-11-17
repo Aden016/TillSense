@@ -104,6 +104,9 @@ await run('请求：通过 Authorization Bearer 发送 Key，并要求 JSON 结�
       assert.equal(options.header.Authorization, 'Bearer test-demo-key')
       assert.equal(options.data.response_format.type, 'json_object')
       assert.equal(options.data.model, AI_CONFIG.MODEL)
+      assert.equal(options.data.messages.length, 2)
+      assert.equal(options.data.messages[0].role, 'system')
+      assert.equal(options.data.messages[1].role, 'user')
       options.success({
         statusCode: 200,
         data: { choices: [{ message: { content: '{"analysis":"请求成功","cards":[]}' } }] }
@@ -116,6 +119,34 @@ await run('请求：通过 Authorization Bearer 发送 Key，并要求 JSON 结�
       context: { restockCandidates: [] }
     })
     assert.match(content, /请求成功/)
+  } finally {
+    AI_CONFIG.API_KEY = previousKey
+    globalThis.uni = previousUni
+  }
+})
+
+await run('请求隔离：每次只发送当前问题与最新数据，不携带历史回答', async () => {
+  const previousKey = AI_CONFIG.API_KEY
+  const previousUni = globalThis.uni
+  AI_CONFIG.API_KEY = 'test-demo-key'
+  globalThis.uni = {
+    request(options) {
+      assert.equal(options.data.messages.length, 2)
+      assert.ok(options.data.messages[1].content.includes('当前问题'))
+      assert.ok(!JSON.stringify(options.data.messages).includes('上一轮回答'))
+      options.success({
+        statusCode: 200,
+        data: { choices: [{ message: { content: '{"analysis":"本轮独立分析","cards":[]}' } }] }
+      })
+    }
+  }
+  try {
+    const result = await analyzeBusinessQuestion({
+      question: '当前问题',
+      context: { restockCandidates: [] },
+      history: [{ role: 'assistant', text: '上一轮回答' }]
+    })
+    assert.equal(result.analysis, '本轮独立分析')
   } finally {
     AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni
@@ -302,6 +333,10 @@ await run('页面接入：底部 AI 入口、数据读取、文字输出与对�
   assert.ok(page.includes('loadBusinessContext'), 'AI 页面未读取本地经营数据')
   assert.ok(page.includes('analyzeBusinessQuestion'), 'AI 页面未调用完整分析与重试流程')
   assert.ok(page.includes('result.analysis'), 'AI 页面未输出分析文字')
+  assert.ok(!page.includes('问经营，不只看数字'), 'AI 页面顶部介绍框应已移除')
+  const compose = page.slice(page.indexOf('<view class="ai-compose">'), page.indexOf('<pos-nav'))
+  assert.match(compose, /ai-compose__suggest-row[\s\S]*ai-compose__input/, '快捷提问应位于提示词输入框上方')
+  assert.match(compose, /name="arrow-up"/, '发送按钮应使用向上箭头')
 })
 
 await run('补货卡片：携带商品与建议量进入人工确认页，确认后才写库存', () => {

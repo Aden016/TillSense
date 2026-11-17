@@ -13,27 +13,6 @@
     </view>
 
     <view class="ai-body">
-      <view class="ai-intro pos-card">
-        <view class="ai-intro__icon">
-          <pos-icon name="bar-chart-3" :size="18" color="#1D4ED8" />
-        </view>
-        <view class="pos-grow">
-          <view class="ai-intro__title">问经营，不只看数字</view>
-          <view class="ai-intro__desc">我会读取今天、近 7 日和近 30 日的销售、库存、毛利与退货数据，再整理成可执行建议。</view>
-        </view>
-      </view>
-
-      <scroll-view scroll-x class="ai-suggest" :show-scrollbar="false">
-        <view class="ai-suggest__row">
-          <view
-            v-for="q in suggestions"
-            :key="q"
-            class="pos-chip ai-suggest__chip"
-            @click="ask(q)"
-          >{{ q }}</view>
-        </view>
-      </scroll-view>
-
       <view class="ai-chat">
         <view
           v-for="m in messages"
@@ -92,17 +71,29 @@
     </view>
 
     <view class="ai-compose">
-      <input
-        v-model="input"
-        class="ai-compose__input"
-        :disabled="loading"
-        confirm-type="send"
-        placeholder="例如：分析最近7天经营情况"
-        placeholder-class="pos-ph"
-        @confirm="ask()"
-      />
-      <view class="ai-compose__send" :class="{ 'is-disabled': loading || !input.trim() }" hover-class="card-press" @click="ask()">
-        <pos-icon name="arrow-right" :size="18" color="#FFFFFF" />
+      <scroll-view scroll-x class="ai-compose__suggest" :show-scrollbar="false">
+        <view class="ai-compose__suggest-row">
+          <view
+            v-for="q in suggestions"
+            :key="q"
+            class="pos-chip ai-compose__chip"
+            @click="ask(q)"
+          >{{ q }}</view>
+        </view>
+      </scroll-view>
+      <view class="ai-compose__row">
+        <input
+          v-model="input"
+          class="ai-compose__input"
+          :disabled="loading"
+          confirm-type="send"
+          placeholder="例如：分析最近7天经营情况"
+          placeholder-class="pos-ph"
+          @confirm="ask()"
+        />
+        <view class="ai-compose__send" :class="{ 'is-disabled': loading || !input.trim() }" hover-class="card-press" @click="ask()">
+          <pos-icon name="arrow-up" :size="18" color="#FFFFFF" />
+        </view>
       </view>
     </view>
 
@@ -149,10 +140,6 @@ export default {
       const question = String(preset == null ? this.input : preset).trim()
       if (!question) return
 
-      const history = this.messages
-        .filter(m => !m.typing && (m.role === 'user' || m.role === 'assistant'))
-        .map(m => ({ role: m.role, text: m.text }))
-
       this.messages.push(message('user', question))
       this.input = ''
       this.loading = true
@@ -162,7 +149,7 @@ export default {
 
       try {
         const context = await loadBusinessContext()
-        const result = await analyzeBusinessQuestion({ question, context, history })
+        const result = await analyzeBusinessQuestion({ question, context })
         this.removeTyping(typing.id)
         this.messages.push(message('assistant', result.analysis, { cards: result.cards }))
       } catch (e) {
@@ -208,7 +195,7 @@ export default {
 <style lang="scss" scoped>
 .ai-page {
   min-height: 100vh;
-  padding-bottom: calc(224rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(322rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 .ai-mark {
@@ -225,56 +212,7 @@ export default {
 .ai-body {
   display: flex;
   flex-direction: column;
-  gap: 18rpx;
   padding: 0 27rpx;
-}
-.ai-intro {
-  display: flex;
-  gap: 18rpx;
-  padding: 23rpx;
-  background: linear-gradient(135deg, #FFFFFF 0%, #F5F8FF 100%);
-}
-.ai-intro__icon {
-  width: 58rpx;
-  height: 58rpx;
-  border-radius: 19rpx;
-  background: var(--pos-primary-50);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.ai-intro__title {
-  font-size: 29rpx;
-  font-weight: 700;
-  color: var(--pos-ink-900);
-  line-height: 1.4;
-}
-.ai-intro__desc {
-  margin-top: 6rpx;
-  font-size: 25rpx;
-  line-height: 1.55;
-  color: var(--pos-ink-500);
-}
-.ai-suggest {
-  white-space: nowrap;
-}
-.ai-suggest__row {
-  display: flex;
-  gap: 12rpx;
-  padding: 2rpx 2rpx 4rpx;
-}
-.ai-suggest__chip {
-  flex-shrink: 0;
-  position: relative;
-}
-.ai-suggest__chip::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -12rpx;
-  bottom: -12rpx;
 }
 .ai-chat {
   display: flex;
@@ -427,12 +365,39 @@ export default {
   right: 0;
   bottom: calc(108rpx + env(safe-area-inset-bottom));
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 12rpx;
-  padding: 15rpx 27rpx;
+  padding: 12rpx 27rpx 15rpx;
   background: rgba(255, 255, 255, 0.97);
   border-top: 1rpx solid var(--pos-line-soft);
   box-sizing: border-box;
+}
+.ai-compose__suggest {
+  width: 100%;
+  white-space: nowrap;
+}
+.ai-compose__suggest-row {
+  display: flex;
+  gap: 12rpx;
+  padding: 2rpx 2rpx 4rpx;
+}
+.ai-compose__chip {
+  flex-shrink: 0;
+  position: relative;
+}
+.ai-compose__chip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12rpx;
+  bottom: -12rpx;
+}
+.ai-compose__row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  width: 100%;
 }
 .ai-compose__input {
   flex: 1 1 auto;
