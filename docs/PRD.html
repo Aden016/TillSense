@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TillSense 产品需求文档（PRD）</title>
+<style>
+  :root {
+    --paper: #F5F3EE;
+    --bone: #E8E4DD;
+    --ink: #2D2D2D;
+    --ink-500: #6B6B6B;
+    --coal: #0D0D0D;
+    --line: rgba(45,45,45,0.08);
+    --accent: #1D4ED8;
+    --warn: #B45309;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.75;
+    padding: 48px 24px 96px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 34px; letter-spacing: 0.5px; }
+  h2 { font-size: 24px; margin: 56px 0 20px; padding-top: 12px; border-top: 2px solid var(--coal); }
+  h3 { font-size: 18px; margin: 36px 0 12px; }
+  h4 { font-size: 15px; margin: 24px 0 8px; color: var(--ink); }
+  p { margin: 10px 0; }
+  ul, ol { margin: 10px 0 10px 1.6em; }
+  li { margin: 5px 0; }
+  .subtitle { color: var(--ink-500); font-size: 14px; margin-top: 8px; }
+  .meta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+  .meta span {
+    background: #fff; border: 1px solid var(--line); border-radius: 999px;
+    padding: 3px 14px; font-size: 13px; color: var(--ink-500);
+  }
+  .card {
+    background: #fff; border-radius: 12px; padding: 20px 24px;
+    box-shadow: 0 2px 12px rgba(13,13,13,0.05); margin: 16px 0;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(13,13,13,0.05); }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--bone); font-weight: 600; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  code { background: var(--bone); border-radius: 4px; padding: 1px 6px; font-size: 13px; font-family: Consolas, "Courier New", monospace; }
+  .tag { display: inline-block; font-size: 12px; border-radius: 4px; padding: 1px 8px; margin-right: 6px; white-space: nowrap; }
+  .tag.p0 { background: var(--coal); color: #fff; }
+  .tag.p1 { background: var(--bone); color: var(--ink); }
+  .tag.done { background: #DCFCE7; color: #166534; }
+  .tag.tbd { background: #FEF3C7; color: var(--warn); }
+  .tag.fr { background: var(--accent); color: #fff; }
+  .toc { columns: 2; column-gap: 40px; font-size: 14px; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc a:hover { color: var(--accent); }
+  .toc li { break-inside: avoid; }
+  .flow { font-family: Consolas, monospace; font-size: 13px; background: var(--bone); border-radius: 10px; padding: 16px 20px; overflow-x: auto; white-space: pre; line-height: 1.9; margin: 14px 0; }
+  .note { border-left: 3px solid var(--warn); background: #FFFBEB; padding: 10px 16px; border-radius: 0 8px 8px 0; font-size: 14px; margin: 14px 0; }
+  .mute { color: var(--ink-500); font-size: 13px; }
+  strong.term { font-weight: 600; }
+  .anchor { scroll-margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>TillSense 产品需求文档</h1>
+  <p class="subtitle">Product Requirements Document · 单机自用安卓收银台 App</p>
+  <div class="meta">
+    <span>版本 1.0</span><span>日期 2026-11-17</span><span>状态 已实现功能整理（用于评审与验收对齐）</span>
+  </div>
+</header>
+
+<!-- ============ 目录 ============ -->
+<nav class="card">
+  <h4 style="margin-top:0">目录 Contents</h4>
+  <ul class="toc">
+    <li><a href="#bg">1. 背景与目标</a></li>
+    <li><a href="#contract">2. 产品契约</a></li>
+    <li><a href="#scope">3. 范围</a></li>
+    <li><a href="#objects">4. 对象与状态模型</a></li>
+    <li><a href="#fr">5. 功能需求</a></li>
+    <li><a href="#fr01">FR-01 扫码收银</a></li>
+    <li><a href="#fr02">FR-02 结算收款</a></li>
+    <li><a href="#fr03">FR-03 退货与作废</a></li>
+    <li><a href="#fr04">FR-04 挂单</a></li>
+    <li><a href="#fr05">FR-05 商品档案与库存</a></li>
+    <li><a href="#fr06">FR-06 采购入库与批次</a></li>
+    <li><a href="#fr07">FR-07 低库存与保质期预警</a></li>
+    <li><a href="#fr08">FR-08 数据导入导出</a></li>
+    <li><a href="#fr09">FR-09 经营统计</a></li>
+    <li><a href="#fr10">FR-10 经营建议卡片</a></li>
+    <li><a href="#fr11">FR-11 AI 经营助手</a></li>
+    <li><a href="#fr12">FR-12 赊账本</a></li>
+    <li><a href="#fr13">FR-13 供应商</a></li>
+    <li><a href="#fr14">FR-14 敏感操作日志</a></li>
+    <li><a href="#fr15">FR-15 小票图片分享</a></li>
+    <li><a href="#rules">6. 共享规则</a></li>
+    <li><a href="#tbd">7. 待确认问题</a></li>
+  </ul>
+</nav>
+
+<!-- ============ 1 背景与目标 ============ -->
+<h2 id="bg" class="anchor">1. 背景与目标</h2>
+
+<h3>1.1 背景</h3>
+<p>产品面向<strong class="term">个人小店的店主本人</strong>（便利店/杂货类小生意）。当前的收银与经营方式无法满足三个基本诉求：</p>
+<ul>
+  <li><strong>算不准</strong>：人工算价慢且易错，尤其涉及称重商品、整单折扣、找零时；</li>
+  <li><strong>记不住</strong>：卖了多少、剩多少库存、赚了多少毛利，全靠事后回忆或手工记录；</li>
+  <li><strong>看不见</strong>：什么快卖完、什么滞销、今天是否够本，没有任何自动提醒。</li>
+</ul>
+<p>市面收银 SaaS 需要持续付费、依赖联网与账号体系，与"自用、离线、免费"的前提不符。产品决策为：<strong>安装在店主自己安卓手机上的单机 App</strong>，本地开发、真机调试、离线打包 APK，不接支付接口、不设后端，全部数据保存在手机本地 SQLite（SQLite Structured Query Language，嵌入式关系数据库）。</p>
+
+<h3>1.2 目标（可观察结果）</h3>
+<ul>
+  <li>一笔购物从扫码加购到完成记账全程离线可用，不依赖网络；</li>
+  <li>结算成功后库存自动扣减、毛利随订单固化，无需手工记账；</li>
+  <li>店主每天打开"经营"页即可看到营业额、毛利、订单数、客单价等汇总，无需自行计算；</li>
+  <li>低库存、临期、滞销、保本未达成等经营风险在首页建议卡片中主动可见。</li>
+</ul>
+
+<!-- ============ 2 产品契约 ============ -->
+<h2 id="contract" class="anchor">2. 产品契约</h2>
+<table>
+  <tr><th style="width:120px">要素</th><th>定义</th></tr>
+  <tr><td>主用户</td><td>小店经营者（店主本人）。单角色、单设备、单账号体系为空：无登录、无权限区分，所有操作均视为店主本人发起。</td></tr>
+  <tr><td>触发</td><td>① 顾客选购完成，店主为其结账；② 店主进货、整理商品档案；③ 店主查看经营数据或询问 AI 助手。</td></tr>
+  <tr><td>核心任务</td><td>扫码/快捷键加购 → 结算并选择支付方式 → 系统落订单、扣库存、固化毛利。</td></tr>
+  <tr><td>完成条件</td><td>订单写入本地库且状态为 <code>ok</code>、对应商品库存扣减完成、购物车清空、统计口径随之更新。</td></tr>
+  <tr><td>信任边界</td><td><strong>App 只记账，不收款</strong>：现金/微信/支付宝的实际收款在 App 外完成，App 内的"支付方式"仅是记账标记。赊账是唯一由 App 内部追踪债权的方式（见 FR-12）。</td></tr>
+</table>
+
+<!-- ============ 3 范围 ============ -->
+<h2 id="scope" class="anchor">3. 范围</h2>
+
+<h3>3.1 P0 主链路（Smallest Complete Journey）</h3>
+<div class="flow">顾客选购 → 扫码/快捷商品键加购（未知条码→现场建档）
+       → 购物车调整（数量/改价/称重/折扣/抹零）
+       → 结算：库存二次校验 → 选择支付方式（现金含找零计算）→ 落单扣库存
+       → 小票图片可保存/转发；统计页口径更新</div>
+<p>恢复路径：结算事务失败自动回滚、购物车保留；误操作通过退货/作废冲减（FR-03）；临时不结的顾客使用挂单（FR-04）。</p>
+
+<h3>3.2 功能分级总览</h3>
+<table>
+  <tr><th>编号</th><th>能力</th><th>级别</th><th>状态</th></tr>
+  <tr><td>FR-01</td><td>扫码收银（连续扫码、快捷键、称重、手输码）</td><td><span class="tag p0">P0</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-02</td><td>结算收款（支付记账、找零、折扣/抹零/改价）</td><td><span class="tag p0">P0</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-03</td><td>退货与作废（整单/单商品，库存回加、报表冲减）</td><td><span class="tag p0">P0</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-04</td><td>挂单</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-05</td><td>商品档案与库存（建档、编辑、停售、分类货架）</td><td><span class="tag p0">P0</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-06</td><td>采购入库与批次进价</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-07</td><td>低库存与保质期预警</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-08</td><td>CSV 导入导出</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-09</td><td>经营统计（日/周/月结、毛利排行、保本、目标）</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-10</td><td>经营建议卡片</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-11</td><td>AI 经营助手（问答 + 补货建议卡）</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-12</td><td>赊账本</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-13</td><td>供应商记录</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span></td></tr>
+  <tr><td>FR-14</td><td>敏感操作日志</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span>（查询界面 <span class="tag tbd">TBD</span>）</td></tr>
+  <tr><td>FR-15</td><td>小票图片分享</td><td><span class="tag p1">P1</span></td><td><span class="tag done">已实现</span></td></tr>
+</table>
+
+<h3>3.3 明确不做（Non-goals）</h3>
+<ul>
+  <li>多设备同步、云端备份、用户/账号体系；</li>
+  <li>真实支付对接（微信/支付宝收款码由店主在 App 外自行出示）；</li>
+  <li>小票打印机对接；上架应用商店；iOS 端；</li>
+  <li>横屏收银模式、手电筒自动补光（列入待确认问题，见第 7 节）。</li>
+</ul>
+
+<!-- ============ 4 对象与状态模型 ============ -->
+<h2 id="objects" class="anchor">4. 对象与状态模型</h2>
+<p>所有对象存于手机本地 SQLite（库名 <code>tillsense.db</code>），无服务端。以下为业务对象及其状态生命周期，是全文档的唯一定义来源。</p>
+
+<table>
+  <tr><th>对象</th><th>说明</th><th>状态 / 生命周期</th></tr>
+  <tr>
+    <td><strong>商品</strong><br><span class="mute">Product</span></td>
+    <td>条码唯一标识的商品档案。含售价、成本价、库存、低库存阈值、单位类型（件数/称重）、分类、货架号、秤码编码、保质期到期日。</td>
+    <td><code>在售</code>（is_active=1）↔ <code>停售</code>（is_active=0）。有销售记录的商品不允许物理删除，只能停售并保留历史明细引用；无销售记录可物理删除。</td>
+  </tr>
+  <tr>
+    <td><strong>订单</strong><br><span class="mute">Order</span></td>
+    <td>一次结算产生的单据。含实收合计、成本合计、支付方式、件数、整单优惠、创建时间。</td>
+    <td><code>ok</code>（正常）→ <code>refunded</code>（整单退或全部明细退完）｜<code>void</code>（作废）。仅 <code>ok</code> 可发起退/废；统计只计 <code>ok</code>。</td>
+  </tr>
+  <tr>
+    <td><strong>订单明细</strong><br><span class="mute">Order Item</span></td>
+    <td>订单内逐商品行，记录成交时商品名/价格/成本/原价的<strong>快照</strong>与数量。</td>
+    <td>不可修改；被单商品退货时累计退款数量增长，全部退完驱动订单转 <code>refunded</code>。</td>
+  </tr>
+  <tr>
+    <td><strong>退货记录</strong><br><span class="mute">Refund</span></td>
+    <td>单商品退货行（数量、金额、成本）。整单退/作废不写本表，仅改订单状态。</td>
+    <td>只增不改；用于统计冲减。</td>
+  </tr>
+  <tr>
+    <td><strong>赊账</strong><br><span class="mute">Credit Ledger</span></td>
+    <td>一笔欠款，一次结算（或手工登记）一行。</td>
+    <td><code>open</code>（未还）→ <code>settled</code>（结清，记录结清时间）。仅 <code>open</code> 可收款（条件更新防重复）；退款联动冲减减到 0 自动结清。按"整行结清"口径，不做部分还款行。</td>
+  </tr>
+  <tr>
+    <td><strong>挂单</strong><br><span class="mute">Hold</span></td>
+    <td>暂存未结算的购物车快照（JSON 序列化）。</td>
+    <td>创建 → 取单（载入结算页，收款成功后删除）｜长按删除（二次确认）。</td>
+  </tr>
+  <tr>
+    <td><strong>进货批次</strong><br><span class="mute">Purchase</span></td>
+    <td>一次入库记录：数量、进价、供应商、时间。同一商品可有多个批次、进价可变。</td>
+    <td>只增不改；商品编辑页展示最近 5 次进价。</td>
+  </tr>
+  <tr>
+    <td><strong>操作日志</strong><br><span class="mute">Op Log</span></td>
+    <td>改价、退货、作废、入库、赊账、收款、盘点等敏感操作的留痕（动作、对象、详情、时间）。</td>
+    <td>随业务事务同步写入，只增不改。</td>
+  </tr>
+  <tr>
+    <td><strong>供应商</strong><br><span class="mute">Supplier</span></td>
+    <td>进货来源，按累计进货额汇总展示。</td>
+    <td>随进货记录累积。</td>
+  </tr>
+</table>
+
+<!-- ============ 5 功能需求 ============ -->
+<h2 id="fr" class="anchor">5. 功能需求</h2>
+<p class="mute">本章为文档核心。每项能力定义目的、触发、处理规则与结果/状态变化；共享规则（金额运算、快照、统计口径等）统一定义于第 6 节，各节只引用不重复。</p>
+
+<h3 id="fr01" class="anchor">FR-01 扫码收银</h3>
+<p><span class="tag fr">FR-01</span><strong>目的</strong>：店主在收银页把顾客购买的商品快速、零歧义地加入购物车并算价，支持"扫一个加一个"的连续作业节奏。</p>
+
+<h4>触发与入口</h4>
+<ul>
+  <li><strong>摄像头扫码</strong>：点击收银页大按钮调起系统原生扫码（uni.scanCode），免费、不依赖第三方插件；</li>
+  <li><strong>快捷商品键</strong>：矿泉水、塑料袋、打火机等高频商品做成大按钮，一键加购，不扫码；</li>
+  <li><strong>手动输码</strong>：扫码失败或条码模糊时手动输入条码查询。</li>
+</ul>
+
+<h4>处理规则</h4>
+<ul>
+  <li><strong>连续扫码累加</strong>：命中商品档案（在售）→ 购物车该商品数量 +1（无则新增一行）；同码反复扫码自动累加；</li>
+  <li><strong>未知条码建档</strong>：未命中 → 跳转新建商品页，条码号自动预填，现场完成建档（FR-05）后加入购物车；</li>
+  <li><strong>称重商品</strong>：手动输入重量（按斤）算价；支持解析<strong>称重条码</strong>——13 位前缀 2 的克重码，商品档案填写"秤码编码"关联后，扫码直接带重量加购。<span class="tag tbd">TBD</span> 金额内嵌条码待真机按秤型扩展；</li>
+  <li><strong>库存不足提示</strong>：购物车中"库存小于购物车数量"的商品标红提示（称重商品不参与库存管理，不标红），结算时统一拦截（FR-02）；</li>
+  <li><strong>反馈</strong>：加购成功给出确认反馈。<span class="tag tbd">TBD</span> 声音/震动反馈待补；扫码取消/失败静默返回，不弹错误；</li>
+  <li>扫码无手电筒入口。<span class="tag tbd">TBD</span> 暗光补光依赖原生扫码界面自带闪光灯，待真机确认。</li>
+</ul>
+
+<h4>结果与状态变化</h4>
+<p>购物车列表实时更新（商品名、单价、数量可 +/−/手输、行小计、删除），底部合计金额随之重算（规则 R1）。此阶段不写库；仅结算（FR-02）落库。</p>
+
+<h3 id="fr02" class="anchor">FR-02 结算收款</h3>
+<p><span class="tag fr">FR-02</span><strong>目的</strong>：把购物车转成一笔正式订单：校验库存、记账收款方式、留优惠与改价痕迹，并原子地完成落单与扣库存。</p>
+
+<h4>触发</h4>
+<p>收银页点击"去结算"；或挂单取单载入结算页。</p>
+
+<h4>处理规则</h4>
+<ul>
+  <li><strong>库存二次校验</strong>：结算时逐行校验库存 ≥ 数量，不足则拦截并列出商品清单（称重商品跳过，规则 R4），店主调整后重试；</li>
+  <li><strong>支付方式记账</strong>：现金 / 微信 / 支付宝 / 赊账 四选一，仅记账标记，不接任何支付接口。选择<strong>赊账</strong>时必须填写客户名，结算后自动记入赊账本（FR-12）并立即提醒；</li>
+  <li><strong>现金找零</strong>：输入顾客支付金额，自动计算找零，大字号显示，便于口头报数；</li>
+  <li><strong>优惠与改价</strong>：支持整单折扣、抹零、单商品改价；改价留日志（规则 R6）且记录原价（order_items.price_orig），整单优惠计入订单 discount_total；</li>
+  <li><strong>金额与库存落库</strong>：按规则 R1/R2/R5 生成订单 + 明细快照 + 库存扣减，全部包进单个 SQLite 事务；</li>
+  <li>优惠后金额必须 &gt; 0，否则拒绝结算。</li>
+</ul>
+
+<h4>结果与状态变化</h4>
+<ul>
+  <li>订单落库（status=<code>ok</code>）、明细快照写入、库存扣减、（赊账时）赊账行写入——一个事务内完成；</li>
+  <li>成功后购物车清空、提示完成、可生成小票（FR-15）；任何一步失败整体回滚，购物车保留不丢；</li>
+  <li>挂单取单场景：确认收款成功后才删除对应挂单记录。</li>
+</ul>
+
+<h4>异常</h4>
+<table>
+  <tr><th>场景</th><th>处理</th></tr>
+  <tr><td>购物车为空提交</td><td>拒绝生成订单</td></tr>
+  <tr><td>库存不足</td><td>拦截并列出缺货商品，不落单</td></tr>
+  <tr><td>事务中途失败</td><td>回滚，购物车保留，可重试</td></tr>
+  <tr><td>赊账未填客户名</td><td>拦截并提示</td></tr>
+  <tr><td>优惠后金额 ≤ 0</td><td>拦截并提示</td></tr>
+</table>
+
+<h3 id="fr03" class="anchor">FR-03 退货与作废</h3>
+<p><span class="tag fr">FR-03</span><strong>目的</strong>：为记错、退换货提供可靠的冲减手段，保证库存与报表回到正确口径。</p>
+
+<h4>触发</h4>
+<p>经营统计页「订单记录」进入订单详情；仅 <code>status=ok</code> 的订单可操作（状态条件更新防重复操作）。</p>
+
+<h4>处理规则</h4>
+<ul>
+  <li><strong>整单退货</strong>：订单 <code>ok</code> → <code>refunded</code>；不写 refunds 表；固定商品（非称重）按剩余数量回加库存；</li>
+  <li><strong>整单作废</strong>：订单 <code>ok</code> → <code>void</code>，处理口径同整单退货；</li>
+  <li><strong>单商品退货</strong>：写入 refunds 行（数量、金额、成本）；固定商品回加库存；该订单全部明细退完后订单自动转 <code>refunded</code>；退货数量不得超过剩余可退数量（qty − 已退数量）；</li>
+  <li>称重商品退货<strong>只冲金额/状态，不回库存</strong>（散称库存不精确管理，规则 R4）；</li>
+  <li><strong>赊账单联动</strong>：赊账单退款联动冲减对应 open 欠款，减到 0 自动结清；欠款已结清（钱已实际收取）的整单退/作废补写现金口径 refunds 行，防止统计虚增（详见 FR-12 与规则 R3）。</li>
+</ul>
+
+<h4>结果与状态变化</h4>
+<p>订单状态按上表流转；统计页与建议页自动按冲减后口径展示（规则 R3）；每次退/废写入操作日志（规则 R6）。</p>
+
+<h3 id="fr04" class="anchor">FR-04 挂单</h3>
+<p><span class="tag fr">FR-04</span><strong>目的</strong>：当前顾客暂时不结（拿东西、等付款），把购物车暂存起来，让收银台立刻腾给下一位顾客。</p>
+<ul>
+  <li><strong>挂单</strong>：结算前可将购物车整单暂存，记录商品、数量与合计金额；</li>
+  <li><strong>取单</strong>：挂单列表点击即载入结算页继续走 FR-02；数据损坏的挂单拒绝载入并提示；</li>
+  <li><strong>删除</strong>：长按删除，弹窗二次确认（删除后不可恢复）；</li>
+  <li><strong>结清</strong>：取单订单收款成功后，对应挂单自动删除。</li>
+</ul>
+
+<h3 id="fr05" class="anchor">FR-05 商品档案与库存</h3>
+<p><span class="tag fr">FR-05</span><strong>目的</strong>：维护商品主数据——名称、条码、价格、库存、分类等，是收银、统计、预警的数据基础。</p>
+
+<h4>新建/编辑字段</h4>
+<table>
+  <tr><th>字段</th><th>必填</th><th>说明</th></tr>
+  <tr><td>条码</td><td>是</td><td>唯一。提交时查重并提示重复；扫码建档时自动预填，可手动修改</td></tr>
+  <tr><td>名称</td><td>是</td><td>购物车与报表展示名</td></tr>
+  <tr><td>售价 / 成本价</td><td>售价必填</td><td>成本价默认 0，用于毛利计算</td></tr>
+  <tr><td>库存数</td><td>是</td><td>称重商品无精确库存（规则 R4）</td></tr>
+  <tr><td>低库存阈值</td><td>否</td><td>默认 5，触发 FR-07 低库存标红</td></tr>
+  <tr><td>单位类型</td><td>是</td><td>件数（fixed）/ 称重（weight），决定结算与库存口径（规则 R4）</td></tr>
+  <tr><td>秤码编码</td><td>否</td><td>称重条码关联用</td></tr>
+  <tr><td>到期日期</td><td>否</td><td>食品类保质期，触发 FR-07 临期提醒</td></tr>
+  <tr><td>分类 / 货架号</td><td>否</td><td>商品页按分类分组、搜索支持分类，便于找货</td></tr>
+</table>
+<p><span class="tag tbd">TBD</span> 建档时拍摄商品照片：待补。</p>
+
+<h4>规则</h4>
+<ul>
+  <li><strong>快速建档</strong>：扫码未命中直接弹新建商品，填完保存后回到收银流程；</li>
+  <li><strong>手动补库</strong>：编辑页可直接加减库存（快捷盘点入口）；盘点操作留日志（规则 R6）；</li>
+  <li><strong>删除</strong>：有销售记录的商品仅可停售（隐藏，保留历史引用），无销售记录可物理删除；</li>
+  <li>商品列表：名称搜索、按分类分组展示，库存告急与临期商品带醒目标识。</li>
+</ul>
+
+<h3 id="fr06" class="anchor">FR-06 采购入库与批次进价</h3>
+<p><span class="tag fr">FR-06</span><strong>目的</strong>：把"进货"变成可追溯的记录，让毛利计算能跟上进价变化。</p>
+<ul>
+  <li><strong>入库</strong>：商品卡「入库」按钮，记录进货数量与进价，库存即时增加；可填供应商（FR-13）；</li>
+  <li><strong>批次留痕</strong>：每次入库独立成批次（purchases 表），同一商品不同批次进价可不同；商品编辑页显示最近 5 次进价，便于核价；</li>
+  <li><strong>毛利口径</strong>：order_items 逐单快照成交时成本（规则 R2），毛利排行使用快照成本，不受后续改价影响；</li>
+  <li>入库操作写入操作日志（规则 R6）。</li>
+</ul>
+
+<h3 id="fr07" class="anchor">FR-07 低库存与保质期预警</h3>
+<p><span class="tag fr">FR-07</span><strong>目的</strong>：在库存或食品保质期出问题之前主动提示，而不是事后发现。</p>
+<ul>
+  <li><strong>低库存</strong>：<code>stock ≤ low_stock_threshold</code> 的商品在商品列表标红；首页/建议页汇总提示"n 件商品库存不足"；</li>
+  <li><strong>临期</strong>：录入到期日期的商品按 7 天临期线计算——当天到期即视为过期；临期商品卡带临期标，建议页合并提示"n 件已过期、n 件临期"；</li>
+  <li>预警均为规则计算（非智能预测），无数据则不产出文案，不凑条数。</li>
+</ul>
+
+<h3 id="fr08" class="anchor">FR-08 数据导入导出</h3>
+<p><span class="tag fr">FR-08</span><strong>目的</strong>：商品多时从电脑批量建档；关键数据可定期导出到电脑留存。</p>
+<ul>
+  <li><strong>CSV 批量导入</strong>：商品页「导入导出」入口；按条码 upsert（存在则更新、不存在则新建），<strong>不覆盖已有库存</strong>；</li>
+  <li><strong>CSV 导出</strong>：商品、库存、订单分别导出，CSV 带 BOM 兼容中文，Excel 可直接打开；导出入口集中在「数据导出」页。</li>
+</ul>
+
+<h3 id="fr09" class="anchor">FR-09 经营统计</h3>
+<p><span class="tag fr">FR-09</span><strong>目的</strong>：店主打开"经营"页就能回答"今天/这周/这个月卖了多少、赚了多少、什么好卖、今天够不够本"。</p>
+
+<h4>时间范围</h4>
+<p>今日 / 本周（周一起）/ 本月（1 号起）/ 近 7 日 / 近 30 日，按本地时区自然日计算（规则 R7）。</p>
+
+<h4>指标与口径</h4>
+<table>
+  <tr><th>指标</th><th>定义</th><th>口径</th></tr>
+  <tr><td>营业额</td><td>实收合计</td><td>status=ok 订单 − 单商品退款 + 已还款赊账（规则 R3）</td></tr>
+  <tr><td>毛利</td><td>营业额 − 成本</td><td>基于明细快照成本（规则 R2），退款按退款成本冲减</td></tr>
+  <tr><td>订单数 / 销售件数</td><td>订单行数 / Σ件数</td><td>仅 status=ok</td></tr>
+  <tr><td>客单价</td><td>营业额 ÷ 订单数</td><td>分位整算</td></tr>
+  <tr><td>连带率</td><td>销售件数 ÷ 订单数</td><td>保留 1 位小数</td></tr>
+  <tr><td>支付方式汇总</td><td>按 pay_type 分组</td><td>按金额降序</td></tr>
+  <tr><td>保本营业额</td><td>固定开支 ÷ 平均毛利率</td><td>固定开支存设置；无销售额或毛利率非正时不估算（显示不可估）</td></tr>
+  <tr><td>日目标进度</td><td>今日营业额 ÷ 日目标</td><td>进度封顶 100%；目标设 0 即隐藏进度条；长按进度条改目标</td></tr>
+</table>
+
+<h4>榜单与工具</h4>
+<ul>
+  <li><strong>毛利排行</strong>：按商品聚合毛利降序 TOP5；<strong>亏本畅销警示</strong>：销量 ≥ 5（件/斤）且毛利 ≤ 0 的商品点名提示；</li>
+  <li><strong>畅销/滞销榜</strong>：按销量与库存周转排序；滞销 = 窗口内无销量的在售商品；</li>
+  <li><strong>利润计算器</strong>：输入售价与进价，即时算毛利率与保本销量，纯计算不入库；</li>
+  <li><strong>订单记录</strong>：订单明细列表，FR-03 退/废的唯一入口。</li>
+</ul>
+
+<h3 id="fr10" class="anchor">FR-10 经营建议卡片</h3>
+<p><span class="tag fr">FR-10</span><strong>目的</strong>：首页直接给出"现在该做什么"的具体提醒，店主不用逐页翻数据。</p>
+<ul>
+  <li>建议由规则拼接生成，每条对应一个明确动作，无数据不产出：低库存补货、滞销促销、畅销保持备货、保本未达成（差距金额）、亏本畅销查价、过期/临期处理；</li>
+  <li>建议页可从提醒跳转到对应处理入口（如低库存直接补货、商品页看临期标）。</li>
+</ul>
+
+<h3 id="fr11" class="anchor">FR-11 AI 经营助手</h3>
+<p><span class="tag fr">FR-11</span><strong>目的</strong>：店主用自然语言问经营问题（"该补什么货？""最近生意怎么样？"），得到基于真实本地数据的简短分析与可执行的补货卡片。</p>
+
+<h4>处理规则</h4>
+<ul>
+  <li><strong>本地数据快照</strong>：提问时从本地库构建经营快照——今日/近7日/近30日指标、畅销 TOP、低库存、滞销、补货候选；<strong>补货候选与建议数量完全由本地规则计算</strong>（目标库存 = max(阈值+1, 日均销量×7 向上取整)；建议量 = 目标 − 当前库存；按紧急度与可售天数排序）；</li>
+  <li><strong>模型职责受限</strong>：模型只生成 ≤120 字的中文分析（一句结论 + 2–3 个要点，仅引用快照中最关键数据），并从补货候选中挑选商品生成补货卡片（≤3 张）；<strong>不得编造商品、库存、销量、利润</strong>；超出经营范围的问题只回复一句拒绝说明；</li>
+  <li><strong>本地校验纠正</strong>：模型返回经本地校验——补货卡片只能引用快照中存在的商品，商品/库存/建议数量以本地数据为准覆盖模型输出；非补货类问题（本地关键词判定）一律不给卡片；用户问补货但模型漏卡时，本地补一张首选规则卡片；</li>
+  <li><strong>一键补货</strong>：补货卡片可直接执行入库事务，成功后卡片状态更新为已完成（显示实际入库量与新库存）；</li>
+  <li><strong>兜底</strong>：空内容/格式异常/网关 502–504 自动重试一次；仍失败则回退为本地生成的经营摘要（保证始终有可读文字），并注明已切换本地分析；未配置 API Key 时提示先配置。</li>
+</ul>
+
+<h4>结果与状态变化</h4>
+<p>问答与卡片为会话内展示；补货入库按 FR-06 落库；问答结果可本地缓存（补货建议结果键），不依赖网络即可查看最近一次结果。</p>
+
+<div class="note"><strong>风险提示</strong>：当前 AI 接口 Key 明文写在 App 配置中（演示用途）。该设计意味着拿到安装包即可提取 Key——仅适用于比赛演示场景，演示后应在服务商后台删除 Key 并重新构建不含 Key 的安装包；是否改为用户自行填写 Key 的设置项，见第 7 节待确认问题。</div>
+
+<h3 id="fr12" class="anchor">FR-12 赊账本</h3>
+<p><span class="tag fr">FR-12</span><strong>目的</strong>：把"谁欠我多少钱"变成明确可查、可收、可冲减的本地债权台账。</p>
+<ul>
+  <li><strong>记账</strong>：结算选赊账支付必填客户名，自动记一笔欠款（关联订单号）；赊账本页也可手工登记历史欠款；</li>
+  <li><strong>提醒</strong>：赊账结算完成后立即提醒；赊账本页按客户分组展示欠款总览（未还笔数与总额，按未还金额降序）；</li>
+  <li><strong>收款</strong>：仅 <code>open</code> 状态可收款（条件更新防重复收款），收讫置 <code>settled</code> 并记录时间；按"整单结清"口径，不支持部分还款行；</li>
+  <li><strong>退款联动</strong>：赊账单退款冲减 open 欠款（减到 0 自动结清）；已结清欠款的整单退/作废补写现金口径退款记录，保证统计不虚增（规则 R3）；</li>
+  <li><strong>统计口径</strong>：赊账单采用现金口径——下单不计营业额，还款（settled_at）发生时计入（规则 R3）；</li>
+  <li>赊账记账与收款均写操作日志（规则 R6）。</li>
+</ul>
+
+<h3 id="fr13" class="anchor">FR-13 供应商</h3>
+<p><span class="tag fr">FR-13</span><strong>目的</strong>：知道每家供应商进了多少货，进货时好比较与追溯。</p>
+<ul>
+  <li>入库时可填供应商（FR-06）；供应商页按累计进货额汇总展示。</li>
+</ul>
+
+<h3 id="fr14" class="anchor">FR-14 敏感操作日志</h3>
+<p><span class="tag fr">FR-14</span><strong>目的</strong>：改价、退货、作废、赊账、收款、入库、盘点等动作留痕，事后可查"谁在什么时候动了什么"。</p>
+<ul>
+  <li>日志随业务事务同步写入（同一事务，不存在业务成功而日志缺失）；记录动作、对象、详情、时间；</li>
+  <li><span class="tag tbd">TBD</span> 日志查询界面待按需补充（数据已留痕，仅缺查看入口）。</li>
+</ul>
+
+<h3 id="fr15" class="anchor">FR-15 小票图片分享</h3>
+<p><span class="tag fr">FR-15</span><strong>目的</strong>：给顾客一张"凭证"或留一张记账凭据，不依赖打印机。</p>
+<ul>
+  <li>结算成功后生成小票图片；可保存到相册，或预览后长按转发（如微信）；</li>
+  <li>小票为图片而非打印格式，展示商品明细、优惠与实收金额。</li>
+</ul>
+
+<!-- ============ 6 共享规则 ============ -->
+<h2 id="rules" class="anchor">6. 共享规则</h2>
+<p>以下规则为全文档唯一定义来源，各功能节只引用编号，不重复定义。</p>
+
+<h3>R1 金额与数值运算</h3>
+<ul>
+  <li>界面输入与展示保留两位小数；</li>
+  <li>所有计算（合计、毛利、找零、优惠）先把元转为整数"分"（×100 四舍五入）做整数运算，避免浮点误差，存库前转回元；</li>
+  <li>称重行金额 = 单价分 × 斤数后四舍五入；件数行金额 = 单价分 × 件数。</li>
+</ul>
+
+<h3>R2 成交快照口径</h3>
+<ul>
+  <li>order_items 逐单记录成交时商品名、售价、成本价（及改价前的原价）；</li>
+  <li>毛利在订单写入时固化，统计直接聚合快照，不受后续改价、调进价影响；</li>
+  <li>毛利排行使用快照成本，而非商品档案当前成本。</li>
+</ul>
+
+<h3>R3 统计口径（现金口径）</h3>
+<ul>
+  <li>统计与建议只计入 <code>status='ok'</code> 订单；</li>
+  <li>单商品退货经 refunds 表冲减营业额与毛利（按退款行金额/成本）；整单退/作废不写 refunds，通过订单状态自然排除；</li>
+  <li><strong>赊账现金口径</strong>：赊账单下单不计营业额，还款（结清时间）发生时按收款时间计入；避免"账面营业额"与"实际到手现金"混叠；</li>
+  <li>时间窗口为本地时区自然日（规则 R7）。</li>
+</ul>
+
+<h3>R4 称重商品</h3>
+<ul>
+  <li>称重商品（unit_type=weight）不参与库存管理：结算不扣库存、退货不回库存、不参与库存不足校验与低库存预警；</li>
+  <li>行金额按重量（斤）计算（规则 R1）；退货数量可为小数（按斤）。</li>
+</ul>
+
+<h3>R5 事务原子性</h3>
+<ul>
+  <li>结算、退货、作废、赊账记账/收款、补货入库等一切写操作包进单个 SQLite 事务；</li>
+  <li>任何一步失败整体回滚，业务状态与操作日志要么同时生效、要么同时不生效。</li>
+</ul>
+
+<h3>R6 敏感操作留痕</h3>
+<ul>
+  <li>改价、退货、作废、盘点、入库、赊账记账、赊账收款等操作随事务写入操作日志（动作、对象、详情、时间）；</li>
+  <li>日志只增不改、不删除。</li>
+</ul>
+
+<h3>R7 时间窗口</h3>
+<ul>
+  <li>今日 = 当日 00:00 起；本周 = 本周一 00:00 起（周日回退到上周一）；本月 = 1 号 00:00 起；近 N 日 = 含今天共 N 个自然日；</li>
+  <li>均为本地时区自然日，不是滚动 24 小时。</li>
+</ul>
+
+<h3>R8 删除与停售</h3>
+<ul>
+  <li>有销售记录的商品不可物理删除，仅停售（列表隐藏、不可再加购），保留历史明细引用与统计完整性；</li>
+  <li>无销售记录的商品可物理删除。</li>
+</ul>
+
+<!-- ============ 7 待确认问题 ============ -->
+<h2 id="tbd" class="anchor">7. 待确认问题（Open Questions）</h2>
+<table>
+  <tr><th>#</th><th>问题</th><th>影响</th><th>当前状态</th></tr>
+  <tr><td>1</td><td>扫码/加购的声音与震动反馈</td><td>FR-01 作业节奏体验</td><td><span class="tag tbd">TBD</span> 待补</td></tr>
+  <tr><td>2</td><td>扫码手电筒补光与模糊码重扫</td><td>FR-01 暗光/磨损条码场景兜底</td><td><span class="tag tbd">TBD</span> 手电筒依赖原生扫码界面，待真机确认；模糊码重扫未实现</td></tr>
+  <tr><td>3</td><td>建档拍摄商品照片</td><td>FR-05 商品卡辨识度</td><td><span class="tag tbd">TBD</span> 待补</td></tr>
+  <tr><td>4</td><td>金额内嵌称重条码</td><td>FR-01 支持更多秤型</td><td><span class="tag tbd">TBD</span> 待真机按实际秤型扩展</td></tr>
+  <tr><td>5</td><td>操作日志查询界面</td><td>FR-14 日志可查性</td><td><span class="tag tbd">TBD</span> 数据已留痕，查询入口待按需补</td></tr>
+  <tr><td>6</td><td>AI API Key 的存放方式</td><td>FR-11 安全性与分发</td><td><span class="tag tbd">TBD</span> 当前明文内置（演示用），是否改为设置页由用户填写待定；演示后必须删除现 Key</td></tr>
+  <tr><td>7</td><td>横屏收银模式</td><td>支架收银场景</td><td><span class="tag tbd">TBD</span> 未开始，属脑洞扩展</td></tr>
+  <tr><td>8</td><td>批次 A–D 全部功能的真机验收</td><td>整体交付质量</td><td><span class="tag tbd">TBD</span> 按 docs/offline-packaging.md 验收清单执行</td></tr>
+</table>
+
+<p class="mute" style="margin-top:32px">— 文档基于 2026-11-05 设计稿、Feature.md 功能清单与已实现代码口径整理；标记 [TBD] 项为未决或待验收事项，其余行为均为当前实现事实。—</p>
+
+</div>
+</body>
+</html>

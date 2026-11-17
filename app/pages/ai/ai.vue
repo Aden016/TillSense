@@ -25,7 +25,8 @@
           </view>
           <view class="ai-msg__col">
             <view class="ai-bubble" :class="{ 'ai-bubble--loading': m.typing }">
-            <text class="ai-text">{{ m.text }}</text>
+            <rich-text v-if="m.role === 'assistant'" class="ai-text" :nodes="analysisNodes(m.text)"></rich-text>
+            <text v-else class="ai-text">{{ m.text }}</text>
             <view
               v-for="c in m.cards || []"
               :key="c.productId"
@@ -121,6 +122,54 @@ function message(role, text, extra = {}) {
   return { id: nextMessageId++, role, text, cards: [], ...extra }
 }
 
+/* ===== AI 回答的轻量 Markdown 渲染 =====
+   模型可能输出 **加粗**、- 分点、1. 编号等符号；纯文本展示会漏出星号井号。
+   这里转成 rich-text 节点：加粗走真实 Bold 字重，分点悬挂缩进，编号保留原样。
+   rich-text 内部节点不吃页面 scoped 样式，只能用内联 style（px 单位）。 */
+const RICH_PARA = 'margin:0 0 7px;font-size:14px;line-height:1.75;color:inherit;'
+const RICH_BULLET = 'margin:0 0 6px;padding-left:20px;text-indent:-20px;font-size:14px;line-height:1.75;color:inherit;'
+const RICH_BOLD = 'font-weight:700;'
+
+/** 行内解析：**加粗** 转为加粗 span，其余保持纯文本节点。 */
+function inlineRichNodes(text) {
+  const segs = String(text).split(/\*\*([^*]+)\*\*/g)
+  const nodes = []
+  segs.forEach((seg, i) => {
+    if (!seg) return
+    nodes.push(i % 2
+      ? { name: 'span', attrs: { style: RICH_BOLD }, children: [{ type: 'text', text: seg }] }
+      : { type: 'text', text: seg })
+  })
+  return nodes
+}
+
+function richPara(style, children) {
+  return { name: 'div', attrs: { style }, children }
+}
+
+/** 逐行分类：标题/分点/编号/普通段落，空行跳过（间距由 margin 提供）。 */
+function analysisRichNodes(text) {
+  const lines = String(text || '').split('\n').map(l => l.trim())
+  const nodes = []
+  for (const line of lines) {
+    if (!line) continue
+    const heading = line.match(/^#{1,4}\s+(.*)$/)
+    const bullet = line.match(/^[-*•]\s+(.*)$/)
+    const numbered = line.match(/^(\d+(?:[.、)）]))\s*(.*)$/)
+    if (heading) {
+      nodes.push(richPara(RICH_PARA, [{ name: 'span', attrs: { style: RICH_BOLD }, children: [{ type: 'text', text: heading[1] }] }]))
+    } else if (bullet) {
+      nodes.push(richPara(RICH_BULLET, [{ type: 'text', text: '• ' }, ...inlineRichNodes(bullet[1])]))
+    } else if (numbered) {
+      nodes.push(richPara(RICH_BULLET, [{ type: 'text', text: `${numbered[1]} ` }, ...inlineRichNodes(numbered[2])]))
+    } else {
+      nodes.push(richPara(RICH_PARA, inlineRichNodes(line)))
+    }
+  }
+  // 兜底：非结构化内容也能显示（例如 typing 提示语）
+  return nodes.length ? nodes : [{ type: 'text', text: String(text || '') }]
+}
+
 export default {
   data() {
     return {
@@ -141,6 +190,9 @@ export default {
     this.consumeRestockResult()
   },
   methods: {
+    analysisNodes(text) {
+      return analysisRichNodes(text)
+    },
     async ask(preset) {
       if (this.loading) return
       const question = String(preset == null ? this.input : preset).trim()
@@ -360,6 +412,7 @@ export default {
   font-size: 26rpx;
   font-weight: 700;
   color: var(--pos-ink-900);
+  font-family: $font-number;
   font-variant-numeric: tabular-nums;
 }
 .ai-metric__value--main {
