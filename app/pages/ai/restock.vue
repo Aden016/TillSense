@@ -70,7 +70,7 @@
 
 <script>
 import { select, transaction } from '@/utils/db.js'
-import { AI_RESTOCK_RESULT_KEY } from '@/utils/ai.js'
+import { AI_RESTOCK_RESULT_KEY, invalidateBusinessContext } from '@/utils/ai.js'
 import { buildPurchaseSqls } from '@/utils/purchase.js'
 import { showModal, showToast } from '@/utils/feedback.js'
 
@@ -147,6 +147,7 @@ export default {
         ))
         const rows = await select(`SELECT stock FROM products WHERE id = ${Number(this.product.id)}`)
         const newStock = rows.length ? Number(rows[0].stock) || 0 : this.afterStock
+        invalidateBusinessContext()
         uni.setStorageSync(AI_RESTOCK_RESULT_KEY, {
           cardKey: this.cardKey,
           productId: Number(this.product.id),

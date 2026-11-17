@@ -9,6 +9,8 @@ import {
   buildLocalAnalysis,
   buildAnalyticsContext,
   isRestockQuestion,
+  invalidateBusinessContext,
+  loadBusinessContext,
   normalizeAiResult,
   parseAiContent,
   requestAiAnalysis
@@ -187,6 +189,58 @@ await run('网关5xx：自动重试一次，且发给模型的快照已压缩', 
     assert.ok(!firstPayload.includes('商品6'), 'topProducts 应只保留前 5 个')
     assert.ok(!firstPayload.includes('滞销6'), 'slowMovers 应只保留前 5 个')
     assert.ok(!firstPayload.includes('低库存9'), 'lowStock 应只保留前 8 个')
+  } finally {
+    AI_CONFIG.API_KEY = previousKey
+    globalThis.uni = previousUni
+  }
+})
+
+await run('上下文缓存：30秒TTL内复用快照不重查库，失效后重新查询', async () => {
+  const previousPlus = globalThis.plus
+  let selectCalls = 0
+  globalThis.plus = {
+    sqlite: {
+      selectSql({ success }) {
+        selectCalls++
+        success([])
+      }
+    }
+  }
+  try {
+    const now = Date.now()
+    const first = await loadBusinessContext(now)
+    const callsAfterFirst = selectCalls
+    const second = await loadBusinessContext(now + 10 * 1000)
+    assert.equal(selectCalls, callsAfterFirst, 'TTL 内第二次调用不应再查库')
+    assert.equal(second, first)
+    invalidateBusinessContext()
+    await loadBusinessContext(now + 40 * 1000)
+    assert.ok(selectCalls > callsAfterFirst, '失效后应重新查库')
+  } finally {
+    globalThis.plus = previousPlus
+    invalidateBusinessContext()
+  }
+})
+
+await run('重试退避：连续两次空内容、第三次有效 JSON 时正常返回', async () => {
+  const previousKey = AI_CONFIG.API_KEY
+  const previousUni = globalThis.uni
+  AI_CONFIG.API_KEY = 'test-demo-key'
+  let calls = 0
+  globalThis.uni = {
+    request(options) {
+      calls++
+      if (calls <= 2) {
+        options.success({ statusCode: 200, data: { choices: [{ message: { content: '{"analysis":"","cards":[]}' } }] } })
+        return
+      }
+      options.success({ statusCode: 200, data: { choices: [{ message: { content: '{"analysis":"第三次成功","cards":[]}' } }] } })
+    }
+  }
+  try {
+    const result = await analyzeBusinessQuestion({ question: '最近什么卖得最好？', context })
+    assert.equal(result.analysis, '第三次成功')
+    assert.equal(calls, 3)
   } finally {
     AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni

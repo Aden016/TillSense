@@ -176,7 +176,18 @@ async function loadPeriod(range) {
 }
 
 /** 从手机本地 SQLite 读取经营分析所需数据。 */
+/** 经营快照缓存：30 秒 TTL 内复用，避免每次提问都全量查库；补货写库后强制失效。 */
+const CONTEXT_CACHE_TTL = 30 * 1000
+let contextCache = null
+
+export function invalidateBusinessContext() {
+  contextCache = null
+}
+
 export async function loadBusinessContext(now = Date.now()) {
+  if (contextCache && now - contextCache.cachedAt < CONTEXT_CACHE_TTL) {
+    return contextCache.value
+  }
   const since30 = rangeSince('近30日', now)
   const [products, items, today, week, last30] = await Promise.all([
     select('SELECT * FROM products WHERE is_active = 1 ORDER BY id'),
@@ -192,12 +203,14 @@ export async function loadBusinessContext(now = Date.now()) {
     loadPeriod('近7日'),
     loadPeriod('近30日')
   ])
-  return buildAnalyticsContext({
+  const value = buildAnalyticsContext({
     products,
     items,
     periods: { today, week, last30 },
     now
   })
+  contextCache = { cachedAt: now, value }
+  return value
 }
 
 function makeError(message, code) {
@@ -238,10 +251,12 @@ function contextForModel(context) {
 function requestMessages(question, context) {
   const system = [
     '你是 TillSense 门店经营助手，只能依据 currentContext 中的数据回答，不得编造库存、销量、利润或商品。',
-    '用简体中文。analysis 是一段不超过120字的中文分析：直接给结论，只引用最关键的1-3个数据点，不要复述全部数据，不要分点罗列。',
+    '用简体中文。analysis 总量不超过120字：第一行一句结论，随后每个要点单独一行、以 "- " 开头（2-3个要点），只引用最关键的1-3个数据点，不要复述全部数据。关键数字可用 **加粗**。',
+    'analysis 只允许换行、"- " 分点和 **加粗** 三种排版，禁止使用表格、标题或代码块；不要把所有内容挤成一段。',
     '如果用户问题超出经营范围，analysis 只回复一句简短的拒绝说明，并提示可询问经营分析或补货建议；不要附加任何经营数据。',
-    '只输出一个 JSON 对象：{"analysis":"...","cards":[]}。',
-    'cards 仅当用户明确问补货/进货/缺货/库存时才非空：只能从 currentContext.restockCandidates 选择 productId 和 suggestedQty，最多2张，reason 一句话引用库存、近期销量或可售天数。',
+    '只输出一个 JSON 对象，包含两个字段：analysis 是按上述排版的中文字符串（换行写作 \\n），cards 是数组。',
+    'cards 仅当用户明确问补货/进货/缺货/库存时才非空：只能从 currentContext.restockCandidates 选择 productId 和 suggestedQty，最多3张，reason 一句话引用库存、近期销量或可售天数。',
+    'currentContext.restockCandidates 为空时，analysis 明确说明当前没有需要补货的商品，不得虚构商品或数量。',
     '其他情况 cards 为 []。'
   ].join('\n')
 
@@ -486,12 +501,20 @@ function shouldRetryAiError(error) {
 }
 
 /**
- * 完整分析流程：正常返回模型结果；空内容/格式异常自动重试一次；
+ * 完整分析流程：正常返回模型结果；空内容/格式异常/网关5xx最多重试 2 次（500ms→1500ms 退避）；
  * 仍失败则回退本地摘要，保证用户始终看到可用文字。
  */
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+/** 重试间隔（指数退避）：500ms → 1500ms，只用于可重试错误。 */
+const RETRY_DELAYS = [500, 1500]
+
 export async function analyzeBusinessQuestion({ question, context }) {
   let lastError = null
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt <= RETRY_DELAYS.length; attempt++) {
+    if (attempt > 0) await sleep(RETRY_DELAYS[attempt - 1])
     try {
       const content = await requestAiAnalysis({
         question: attempt === 0
@@ -502,8 +525,8 @@ export async function analyzeBusinessQuestion({ question, context }) {
       return normalizeAiResult(content, context, question)
     } catch (e) {
       lastError = e
-      // 空内容/格式异常值得立即重试；网络、鉴权、额度等错误直接走本地兜底，
-      // 避免等待两次超时拖慢演示。
+      // 空内容/格式异常/网关5xx按退避重试；网络、鉴权、额度等错误直接走本地兜底，
+      // 避免等待多次超时拖慢演示。
       if (!shouldRetryAiError(e)) break
     }
   }
