@@ -23,7 +23,8 @@
           <view v-if="m.role === 'assistant'" class="ai-avatar">
             <pos-icon name="sparkles" :size="15" color="#1D4ED8" />
           </view>
-          <view class="ai-bubble" :class="{ 'ai-bubble--loading': m.typing }">
+          <view class="ai-msg__col">
+            <view class="ai-bubble" :class="{ 'ai-bubble--loading': m.typing }">
             <text class="ai-text">{{ m.text }}</text>
             <view
               v-for="c in m.cards || []"
@@ -64,8 +65,9 @@
                 <pos-icon name="arrow-right" :size="16" color="#1D4ED8" />
               </view>
             </view>
+          </view>
             <view v-if="!m.typing" class="ai-copy" hover-class="none" @click="copyMessage(m)">
-              <pos-icon :name="m.id === copiedId ? 'check' : 'copy'" :size="14" :color="m.role === 'user' ? 'rgba(255,255,255,0.8)' : '#94A3B8'" />
+              <pos-icon :name="m.id === copiedId ? 'check' : 'copy'" :size="14" color="#94A3B8" />
             </view>
           </view>
         </view>
@@ -283,15 +285,20 @@ export default {
   white-space: pre-wrap;
   word-break: break-word;
 }
+.ai-msg__col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
 .ai-copy {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  margin-top: 8rpx;
+  margin-top: 6rpx;
   opacity: 0.72;
 }
 .ai-msg--user .ai-copy {
-  color: rgba(255, 255, 255, 0.85);
+  justify-content: flex-end;
 }
 .ai-restock {
   margin-top: 18rpx;

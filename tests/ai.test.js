@@ -341,6 +341,7 @@ await run('页面接入：底部 AI 入口、数据读取、文字输出与对�
   assert.match(page, /hideToast/, '复制后应隐藏系统提示，仅用图标打勾反馈')
   assert.match(page, /copiedId[\s\S]*?'check'/, '复制后应显示打勾图标')
   assert.match(page, /'check' : 'copy'/, '消息气泡缺少复制按钮图标')
+  assert.match(page, /ai-msg__col[\s\S]*?ai-bubble/, '复制按钮应位于气泡外层的独立纵向容器中')
   assert.ok(read('utils/icons.js').includes('"copy":'), '图标库缺少 copy 图标')
 })
 
