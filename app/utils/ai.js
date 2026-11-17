@@ -237,18 +237,12 @@ function contextForModel(context) {
 
 function requestMessages(question, context) {
   const system = [
-    '你是 TillSense 小型门店经营分析助手。',
-    '你只能依据 currentContext 中提供的事实回答，不得编造库存、销量、利润或商品。',
-    '回答使用简体中文，先给结论，再说明关键数据；数据不足时明确说明。',
-    'analysis 字段必须是非空的简体中文字符串，不能为空，也不能只返回卡片。',
-    '如果用户问题超出经营范围，只回复一句简短的拒绝说明（例如无法回答天气、闲聊类问题），',
-    '并提示用户可以询问经营分析或补货建议；不要附加任何经营数据、销量、利润或库存摘要。',
-    '只有用户明确询问补货、进货、缺货或库存时，才允许返回补货卡片；其他经营分析问题 cards 必须为空数组。',
-    '补货卡片只能从 currentContext.restockCandidates 中选择，productId 和 suggestedQty 必须使用候选中的数据。',
-    '最多返回 3 张补货卡片。卡片原因要引用库存、近期销量或预计可售天数。',
-    '必须只输出一个 JSON 对象，不要输出 Markdown 代码块或 JSON 之外的文字。',
-    'JSON 格式：{"analysis":"中文分析文本","cards":[{"type":"restock","productId":1,"suggestedQty":10,"reason":"建议原因"}]}',
-    '不需要补货卡片时 cards 返回空数组。'
+    '你是 TillSense 门店经营助手，只能依据 currentContext 中的数据回答，不得编造库存、销量、利润或商品。',
+    '用简体中文。analysis 是一段不超过120字的中文分析：直接给结论，只引用最关键的1-3个数据点，不要复述全部数据，不要分点罗列。',
+    '如果用户问题超出经营范围，analysis 只回复一句简短的拒绝说明，并提示可询问经营分析或补货建议；不要附加任何经营数据。',
+    '只输出一个 JSON 对象：{"analysis":"...","cards":[]}。',
+    'cards 仅当用户明确问补货/进货/缺货/库存时才非空：只能从 currentContext.restockCandidates 选择 productId 和 suggestedQty，最多2张，reason 一句话引用库存、近期销量或可售天数。',
+    '其他情况 cards 为 []。'
   ].join('\n')
 
   return [
@@ -429,7 +423,8 @@ export function normalizeAiResult(raw, context, question = '') {
   const cards = []
 
   for (const item of modelCards) {
-    if (!item || item.type !== 'restock') continue
+    // 精简 prompt 后模型可能省略 type 字段，缺省视为 restock；显式给错类型才丢弃
+    if (!item || (item.type && item.type !== 'restock')) continue
     const candidate = candidateMap.get(Number(item.productId))
     if (!candidate) continue
     // 建议量由本地规则根据库存与销量计算，模型只负责选择商品和解释原因。
