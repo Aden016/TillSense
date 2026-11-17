@@ -65,8 +65,7 @@
               </view>
             </view>
             <view v-if="!m.typing" class="ai-copy" hover-class="none" @click="copyMessage(m)">
-              <pos-icon name="copy" :size="13" :color="m.role === 'user' ? 'rgba(255,255,255,0.8)' : '#94A3B8'" />
-              <text>复制</text>
+              <pos-icon :name="m.id === copiedId ? 'check' : 'copy'" :size="14" :color="m.role === 'user' ? 'rgba(255,255,255,0.8)' : '#94A3B8'" />
             </view>
           </view>
         </view>
@@ -125,6 +124,7 @@ export default {
     return {
       input: '',
       loading: false,
+      copiedId: null,
       suggestions: [
         '分析最近7天经营情况',
         '哪些商品需要补货？',
@@ -190,7 +190,15 @@ export default {
     copyMessage(m) {
       const text = String(m.text || '').trim()
       if (!text) return
-      uni.setClipboardData({ data: text })
+      uni.setClipboardData({
+        data: text,
+        // App/小程序默认会弹"内容已复制"提示，这里立即隐藏，改用图标打勾反馈
+        success() { uni.hideToast() }
+      })
+      this.copiedId = m.id
+      setTimeout(() => {
+        if (this.copiedId === m.id) this.copiedId = null
+      }, 1000)
     },
     scrollToEnd() {
       setTimeout(() => {
@@ -279,10 +287,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 5rpx;
-  margin-top: 10rpx;
-  font-size: 22rpx;
-  color: var(--pos-ink-500);
+  margin-top: 8rpx;
   opacity: 0.72;
 }
 .ai-msg--user .ai-copy {

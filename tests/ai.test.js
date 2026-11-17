@@ -338,6 +338,8 @@ await run('页面接入：底部 AI 入口、数据读取、文字输出与对�
   assert.match(compose, /ai-compose__suggest-row[\s\S]*ai-compose__input/, '快捷提问应位于提示词输入框上方')
   assert.match(compose, /name="arrow-up"/, '发送按钮应使用向上箭头')
   assert.match(page, /copyMessage[\s\S]*?setClipboardData/, '消息缺少复制到剪贴板的处理')
+  assert.match(page, /hideToast/, '复制后应隐藏系统提示，仅用图标打勾反馈')
+  assert.match(page, /copiedId[\s\S]*?'check'/, '复制后应显示打勾图标')
   assert.match(page, /name="copy"/, '消息气泡缺少复制按钮图标')
   assert.ok(read('utils/icons.js').includes('"copy":'), '图标库缺少 copy 图标')
 })
