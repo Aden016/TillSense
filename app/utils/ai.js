@@ -492,8 +492,9 @@ export async function analyzeBusinessQuestion({ question, context }) {
     context.restockCandidates.length
     ? [fallbackCard(context.restockCandidates[0])]
     : []
+  const detail = lastError ? `（原因：${lastError.message || lastError.code || '未知错误'}）` : ''
   return {
-    analysis: `AI 增强分析暂时繁忙，已自动切换为本地经营分析：\n\n${buildLocalAnalysis(context)}`,
+    analysis: `AI 增强分析暂时繁忙${detail}，已自动切换为本地经营分析：\n\n${buildLocalAnalysis(context)}`,
     cards,
     fallback: true,
     fallbackReason: lastError && lastError.code

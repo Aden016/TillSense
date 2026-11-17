@@ -209,7 +209,7 @@ await run('兜底：连续空内容时返回本地摘要，普通分析不附带
   }
 })
 
-await run('兜底：网络失败也自动返回本地分析，不向用户抛出技术错误', async () => {
+await run('兜底：网络失败也自动返回本地分析，并展示错误原因', async () => {
   const previousKey = AI_CONFIG.API_KEY
   const previousUni = globalThis.uni
   AI_CONFIG.API_KEY = 'test-demo-key'
@@ -222,7 +222,7 @@ await run('兜底：网络失败也自动返回本地分析，不向用户抛出
     const result = await analyzeBusinessQuestion({ question: '分析最近7天经营情况', context })
     assert.equal(result.fallback, true)
     assert.match(result.analysis, /已自动切换为本地经营分析/)
-    assert.doesNotMatch(result.analysis, /网络请求失败|timeout/)
+    assert.match(result.analysis, /网络请求失败|timeout/)
     assert.deepEqual(result.cards, [])
   } finally {
     AI_CONFIG.API_KEY = previousKey
@@ -230,7 +230,7 @@ await run('兜底：网络失败也自动返回本地分析，不向用户抛出
   }
 })
 
-await run('兜底：鉴权或额度错误也返回本地分析', async () => {
+await run('兜底：鉴权或额度错误也返回本地分析，并展示错误原因', async () => {
   const previousKey = AI_CONFIG.API_KEY
   const previousUni = globalThis.uni
   AI_CONFIG.API_KEY = 'test-demo-key'
@@ -248,7 +248,7 @@ await run('兜底：鉴权或额度错误也返回本地分析', async () => {
     assert.match(result.analysis, /已自动切换为本地经营分析/)
     assert.equal(result.cards.length, 1)
     assert.equal(result.cards[0].productId, 1)
-    assert.doesNotMatch(result.analysis, /Insufficient Balance|401/)
+    assert.doesNotMatch(result.analysis, /401/)
   } finally {
     AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni
