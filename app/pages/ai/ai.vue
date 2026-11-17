@@ -64,6 +64,10 @@
                 <pos-icon name="arrow-right" :size="16" color="#1D4ED8" />
               </view>
             </view>
+            <view v-if="!m.typing" class="ai-copy" hover-class="none" @click="copyMessage(m)">
+              <pos-icon name="copy" :size="13" :color="m.role === 'user' ? 'rgba(255,255,255,0.8)' : '#94A3B8'" />
+              <text>复制</text>
+            </view>
           </view>
         </view>
         <view id="ai-scroll-end" class="ai-scroll-end"></view>
@@ -183,6 +187,11 @@ export default {
       }
       this.messages = applyRestockCompletion(this.messages, result)
     },
+    copyMessage(m) {
+      const text = String(m.text || '').trim()
+      if (!text) return
+      uni.setClipboardData({ data: text })
+    },
     scrollToEnd() {
       setTimeout(() => {
         uni.pageScrollTo({ selector: '#ai-scroll-end', duration: 180 })
@@ -265,6 +274,19 @@ export default {
   line-height: 1.68;
   white-space: pre-wrap;
   word-break: break-word;
+}
+.ai-copy {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5rpx;
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: var(--pos-ink-500);
+  opacity: 0.72;
+}
+.ai-msg--user .ai-copy {
+  color: rgba(255, 255, 255, 0.85);
 }
 .ai-restock {
   margin-top: 18rpx;

@@ -337,6 +337,9 @@ await run('页面接入：底部 AI 入口、数据读取、文字输出与对�
   const compose = page.slice(page.indexOf('<view class="ai-compose">'), page.indexOf('<pos-nav'))
   assert.match(compose, /ai-compose__suggest-row[\s\S]*ai-compose__input/, '快捷提问应位于提示词输入框上方')
   assert.match(compose, /name="arrow-up"/, '发送按钮应使用向上箭头')
+  assert.match(page, /copyMessage[\s\S]*?setClipboardData/, '消息缺少复制到剪贴板的处理')
+  assert.match(page, /name="copy"/, '消息气泡缺少复制按钮图标')
+  assert.ok(read('utils/icons.js').includes('"copy":'), '图标库缺少 copy 图标')
 })
 
 await run('补货卡片：携带商品与建议量进入人工确认页，确认后才写库存', () => {
