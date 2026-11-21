@@ -73,9 +73,12 @@
           </view>
           <text v-if="testResult" class="md-test-result" :class="testResult.ok ? 'is-ok' : 'is-bad'">{{ testResult.text }}</text>
         </view>
-      </view>
 
-      <view v-if="form.id" class="md-remove" @click="removePreset">删除该配置</view>
+        <view v-if="form.id" class="md-remove" hover-class="card-press" :hover-stay-time="80" @click="removePreset">
+          <pos-icon name="trash-2" :size="16" />
+          删除该配置
+        </view>
+      </view>
     </view>
 
     <!-- 吸底操作（仅表单视图） -->
@@ -251,7 +254,15 @@ export default {
 .md-test-result.is-ok { color: $c-success; }
 .md-test-result.is-bad { color: $c-error; }
 
-.md-remove { text-align: center; padding: 19rpx 0 8rpx; font-size: 27rpx; color: $c-error; }
+/* 删除入口：编辑态卡片底部的描边危险按钮，与测试连接按钮同族（92rpx 高 + 19rpx 圆角） */
+.md-remove {
+  height: 92rpx;
+  display: flex; align-items: center; justify-content: center; gap: 10rpx;
+  border: 1rpx solid $c-error;
+  border-radius: 19rpx;
+  color: $c-error;
+  font-size: 30rpx; font-weight: 600;
+}
 
 /* 吸底保存：对齐商品编辑页悬浮操作条（左右留边的卡片式圆角浮层，非通栏贴边） */
 .md-foot {
