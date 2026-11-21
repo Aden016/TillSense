@@ -11,7 +11,7 @@ globalThis.uni = {
 const {
   listPresets, savePreset, deletePreset,
   getActiveId, setActiveId, resolveActiveConfig,
-  validatePresetInput, maskApiKey, defaultPresetForm
+  validatePresetInput, maskApiKey, defaultPresetForm, testConnection
 } = await import('../app/utils/ai-settings.js')
 
 let passed = 0, failed = 0
@@ -94,6 +94,71 @@ await run('默认表单：预填 AI_CONFIG 的地址与模型，不含 Key', () 
   assert.equal(form.apiKey, '')
   assert.ok(form.baseUrl.startsWith('http'))
   assert.ok(form.model.length > 0)
+})
+
+await run('测试连接：成功时 resolve true，请求体为最小 ping', async () => {
+  let captured = null
+  const previousUni = globalThis.uni
+  globalThis.uni = {
+    getStorageSync: k => (storage.has(k) ? storage.get(k) : ''),
+    setStorageSync: (k, v) => storage.set(k, v),
+    request(options) {
+      captured = options
+      options.success({ statusCode: 200, data: { choices: [] } })
+    }
+  }
+  try {
+    const ok = await testConnection({ baseUrl: 'https://gw.example.com/v1/', apiKey: 'sk-x', model: 'm' })
+    assert.equal(ok, true)
+    assert.equal(captured.url, 'https://gw.example.com/v1/chat/completions')
+    assert.equal(captured.data.max_tokens, 1)
+    assert.equal(captured.data.model, 'm')
+    assert.equal(captured.header.Authorization, 'Bearer sk-x')
+  } finally {
+    globalThis.uni = previousUni
+  }
+})
+
+await run('测试连接：失败时 reject 归一化文案', async () => {
+  const previousUni = globalThis.uni
+  globalThis.uni = {
+    getStorageSync: k => (storage.has(k) ? storage.get(k) : ''),
+    setStorageSync: (k, v) => storage.set(k, v),
+    request(options) {
+      options.success({ statusCode: 401, data: {} })
+    }
+  }
+  try {
+    await assert.rejects(
+      testConnection({ baseUrl: 'https://gw.example.com/v1', apiKey: 'sk-x', model: 'm' }),
+      e => /鉴权失败/.test(e.message)
+    )
+  } finally {
+    globalThis.uni = previousUni
+  }
+})
+
+await run('测试连接：网络失败与本地校验失败', async () => {
+  const previousUni = globalThis.uni
+  globalThis.uni = {
+    getStorageSync: k => (storage.has(k) ? storage.get(k) : ''),
+    setStorageSync: (k, v) => storage.set(k, v),
+    request(options) {
+      options.fail({ errMsg: 'request:fail timeout' })
+    }
+  }
+  try {
+    await assert.rejects(
+      testConnection({ baseUrl: 'https://gw.example.com', apiKey: 'sk-x', model: 'm' }),
+      e => /网络请求失败/.test(e.message)
+    )
+    await assert.rejects(
+      testConnection({ baseUrl: 'bad-url', apiKey: 'sk-x', model: 'm' }),
+      e => /http/.test(e.message)
+    )
+  } finally {
+    globalThis.uni = previousUni
+  }
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

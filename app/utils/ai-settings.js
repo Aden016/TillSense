@@ -144,3 +144,37 @@ export function defaultPresetForm() {
     apiKey: ''
   }
 }
+
+/**
+ * 测试连接：用表单当前值发一条 max_tokens=1 的最小请求。
+ * 成功 resolve true；失败 reject 归一化后的 Error（与正式请求文案一致）。
+ */
+export function testConnection({ baseUrl, apiKey, model }) {
+  const err = validatePresetInput({ name: 'x', baseUrl, model, apiKey })
+  if (err) return Promise.reject(makeError(err))
+  const base = String(baseUrl).trim().replace(/\/+$/, '')
+  const url = /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`
+  return new Promise((resolve, reject) => {
+    uni.request({
+      url,
+      method: 'POST',
+      timeout: 15000,
+      header: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${String(apiKey).trim()}`
+      },
+      data: { model: String(model).trim(), messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 },
+      success(res) {
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          reject(makeError(normalizeHttpError(res.statusCode, res.data)))
+          return
+        }
+        resolve(true)
+      },
+      fail(e) {
+        const detail = e && (e.errMsg || e.message)
+        reject(makeError(detail ? `网络请求失败：${detail}` : '网络请求失败，请检查接口地址与网络'))
+      }
+    })
+  })
+}
