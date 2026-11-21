@@ -14,6 +14,14 @@
 
     <view class="ai-body">
       <view class="ai-chat">
+        <view v-if="!configured" class="ai-guide">
+          <view class="ai-guide__head">
+            <pos-icon name="sparkles" :size="16" color="#1D4ED8" />
+            <text class="ai-guide__title">尚未导入模型配置</text>
+          </view>
+          <text class="ai-guide__desc">请在「功能 → 模型管理」中添加接口地址、模型名与 API Key，配置仅保存在本机。</text>
+          <view class="ai-guide__btn" hover-class="card-press" @click="goModels">去导入模型配置</view>
+        </view>
         <view
           v-for="m in messages"
           :key="m.id"
@@ -113,6 +121,7 @@ import {
   AI_RESTOCK_RESULT_KEY,
   analyzeBusinessQuestion,
   applyRestockCompletion,
+  isAiConfigured,
   loadBusinessContext
 } from '@/utils/ai.js'
 
@@ -175,6 +184,7 @@ export default {
     return {
       input: '',
       loading: false,
+      configured: false,
       copiedId: null,
       suggestions: [
         '分析最近7天经营情况',
@@ -187,6 +197,7 @@ export default {
     }
   },
   onShow() {
+    this.configured = isAiConfigured()
     this.consumeRestockResult()
   },
   methods: {
@@ -214,7 +225,8 @@ export default {
         this.removeTyping(typing.id)
         let text = e && e.message ? e.message : 'AI 分析失败，请稍后重试'
         if (e && e.code === 'AI_KEY_MISSING') {
-          text = '尚未配置 API Key。请在 app/config/ai.js 中填写 AI_CONFIG.API_KEY 后再试。'
+          this.configured = false
+          text = '尚未导入模型配置，请到「功能 → 模型管理」添加后再试。'
         }
         this.messages.push(message('assistant', text))
       } finally {
@@ -224,6 +236,9 @@ export default {
     },
     removeTyping(id) {
       this.messages = this.messages.filter(m => m.id !== id)
+    },
+    goModels() {
+      uni.navigateTo({ url: '/pages/ai/models' })
     },
     goRestock(card, messageId) {
       if (card.completed) return
@@ -516,5 +531,25 @@ export default {
 }
 .ai-compose__send.is-disabled {
   opacity: 0.42;
+}
+/* 未配置引导卡片 */
+.ai-guide {
+  margin: 24rpx 0 32rpx;
+  padding: 32rpx;
+  background: $c-primary-50;
+  border: 1rpx solid $c-primary-100;
+  border-radius: $r-md;
+  display: flex; flex-direction: column; gap: 16rpx;
+}
+.ai-guide__head { display: flex; align-items: center; gap: 12rpx; }
+.ai-guide__title { font-size: 31rpx; font-weight: 600; color: $color-ink; }
+.ai-guide__desc { font-size: 27rpx; color: $c-ink-500; line-height: 1.5; }
+.ai-guide__btn {
+  margin-top: 8rpx; height: 84rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: $c-primary-600;
+  color: #FFFFFF;
+  font-size: 31rpx;
+  border-radius: $r-sm;
 }
 </style>
