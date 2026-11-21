@@ -12,6 +12,7 @@ import {
   invalidateBusinessContext,
   loadBusinessContext,
   normalizeAiResult,
+  normalizeHttpError,
   parseAiContent,
   requestAiAnalysis
 } from '../app/utils/ai.js'
@@ -94,6 +95,19 @@ await run('解析：模型返回普通文本而非 JSON 时仍直接输出原文
 await run('解析：兼容 result/message 等嵌套返回结构', () => {
   const result = normalizeAiResult('{"result":{"message":"嵌套结构也可展示"},"cards":[]}', context, '分析经营')
   assert.equal(result.analysis, '嵌套结构也可展示')
+})
+
+await run('错误归一化：优先透出服务端 message，再按状态码归类', () => {
+  assert.equal(normalizeHttpError(401, { error: { message: 'bad key' } }), 'bad key')
+  assert.equal(normalizeHttpError(422, { detail: [{ loc: ['body', 'model'], msg: 'field required' }] }), 'body.model: field required')
+  assert.equal(normalizeHttpError(401, null), '鉴权失败，请检查 API Key 是否正确')
+  assert.equal(normalizeHttpError(403, null), '鉴权失败，请检查 API Key 是否正确')
+  assert.equal(normalizeHttpError(404, null), '接口地址或模型名不正确')
+  assert.equal(normalizeHttpError(400, null), '接口地址或模型名不正确')
+  assert.equal(normalizeHttpError(429, null), '额度不足或请求频率超限，请检查模型服务商账户')
+  assert.equal(normalizeHttpError(402, null), '额度不足或请求频率超限，请检查模型服务商账户')
+  assert.equal(normalizeHttpError(502, null), '模型服务暂时不可用，请稍后重试')
+  assert.match(normalizeHttpError(418, null), /AI 服务请求失败（418）/)
 })
 
 await run('请求：通过 Authorization Bearer 发送 Key，并要求 JSON 结果', async () => {

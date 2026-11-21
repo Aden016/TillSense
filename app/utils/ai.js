@@ -219,6 +219,26 @@ function makeError(message, code) {
   return err
 }
 
+/**
+ * 把 HTTP 非 2xx 响应归一化为用户可读文案。
+ * 优先透出服务端 message（兼容 OpenAI 的 error.message 与 FastAPI 的 detail），
+ * 无服务端信息时按状态码归类；测试连接与正式请求共用。
+ */
+export function normalizeHttpError(statusCode, data) {
+  const body = data || {}
+  let serverMessage = body.error && body.error.message
+  if (!serverMessage && typeof body.detail === 'string') serverMessage = body.detail
+  if (!serverMessage && Array.isArray(body.detail)) {
+    serverMessage = body.detail.map(d => `${(d.loc || []).join('.')}: ${d.msg}`).join('; ')
+  }
+  if (serverMessage) return serverMessage
+  if ([401, 403].includes(statusCode)) return '鉴权失败，请检查 API Key 是否正确'
+  if ([400, 404].includes(statusCode)) return '接口地址或模型名不正确'
+  if ([402, 429].includes(statusCode)) return '额度不足或请求频率超限，请检查模型服务商账户'
+  if (statusCode >= 500) return '模型服务暂时不可用，请稍后重试'
+  return `AI 服务请求失败（${statusCode}）`
+}
+
 function apiUrl() {
   const base = String(AI_CONFIG.BASE_URL || '').replace(/\/+$/, '')
   return /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`
@@ -292,15 +312,7 @@ export function requestAiAnalysis({ question, context }) {
       },
       success(res) {
         if (res.statusCode < 200 || res.statusCode >= 300) {
-          // 兼容两种错误格式：OpenAI 的 error.message 与 FastAPI 的 detail（字符串或数组）。
-          const data = res.data || {}
-          let serverMessage = data.error && data.error.message
-          if (!serverMessage && typeof data.detail === 'string') serverMessage = data.detail
-          if (!serverMessage && Array.isArray(data.detail)) {
-            serverMessage = data.detail.map(d => `${(d.loc || []).join('.')}: ${d.msg}`).join('; ')
-          }
-          const message = serverMessage || `AI 服务请求失败（${res.statusCode}）`
-          const err = makeError(message, 'AI_HTTP_ERROR')
+          const err = makeError(normalizeHttpError(res.statusCode, res.data), 'AI_HTTP_ERROR')
           err.statusCode = res.statusCode
           reject(err)
           return
