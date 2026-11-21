@@ -13,7 +13,7 @@
 
     <!-- 列表视图 -->
     <view v-if="view === 'list'" class="pos-body md-body">
-      <view class="pos-card md-card">
+      <view class="pos-card md-card md-card--list">
         <view v-if="!presets.length" class="md-empty">
           <text class="md-empty__title">还没有模型配置</text>
           <text class="md-empty__desc">添加服务商的接口地址、模型名与 API Key，AI 功能即可使用；Key 只保存在本机，不会打进安装包。</text>
@@ -48,7 +48,7 @@
 
     <!-- 表单视图 -->
     <view v-else class="pos-body md-body md-body--form">
-      <view class="pos-card md-card">
+      <view class="pos-card md-card md-card--form">
         <view class="pos-field">
           <text class="pos-label">配置名称</text>
           <input class="pos-input" v-model="form.name" placeholder="如：DeepSeek 官方" placeholder-class="pos-ph" />
@@ -199,22 +199,24 @@ export default {
 .md-body { padding-bottom: 48rpx; }
 /* 表单视图有吸底保存条，底部预留比对齐商品编辑页 */
 .md-body--form { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
-.md-card { margin-top: 24rpx; }
+
+/* 卡片内边距对齐项目范式：列表卡同功能中心 group-card（8/24），表单卡同商品编辑页 ed-card（19/23/21 + 19 间距） */
+.md-card--list { padding: 8rpx 24rpx; }
+.md-card--form { padding: 19rpx 23rpx 21rpx; display: flex; flex-direction: column; gap: 19rpx; }
 
 /* 空状态 */
-.md-empty { padding: 40rpx 8rpx 24rpx; display: flex; flex-direction: column; gap: 12rpx; }
+.md-empty { padding: 31rpx 4rpx 23rpx; display: flex; flex-direction: column; gap: 10rpx; }
 .md-empty__title { font-size: 33rpx; font-weight: 600; color: $color-ink; }
-.md-empty__desc { font-size: 27rpx; color: $c-ink-500; line-height: 1.5; }
+.md-empty__desc { font-size: 27rpx; color: $c-ink-500; line-height: 1.6; }
 
-/* 预设行卡：主信息 + 编辑入口，整行可点击切换生效 */
+/* 预设行卡：节奏同功能中心 nav-row（24rpx 垂直留白 + 33/27 字阶 + 6rpx 行内间距） */
 .md-row {
   display: flex; align-items: center; gap: 20rpx;
-  min-height: 84rpx;
   padding: 24rpx 0;
   border-bottom: $line;
 }
 .md-row:last-child { border-bottom: none; }
-.md-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
+.md-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .md-row__name-line { display: flex; align-items: center; gap: 16rpx; }
 .md-row__name { font-size: 33rpx; font-weight: 600; color: $color-ink; }
 .md-row__desc { font-size: 27rpx; color: $c-ink-500; }
@@ -224,43 +226,42 @@ export default {
 }
 
 .md-add {
-  margin-top: 32rpx;
   display: flex; align-items: center; justify-content: center; gap: 12rpx;
 }
-.md-tip { display: block; margin: 24rpx 4rpx 0; font-size: 25rpx; color: $c-ink-500; line-height: 1.5; }
+.md-tip { display: block; margin: 0 4rpx; font-size: 25rpx; color: $c-ink-500; line-height: 1.6; }
 
-/* 表单：校验错误紧贴输入区，测试连接次级按钮 + 行内结果 */
-.md-form-error { display: block; margin-top: 8rpx; font-size: 27rpx; color: $c-error; }
-.md-test-row { display: flex; align-items: center; gap: 20rpx; margin-top: 28rpx; flex-wrap: wrap; }
+/* 表单：校验错误随卡片 19rpx 间距自然分隔；测试连接次级按钮对齐商品编辑页 code-scan（92rpx 高 + 19rpx 圆角） */
+.md-form-error { font-size: 27rpx; color: $c-error; }
+.md-test-row { display: flex; align-items: center; gap: 15rpx; flex-wrap: wrap; padding-top: 4rpx; }
 .md-test-btn {
-  min-height: 84rpx;
-  padding: 0 28rpx;
+  height: 92rpx; padding: 0 23rpx;
   display: flex; align-items: center;
   background: $c-primary-50;
-  border: 1rpx solid $c-primary-200;
-  border-radius: $r-sm;
+  border: 1rpx solid $c-primary-100;
+  border-radius: 19rpx;
   color: $c-primary-700;
-  font-size: 31rpx;
+  font-size: 30rpx; font-weight: 600;
 }
 .md-test-btn.is-disabled { opacity: 0.6; }
 .md-test-result { font-size: 27rpx; }
 .md-test-result.is-ok { color: $c-success; }
 .md-test-result.is-bad { color: $c-error; }
 
-.md-remove { margin-top: 32rpx; padding: 28rpx 0; text-align: center; font-size: 31rpx; color: $c-error; }
+.md-remove { text-align: center; padding: 19rpx 0 8rpx; font-size: 27rpx; color: $c-error; }
 
-/* 吸底保存 */
+/* 吸底保存：对齐商品编辑页悬浮操作条（左右留边的卡片式圆角浮层，非通栏贴边） */
 .md-foot {
-  position: fixed; left: 0; right: 0; bottom: 0;
-  padding: 20rpx 32rpx;
-  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
-  background: $c-paper;
-  box-shadow: $shadow-float;
+  position: fixed; left: 27rpx; right: 27rpx;
+  bottom: calc(19rpx + env(safe-area-inset-bottom));
+  z-index: 55;
+  padding: 15rpx 19rpx;
+  background: var(--pos-card);
+  border: 1rpx solid var(--pos-border);
+  border-radius: var(--pos-radius-large);
+  box-shadow: var(--pos-shadow-float);
+  box-sizing: border-box;
 }
 .md-foot__save {
-  width: 100%;
-  display: flex; align-items: center; justify-content: center; gap: 12rpx;
-  background: $c-primary-600;
-  color: #FFFFFF;
+  width: 100%; height: 88rpx;
 }
 </style>
