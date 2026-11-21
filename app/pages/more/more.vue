@@ -52,6 +52,12 @@ export default {
             { name: '供应商', desc: '进货记录与欠款汇总', icon: 'shop', url: '/pages/suppliers/suppliers' },
             { name: '导出', desc: 'CSV 批量导出 / 备份', icon: 'download', url: '/pages/data/data' }
           ]
+        },
+        {
+          title: 'AI 辅助',
+          items: [
+            { name: '模型管理', desc: '导入 API Key · 管理模型服务', icon: 'gear', url: '/pages/ai/models' }
+          ]
         }
       ]
     }
