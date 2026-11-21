@@ -28,7 +28,7 @@
           <view class="md-row__main">
             <view class="md-row__name-line">
               <text class="md-row__name">{{ p.name }}</text>
-              <view v-if="p.id === activeId" class="pos-chip md-chip-on">使用中</view>
+              <view v-if="p.id === activeId" class="pos-chip pos-chip--on">使用中</view>
             </view>
             <text class="md-row__desc">{{ p.model }} · {{ maskApiKey(p.apiKey) }}</text>
           </view>
@@ -47,7 +47,7 @@
     </view>
 
     <!-- 表单视图 -->
-    <view v-else class="pos-body md-body">
+    <view v-else class="pos-body md-body md-body--form">
       <view class="pos-card md-card">
         <view class="pos-field">
           <text class="pos-label">配置名称</text>
@@ -117,6 +117,10 @@ export default {
   methods: {
     maskApiKey,
     goBack() {
+      if (this.view === 'form') {
+        this.backToList()
+        return
+      }
       uni.navigateBack()
     },
     load() {
@@ -193,6 +197,8 @@ export default {
 
 <style lang="scss" scoped>
 .md-body { padding-bottom: 48rpx; }
+/* 表单视图有吸底保存条，底部预留比对齐商品编辑页 */
+.md-body--form { padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
 .md-card { margin-top: 24rpx; }
 
 /* 空状态 */
@@ -211,7 +217,6 @@ export default {
 .md-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
 .md-row__name-line { display: flex; align-items: center; gap: 16rpx; }
 .md-row__name { font-size: 33rpx; font-weight: 600; color: $color-ink; }
-.md-chip-on { font-size: 25rpx; }
 .md-row__desc { font-size: 27rpx; color: $c-ink-500; }
 .md-row__edit {
   width: 64rpx; height: 84rpx; flex: 0 0 64rpx;
