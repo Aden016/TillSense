@@ -5,6 +5,7 @@
 import { AI_CONFIG } from '../config/ai.js'
 import { select } from './db.js'
 import { avgTicket, rangeSince, summarize } from './stats.js'
+import { resolveActiveConfig } from './ai-settings.js'
 
 const DAY = 24 * 60 * 60 * 1000
 export const AI_RESTOCK_RESULT_KEY = 'tillsense_ai_restock_result'
@@ -239,13 +240,13 @@ export function normalizeHttpError(statusCode, data) {
   return `AI 服务请求失败（${statusCode}）`
 }
 
-function apiUrl() {
-  const base = String(AI_CONFIG.BASE_URL || '').replace(/\/+$/, '')
-  return /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`
+function apiUrl(base) {
+  const b = String(base || '').replace(/\/+$/, '')
+  return /\/chat\/completions$/.test(b) ? b : `${b}/chat/completions`
 }
 
 export function isAiConfigured() {
-  return Boolean(String(AI_CONFIG.API_KEY || '').trim())
+  return Boolean(resolveActiveConfig())
 }
 
 /**
@@ -291,20 +292,21 @@ function requestMessages(question, context) {
 
 /** 调 OpenAI 兼容 Chat Completions 接口，每次只发送当前问题和最新数据。 */
 export function requestAiAnalysis({ question, context }) {
-  if (!isAiConfigured()) {
-    return Promise.reject(makeError('请先填写 AI API Key', 'AI_KEY_MISSING'))
+  const config = resolveActiveConfig()
+  if (!config) {
+    return Promise.reject(makeError('尚未导入模型配置，请到「功能 → 模型管理」添加', 'AI_KEY_MISSING'))
   }
   return new Promise((resolve, reject) => {
     uni.request({
-      url: apiUrl(),
+      url: apiUrl(config.baseUrl),
       method: 'POST',
       timeout: Number(AI_CONFIG.REQUEST_TIMEOUT) || 45000,
       header: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${String(AI_CONFIG.API_KEY).trim()}`
+        Authorization: `Bearer ${config.apiKey}`
       },
       data: {
-        model: AI_CONFIG.MODEL,
+        model: config.model,
         messages: requestMessages(question, context),
         temperature: 0.2,
         max_tokens: Number(AI_CONFIG.MAX_TOKENS) || 1200,

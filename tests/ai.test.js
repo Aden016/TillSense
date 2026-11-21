@@ -8,6 +8,7 @@ import {
   analyzeBusinessQuestion,
   buildLocalAnalysis,
   buildAnalyticsContext,
+  isAiConfigured,
   isRestockQuestion,
   invalidateBusinessContext,
   loadBusinessContext,
@@ -16,10 +17,33 @@ import {
   parseAiContent,
   requestAiAnalysis
 } from '../app/utils/ai.js'
-import { AI_CONFIG } from '../app/config/ai.js'
+import { savePreset as savePresetConfig } from '../app/utils/ai-settings.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = rel => readFileSync(join(root, 'app', rel), 'utf8')
+
+/** 运行时配置桩：内存 storage + 一个生效预设；返回对象可与 request 桩合并成 globalThis.uni。 */
+function makeTestConfig() {
+  const storage = new Map()
+  const uniStub = {
+    getStorageSync: k => (storage.has(k) ? storage.get(k) : ''),
+    setStorageSync: (k, v) => storage.set(k, v),
+    removeStorageSync: k => storage.delete(k)
+  }
+  return {
+    uni: uniStub,
+    setup() {
+      // savePreset 依赖 uni storage（writeStore 在 uni 缺失时静默跳过），写入期间临时挂载本用例的桩
+      const previous = globalThis.uni
+      globalThis.uni = uniStub
+      try {
+        savePresetConfig({ name: '测试配置', baseUrl: 'https://gw.example.com/v1', model: 'test-model', apiKey: 'test-demo-key' })
+      } finally {
+        globalThis.uni = previous
+      }
+    }
+  }
+}
 
 let passed = 0, failed = 0
 async function run(name, fn) {
@@ -111,15 +135,16 @@ await run('错误归一化：优先透出服务端 message，再按状态码归�
 })
 
 await run('请求：通过 Authorization Bearer 发送 Key，并要求 JSON 结果', async () => {
-  const previousKey = AI_CONFIG.API_KEY
   const previousUni = globalThis.uni
-  AI_CONFIG.API_KEY = 'test-demo-key'
+  const cfg = makeTestConfig()
+  cfg.setup()
   globalThis.uni = {
+    ...cfg.uni,
     request(options) {
-      assert.match(options.url, /\/chat\/completions$/)
+      assert.equal(options.url, 'https://gw.example.com/v1/chat/completions')
       assert.equal(options.header.Authorization, 'Bearer test-demo-key')
       assert.equal(options.data.response_format.type, 'json_object')
-      assert.equal(options.data.model, AI_CONFIG.MODEL)
+      assert.equal(options.data.model, 'test-model')
       assert.equal(options.data.messages.length, 2)
       assert.equal(options.data.messages[0].role, 'system')
       assert.equal(options.data.messages[1].role, 'user')
@@ -136,16 +161,16 @@ await run('请求：通过 Authorization Bearer 发送 Key，并要求 JSON 结�
     })
     assert.match(content, /请求成功/)
   } finally {
-    AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni
   }
 })
 
 await run('请求隔离：每次只发送当前问题与最新数据，不携带历史回答', async () => {
-  const previousKey = AI_CONFIG.API_KEY
   const previousUni = globalThis.uni
-  AI_CONFIG.API_KEY = 'test-demo-key'
+  const cfg = makeTestConfig()
+  cfg.setup()
   globalThis.uni = {
+    ...cfg.uni,
     request(options) {
       assert.equal(options.data.messages.length, 2)
       assert.ok(options.data.messages[1].content.includes('当前问题'))
@@ -164,18 +189,18 @@ await run('请求隔离：每次只发送当前问题与最新数据，不携带
     })
     assert.equal(result.analysis, '本轮独立分析')
   } finally {
-    AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni
   }
 })
 
 await run('网关5xx：自动重试一次，且发给模型的快照已压缩', async () => {
-  const previousKey = AI_CONFIG.API_KEY
   const previousUni = globalThis.uni
-  AI_CONFIG.API_KEY = 'test-demo-key'
+  const cfg = makeTestConfig()
+  cfg.setup()
   let calls = 0
   let firstPayload = ''
   globalThis.uni = {
+    ...cfg.uni,
     request(options) {
       calls++
       if (calls === 1) {
@@ -204,7 +229,6 @@ await run('网关5xx：自动重试一次，且发给模型的快照已压缩', 
     assert.ok(!firstPayload.includes('滞销6'), 'slowMovers 应只保留前 5 个')
     assert.ok(!firstPayload.includes('低库存9'), 'lowStock 应只保留前 8 个')
   } finally {
-    AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni
   }
 })
@@ -237,11 +261,12 @@ await run('上下文缓存：30秒TTL内复用快照不重查库，失效后重�
 })
 
 await run('重试退避：连续两次空内容、第三次有效 JSON 时正常返回', async () => {
-  const previousKey = AI_CONFIG.API_KEY
   const previousUni = globalThis.uni
-  AI_CONFIG.API_KEY = 'test-demo-key'
+  const cfg = makeTestConfig()
+  cfg.setup()
   let calls = 0
   globalThis.uni = {
+    ...cfg.uni,
     request(options) {
       calls++
       if (calls <= 2) {
@@ -256,7 +281,6 @@ await run('重试退避：连续两次空内容、第三次有效 JSON 时正常
     assert.equal(result.analysis, '第三次成功')
     assert.equal(calls, 3)
   } finally {
-    AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni
   }
 })
@@ -269,11 +293,12 @@ await run('本地摘要：模型空响应时仍能生成非空经营文字', () 
 })
 
 await run('自动重试：第一次空内容、第二次有效 JSON 时正常返回模型分析', async () => {
-  const previousKey = AI_CONFIG.API_KEY
   const previousUni = globalThis.uni
-  AI_CONFIG.API_KEY = 'test-demo-key'
+  const cfg = makeTestConfig()
+  cfg.setup()
   let calls = 0
   globalThis.uni = {
+    ...cfg.uni,
     request(options) {
       calls++
       if (calls === 1) {
@@ -292,16 +317,16 @@ await run('自动重试：第一次空内容、第二次有效 JSON 时正常返
     assert.equal(result.analysis, '重试成功')
     assert.equal(result.fallback, undefined)
   } finally {
-    AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni
   }
 })
 
 await run('兜底：连续空内容时返回本地摘要，普通分析不附带补货卡片', async () => {
-  const previousKey = AI_CONFIG.API_KEY
   const previousUni = globalThis.uni
-  AI_CONFIG.API_KEY = 'test-demo-key'
+  const cfg = makeTestConfig()
+  cfg.setup()
   globalThis.uni = {
+    ...cfg.uni,
     request(options) {
       options.success({ statusCode: 200, data: { choices: [{ message: { content: '{"analysis":"","cards":[]}' } }] } })
     }
@@ -312,16 +337,16 @@ await run('兜底：连续空内容时返回本地摘要，普通分析不附带
     assert.match(result.analysis, /本地经营分析/)
     assert.deepEqual(result.cards, [])
   } finally {
-    AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni
   }
 })
 
 await run('兜底：网络失败也自动返回本地分析，并展示错误原因', async () => {
-  const previousKey = AI_CONFIG.API_KEY
   const previousUni = globalThis.uni
-  AI_CONFIG.API_KEY = 'test-demo-key'
+  const cfg = makeTestConfig()
+  cfg.setup()
   globalThis.uni = {
+    ...cfg.uni,
     request(options) {
       options.fail({ errMsg: 'request:fail timeout' })
     }
@@ -333,16 +358,16 @@ await run('兜底：网络失败也自动返回本地分析，并展示错误原
     assert.match(result.analysis, /网络请求失败|timeout/)
     assert.deepEqual(result.cards, [])
   } finally {
-    AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni
   }
 })
 
 await run('兜底：鉴权或额度错误也返回本地分析，并展示错误原因', async () => {
-  const previousKey = AI_CONFIG.API_KEY
   const previousUni = globalThis.uni
-  AI_CONFIG.API_KEY = 'test-demo-key'
+  const cfg = makeTestConfig()
+  cfg.setup()
   globalThis.uni = {
+    ...cfg.uni,
     request(options) {
       options.success({
         statusCode: 401,
@@ -358,7 +383,6 @@ await run('兜底：鉴权或额度错误也返回本地分析，并展示错误
     assert.equal(result.cards[0].productId, 1)
     assert.doesNotMatch(result.analysis, /401/)
   } finally {
-    AI_CONFIG.API_KEY = previousKey
     globalThis.uni = previousUni
   }
 })
@@ -464,6 +488,24 @@ await run('补货卡片：携带商品与建议量进入人工确认页，确认
   assert.match(page, /consumeRestockResult[\s\S]*?applyRestockCompletion/, 'AI 页面未消费补货完成结果并刷新卡片')
   assert.ok(page.includes('补货已完成'), '卡片缺少补货完成提示')
   assert.ok(AI_RESTOCK_RESULT_KEY.length > 0)
+})
+
+await run('请求：未导入配置时提示前往模型管理', async () => {
+  const previousUni = globalThis.uni
+  const storage = new Map()
+  globalThis.uni = {
+    getStorageSync: k => (storage.has(k) ? storage.get(k) : ''),
+    setStorageSync: (k, v) => storage.set(k, v)
+  }
+  try {
+    assert.equal(isAiConfigured(), false)
+    await assert.rejects(
+      requestAiAnalysis({ question: '分析经营', context: { restockCandidates: [] } }),
+      e => e.code === 'AI_KEY_MISSING' && /模型管理/.test(e.message)
+    )
+  } finally {
+    globalThis.uni = previousUni
+  }
 })
 
 console.log(`\nAI: ${passed} passed, ${failed} failed`)
