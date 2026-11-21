@@ -43,6 +43,7 @@ await run('AI：交互页与补货确认页已注册，补货页不占用 tab', 
   const registered = new Set(pagesJson.pages.map(p => p.path))
   assert.ok(registered.has('pages/ai/ai'), 'AI 交互页未注册')
   assert.ok(registered.has('pages/ai/restock'), 'AI 补货页未注册')
+  assert.ok(registered.has('pages/ai/models'), '模型管理页未注册')
   const tabPaths = pagesJson.tabBar.list.map(t => t.pagePath)
   assert.ok(tabPaths.includes('pages/ai/ai'), 'AI 交互页应加入 tabBar')
   assert.ok(!tabPaths.includes('pages/ai/restock'), '补货确认页不应占用 tab')

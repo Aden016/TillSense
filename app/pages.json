@@ -27,6 +27,10 @@
       "style": { "navigationStyle": "custom" }
     },
     {
+      "path": "pages/ai/models",
+      "style": { "navigationStyle": "custom" }
+    },
+    {
       "path": "pages/checkout/checkout",
       "style": { "navigationStyle": "custom" }
     },
