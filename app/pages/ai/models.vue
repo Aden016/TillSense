@@ -128,7 +128,11 @@ export default {
       this.activeId = getActiveId()
     },
     activate(p) {
-      if (p.id === this.activeId) return
+      // 已是生效配置：点行直接进入编辑表单（否则行点击无响应，用户会以为点不开）
+      if (p.id === this.activeId) {
+        this.editPreset(p)
+        return
+      }
       setActiveId(p.id)
       this.load()
       showToast({ title: `已切换为「${p.name}」`, icon: 'success' })
@@ -221,7 +225,7 @@ export default {
 .md-row__name { font-size: 33rpx; font-weight: 600; color: $color-ink; }
 .md-row__desc { font-size: 27rpx; color: $c-ink-500; }
 .md-row__edit {
-  width: 64rpx; height: 84rpx; flex: 0 0 64rpx;
+  width: 88rpx; height: 84rpx; flex: 0 0 88rpx;
   display: flex; align-items: center; justify-content: flex-end;
 }
 
